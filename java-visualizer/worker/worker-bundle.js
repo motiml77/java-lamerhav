@@ -715,6 +715,11 @@ function db(env) {
         } catch (e) {
           await call("POST", base + root + ":rollback", { transaction }).catch(() => {
           });
+          if ((e.status === 409 || /ABORTED/.test(e.message)) && attempt < 4) {
+            last = e;
+            await new Promise((r) => setTimeout(r, 30 + Math.random() * 120 * (attempt + 1)));
+            continue;
+          }
           throw e;
         }
         try {

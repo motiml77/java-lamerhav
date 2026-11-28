@@ -212,6 +212,13 @@ export function db(env) {
           result = await fn(t);
         } catch (e) {
           await call('POST', base + root + ':rollback', { transaction }).catch(() => {});
+          // התנגשות כבר בקריאה בתוך הטרנזקציה (נעילה של מסמך שטרנזקציה אחרת מחזיקה — למשל 30 תלמידים מצטרפים לאותו מורה
+          // באותו רגע): מנסים שוב, כמו בהתנגשות ב-commit. fn רק קורא וצובר כתיבות, כך שאפשר להריץ אותה שוב
+          if ((e.status === 409 || /ABORTED/.test(e.message)) && attempt < 4) {
+            last = e;
+            await new Promise(r => setTimeout(r, 30 + Math.random() * 120 * (attempt + 1)));
+            continue;
+          }
           throw e;
         }
         try {
