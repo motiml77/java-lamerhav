@@ -1,0 +1,137 @@
+{
+  "id": "loops-narcissistic",
+  "topic": "loops",
+  "level": "hard",
+  "title": "מספרים נרקיסיסטיים",
+  "question": {
+    "intro": "מספר חיובי num ייקרא \"מספר נרקיסיסטי\" אם מתקיים התנאי הזה: מעלים כל אחת מהספרות של num בחזקת כמות הספרות שיש ב-num (אורך המספר), מחברים את כל התוצאות, והסכום שמתקבל שווה ל-num.\nדוגמה למספר נרקיסיסטי: המספר 407, כי כשמעלים כל אחת מהספרות שלו בחזקת 3 (כמות הספרות במספר 407) מקבלים:\n4³ + 0³ + 7³ = 64 + 0 + 343 = 407\nדוגמה למספר שאינו נרקיסיסטי: המספר 58, כי כשמעלים כל אחת מהספרות שלו בחזקת 2 (כמות הספרות במספר) מקבלים:\n5² + 8² = 25 + 64 = 89\nשים לב: כל מספר חד-ספרתי (1 עד 9) הוא מספר נרקיסיסטי, כי הספרה בחזקת 1 שווה לעצמה.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה isNarc, המקבלת מספר שלם num הגדול מ-0. הפעולה מחזירה true אם המספר נרקיסיסטי, אחרת היא מחזירה false."
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה חיצונית ששמה theNarc, המקבלת מספר שלם n הגדול מ-0. הפעולה מדפיסה את כל המספרים הנרקיסיסטיים שיש מ-1 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 500 הפעולה תדפיס את המספרים האלה, כל אחד בשורה משלו: 1, 2, 3, 4, 5, 6, 7, 8, 9, 153, 370, 371, 407\n(בבדיקות שב-main יש ערכים קטנים של n, כדי שההרצה הוויזואלית תהיה קצרה.)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מספרים נרקיסיסטיים",
+    "topic": "loops",
+    "mainClass": "Loops28",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Loops28",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isNarc",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה isNarc, המקבלת מספר שלם num הגדול מ-0. הפעולה מחזירה true אם המספר נרקיסיסטי, אחרת היא מחזירה false.",
+        "solution": "public static boolean isNarc(int num) {\n    // כמה ספרות יש ב-num (גם כשהוא מסתיים ב-0, כמו 370)\n    int len = 0;\n    for (int t = num; t > 0; t = t / 10) {\n        len++;\n    }\n    // סכום הספרות בחזקת len\n    int sum = 0;\n    for (int t = num; t > 0; t = t / 10) {\n        sum = sum + power(t % 10, len);\n    }\n    return sum == num;\n}\n\n// x בחזקת n, בחישוב של מספרים שלמים (אפשר גם (int) Math.pow(x, n) — במספרים קטנים כאלה התוצאה מדויקת)\npublic static int power(int x, int n) {\n    int result = 1;\n    for (int i = 0; i < n; i++) {\n        result = result * x;\n    }\n    return result;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Loops28",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "theNarc",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "n"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה theNarc, המקבלת מספר שלם n הגדול מ-0. הפעולה מדפיסה את כל המספרים הנרקיסיסטיים שיש מ-1 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 500 הפעולה תדפיס את המספרים האלה, כל אחד בשורה משלו: 1, 2, 3, 4, 5, 6, 7, 8, 9, 153, 370, 371, 407\n(בבדיקות שב-main יש ערכים קטנים של n, כדי שההרצה הוויזואלית תהיה קצרה.)",
+        "solution": "public static void theNarc(int n) {\n    for (int k = 1; k <= n; k++) {   // עד n, כולל\n        if (isNarc(k)) {\n            System.out.println(k);\n        }\n    }\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Loops28",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (407): \" + check(isNarc(407), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (58): \" + check(isNarc(58), false));\nSystem.out.println(\"סעיף א, בדיקה 3 (1): \" + check(isNarc(1), true));\nSystem.out.println(\"סעיף א, בדיקה 4 (10): \" + check(isNarc(10), false));\nSystem.out.println(\"סעיף א, בדיקה 5 (153): \" + check(isNarc(153), true));\nSystem.out.println(\"סעיף א, בדיקה 6 (370): \" + check(isNarc(370), true));\nSystem.out.println(\"סעיף א, בדיקה 7 (371): \" + check(isNarc(371), true));\nSystem.out.println(\"סעיף א, בדיקה 8 (9474): \" + check(isNarc(9474), true));\nSystem.out.println(\"סעיף א, בדיקה 9 (9475): \" + check(isNarc(9475), false));\nSystem.out.println(\"סעיף ב, בדיקה 1: עבור n = 9 צריך להדפיס את 1 עד 9, כל מספר בשורה משלו:\");\ntheNarc(9);\nSystem.out.println(\"סעיף ב, בדיקה 2: עבור n = 15 — אין מספרים נרקיסיסטיים בין 10 ל-15, צריך להדפיס שוב את 1 עד 9:\");\ntheNarc(15);\nSystem.out.println(\"סעיף ב, בדיקה 3: עבור n = 1 צריך להדפיס 1:\");\ntheNarc(1);\nSystem.out.println(\"סעיף ב: סוף הבדיקות\");",
+    "expectedOutput": "סעיף א, בדיקה 1 (407): נכון\nסעיף א, בדיקה 2 (58): נכון\nסעיף א, בדיקה 3 (1): נכון\nסעיף א, בדיקה 4 (10): נכון\nסעיף א, בדיקה 5 (153): נכון\nסעיף א, בדיקה 6 (370): נכון\nסעיף א, בדיקה 7 (371): נכון\nסעיף א, בדיקה 8 (9474): נכון\nסעיף א, בדיקה 9 (9475): נכון\nסעיף ב, בדיקה 1: עבור n = 9 צריך להדפיס את 1 עד 9, כל מספר בשורה משלו:\n1\n2\n3\n4\n5\n6\n7\n8\n9\nסעיף ב, בדיקה 2: עבור n = 15 — אין מספרים נרקיסיסטיים בין 10 ל-15, צריך להדפיס שוב את 1 עד 9:\n1\n2\n3\n4\n5\n6\n7\n8\n9\nסעיף ב, בדיקה 3: עבור n = 1 צריך להדפיס 1:\n1\nסעיף ב: סוף הבדיקות"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "מספר חיובי num ייקרא \"מספר נרקיסיסטי\" אם מתקיים התנאי הזה: מעלים כל אחת מהספרות של num בחזקת כמות הספרות שיש ב-num (אורך המספר), מחברים את כל התוצאות, והסכום שמתקבל שווה ל-num.\nדוגמה למספר נרקיסיסטי: המספר 407, כי כשמעלים כל אחת מהספרות שלו בחזקת 3 (כמות הספרות במספר 407) מקבלים:\n4³ + 0³ + 7³ = 64 + 0 + 343 = 407\nדוגמה למספר שאינו נרקיסיסטי: המספר 58, כי כשמעלים כל אחת מהספרות שלו בחזקת 2 (כמות הספרות במספר) מקבלים:\n5² + 8² = 25 + 64 = 89\nשים לב: כל מספר חד-ספרתי (1 עד 9) הוא מספר נרקיסיסטי, כי הספרה בחזקת 1 שווה לעצמה.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה IsNarc, המקבלת מספר שלם num הגדול מ-0. הפעולה מחזירה true אם המספר נרקיסיסטי, אחרת היא מחזירה false."
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה חיצונית ששמה TheNarc, המקבלת מספר שלם n הגדול מ-0. הפעולה מדפיסה את כל המספרים הנרקיסיסטיים שיש מ-1 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 500 הפעולה תדפיס את המספרים האלה, כל אחד בשורה משלו: 1, 2, 3, 4, 5, 6, 7, 8, 9, 153, 370, 371, 407\n(בבדיקות שב-main יש ערכים קטנים של n, כדי שההרצה הוויזואלית תהיה קצרה.)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מספרים נרקיסיסטיים",
+      "topic": "loops",
+      "mainClass": "Loops28",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Loops28",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsNarc",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה IsNarc, המקבלת מספר שלם num הגדול מ-0. הפעולה מחזירה true אם המספר נרקיסיסטי, אחרת היא מחזירה false.",
+          "solution": "public static bool IsNarc(int num)\n{\n    // כמה ספרות יש ב-num (גם כשהוא מסתיים ב-0, כמו 370)\n    int len = 0;\n    for (int t = num; t > 0; t = t / 10)\n    {\n        len++;\n    }\n    // סכום הספרות בחזקת len\n    int sum = 0;\n    for (int t = num; t > 0; t = t / 10)\n    {\n        sum = sum + Power(t % 10, len);\n    }\n    return sum == num;\n}\n\n// x בחזקת n, בחישוב של מספרים שלמים (אפשר גם (int) Math.Pow(x, n) — במספרים קטנים כאלה התוצאה מדויקת)\npublic static int Power(int x, int n)\n{\n    int result = 1;\n    for (int i = 0; i < n; i++)\n    {\n        result = result * x;\n    }\n    return result;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Loops28",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "TheNarc",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "n"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה TheNarc, המקבלת מספר שלם n הגדול מ-0. הפעולה מדפיסה את כל המספרים הנרקיסיסטיים שיש מ-1 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 500 הפעולה תדפיס את המספרים האלה, כל אחד בשורה משלו: 1, 2, 3, 4, 5, 6, 7, 8, 9, 153, 370, 371, 407\n(בבדיקות שב-main יש ערכים קטנים של n, כדי שההרצה הוויזואלית תהיה קצרה.)",
+          "solution": "public static void TheNarc(int n)\n{\n    for (int k = 1; k <= n; k++) {   // עד n, כולל\n        if (IsNarc(k))\n        {\n            Console.WriteLine(k);\n        }\n    }\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Loops28",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (407): \" + Check(IsNarc(407), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (58): \" + Check(IsNarc(58), false));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (1): \" + Check(IsNarc(1), true));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (10): \" + Check(IsNarc(10), false));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (153): \" + Check(IsNarc(153), true));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (370): \" + Check(IsNarc(370), true));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (371): \" + Check(IsNarc(371), true));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (9474): \" + Check(IsNarc(9474), true));\nConsole.WriteLine(\"סעיף א, בדיקה 9 (9475): \" + Check(IsNarc(9475), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 1: עבור n = 9 צריך להדפיס את 1 עד 9, כל מספר בשורה משלו:\");\nTheNarc(9);\nConsole.WriteLine(\"סעיף ב, בדיקה 2: עבור n = 15 — אין מספרים נרקיסיסטיים בין 10 ל-15, צריך להדפיס שוב את 1 עד 9:\");\nTheNarc(15);\nConsole.WriteLine(\"סעיף ב, בדיקה 3: עבור n = 1 צריך להדפיס 1:\");\nTheNarc(1);\nConsole.WriteLine(\"סעיף ב: סוף הבדיקות\");",
+      "expectedOutput": "סעיף א, בדיקה 1 (407): נכון\nסעיף א, בדיקה 2 (58): נכון\nסעיף א, בדיקה 3 (1): נכון\nסעיף א, בדיקה 4 (10): נכון\nסעיף א, בדיקה 5 (153): נכון\nסעיף א, בדיקה 6 (370): נכון\nסעיף א, בדיקה 7 (371): נכון\nסעיף א, בדיקה 8 (9474): נכון\nסעיף א, בדיקה 9 (9475): נכון\nסעיף ב, בדיקה 1: עבור n = 9 צריך להדפיס את 1 עד 9, כל מספר בשורה משלו:\n1\n2\n3\n4\n5\n6\n7\n8\n9\nסעיף ב, בדיקה 2: עבור n = 15 — אין מספרים נרקיסיסטיים בין 10 ל-15, צריך להדפיס שוב את 1 עד 9:\n1\n2\n3\n4\n5\n6\n7\n8\n9\nסעיף ב, בדיקה 3: עבור n = 1 צריך להדפיס 1:\n1\nסעיף ב: סוף הבדיקות"
+    }
+  }
+}
