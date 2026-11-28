@@ -328,18 +328,57 @@ Function DSVizJavaw
   Pop $0
 FunctionEnd
 
+; כל devenv.exe — גם זה ש-Visual Studio מריץ ברקע בלי חלון (‎/updateconfiguration‎). במחסנית: 0 — רץ
 Function IsVisualStudioRunning
   nsExec::Exec '"$SYSDIR\cmd.exe" /c ""$SYSDIR\tasklist.exe" /NH /FI "IMAGENAME eq devenv.exe" | "$SYSDIR\find.exe" /I "devenv.exe""'
+FunctionEnd
+
+; Visual Studio "פתוח" = devenv של חלון אמיתי. ‎devenv /updateconfiguration‎ — VSIXInstaller מריץ אותו ברקע אחרי כל התקנה של הרחבה
+; (גם של סרגל הכלים שלנו, בהתקנה הקודמת; במחשב שבו Visual Studio עוד לא נפתח הוא רץ דקות) — לא "פתוח": הוא נגמר לבד ולא נועל
+; שום קובץ של DSViz. עד 1.0.7 הוא נחשב פתוח: עדכון אוטומטי שרץ מיד אחרי התקנה של סרגל הכלים (DSViz-Lab-Setup, התקנה קודמת) חיכה
+; דקה, סומן "לא הושלם", ו-build.txt נשאר הישן. ההבחנה לפי שורת הפקודה — update.ps1 -VsOpen (‏$INSTDIR\update.ps1 כבר החדש: "-core").
+; במחסנית: 0 — Visual Studio פתוח; 1 — אין devenv; 2 — רק devenv ברקע. PowerShell חסום / תקלה — "פתוח" (כמו קודם)
+Function VisualStudioState
+  Push $0
+  Call IsVisualStudioRunning
+  Pop $0
+  ${If} $0 != "0"
+    StrCpy $0 "1"
+  ${ElseIf} ${FileExists} "$INSTDIR\update.ps1"
+    nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\update.ps1" -VsOpen'
+    Pop $0
+    ${If} $0 == "1"
+      StrCpy $0 "2"
+    ${Else}
+      StrCpy $0 "0"
+    ${EndIf}
+  ${Else}
+    StrCpy $0 "0"
+  ${EndIf}
+  Exch $0
 FunctionEnd
 
 Function EnsureVisualStudioClosed
   Push $0
   Push $1
+  Push $2
   StrCpy $1 0
+  StrCpy $2 0
   check:
-    Call IsVisualStudioRunning
+    Call VisualStudioState
     Pop $0
-    StrCmp $0 "0" running done
+    StrCmp $0 "0" running
+    StrCmp $0 "2" background done
+  background:
+    ; רק Visual Studio שמעדכן את ההגדרות שלו ברקע: מחכים שיסיים (עד 5 דקות) — בינתיים VSIXInstaller לא יכול להחליף את סרגל הכלים.
+    ; זה לא "Visual Studio פתוח": העדכון לא מסומן "לא הושלם" (ואם עדיין רץ — סרגל הכלים יותקן לבד כשייגמר, install-vsix.ps1 -WhenClosed)
+    ${If} $2 == 0
+      DetailPrint "Visual Studio מעדכן את ההגדרות שלו ברקע (devenv /updateconfiguration) — מחכים שיסיים..."
+    ${EndIf}
+    IntOp $2 $2 + 1
+    IntCmp $2 60 done 0 done
+    Sleep 5000
+    Goto check
   running:
     ${If} $UPDATING == "1"
       ; עדכון אוטומטי: Visual Studio נפתח בינתיים — מחכים עד דקה; אם עדיין פתוח ממשיכים, אבל ההתקנה "לא הושלמה" (build.txt
@@ -370,12 +409,13 @@ Function EnsureVisualStudioClosed
     StrCpy $1 0
   wait:
     Sleep 2000
-    Call IsVisualStudioRunning
+    Call VisualStudioState
     Pop $0
-    StrCmp $0 "0" 0 done
+    StrCmp $0 "0" 0 check
     IntOp $1 $1 + 1
     IntCmp $1 30 check wait check
   done:
+  Pop $2
   Pop $1
   Pop $0
 FunctionEnd

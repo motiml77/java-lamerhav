@@ -3,6 +3,7 @@
 #   upgrade  — ההתקנה הציבורית הנוכחית מ-master ואז החדשה כמו שהעדכון האוטומטי מריץ (/S /UPDATE)
 #   lab      — DSViz-Lab-Setup.exe הישן (lab-test) ואז החדשה מעליו (/S /UPDATE)
 #   labwrap  — DSViz-Lab-Setup.exe החדש (עטיפה דקה) על מחשב נקי
+#   vsbusy   — עדכון כש-Visual Studio "עסוק": devenv /updateconfiguration ברקע — מושלם; Visual Studio פתוח — "לא הושלם" עם הסיבה
 # Visual Studio אמיתי (קיצורים, jar, חלון הכניסה של המאגר); Eclipse ו-IntelliJ מדומים (אין אותם על המחשב) — ראו tools/test/windows-public/public-test.ps1
 # איזו התקנה נבדקת:
 #   release — release/DSViz-Setup.exe שבענף (מה שיתפרסם) — תמיד
@@ -29,7 +30,7 @@ on:
         options: [release, source, both]
         default: release
       scenarios:
-        description: 'scenarios, comma separated (fresh, upgrade, lab, labwrap); empty = all'
+        description: 'scenarios, comma separated (fresh, upgrade, lab, labwrap, vsbusy); empty = all'
         required: false
         default: ''
       copies:
@@ -74,7 +75,7 @@ jobs:
           if not setup:
               setup = 'both' if env('CHANGED') == '1' else 'release'
           setups = ['release', 'source'] if setup == 'both' else [setup]
-          base = [('windows-2022', 'fresh'), ('windows-2025', 'fresh'), ('windows-2022', 'upgrade'), ('windows-2022', 'lab'), ('windows-2022', 'labwrap')]
+          base = [('windows-2022', 'fresh'), ('windows-2025', 'fresh'), ('windows-2022', 'upgrade'), ('windows-2022', 'lab'), ('windows-2022', 'labwrap'), ('windows-2022', 'vsbusy')]
           want = {s.strip() for s in scen.split(',') if s.strip()}
           n = max(1, min(6, int(copies.strip()))) if copies.strip().isdigit() else 1
           inc = [{'os': o, 'scenario': s, 'setup': st, 'copy': c} for st in setups for (o, s) in base if not want or s in want for c in range(1, n + 1)]

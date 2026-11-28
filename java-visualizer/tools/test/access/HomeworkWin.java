@@ -144,8 +144,10 @@ public class HomeworkWin {
         BankSubmit.resetGradesClock();
         BankSubmit.syncGrades();
         check("שיעורי הבית הגיעו (3 שאלות להגשה)", BankHomework.current() != null && BankHomework.current().pending().size() == 3, BankHomework.current() == null ? "" : BankHomework.current().label());
-        final File progress = new File(home, ".dsviz\\bank-progress.json");
-        check("קובץ ההתקדמות (עם שיעורי הבית) — %USERPROFILE%\\.dsviz\\bank-progress.json", read(progress).contains("stack-sum-size"), progress);
+        // חלון המאגר של IntelliJ (--ij): ההתקדמות ב-~/.dsviz/bank-progress-ij.json (BankVs.init)
+        final File progress = new File(System.getProperty("dsviz.bankProgress"));
+        check("קובץ ההתקדמות (עם שיעורי הבית) — %USERPROFILE%\\.dsviz\\bank-progress-ij.json, בתיקייה העברית",
+                progress.getAbsoluteFile().equals(new File(home, ".dsviz\\bank-progress-ij.json").getAbsoluteFile()) && read(progress).contains("stack-sum-size"), progress + " (" + progress.length() + ")");
 
         // ---------------------------------------------------------------- החלון האמיתי על שולחן העבודה של Windows
         SubmitIt.ui(() -> { BankVsWindow.open(null, null); return null; });

@@ -4,6 +4,7 @@
 #   -Scenario upgrade  קודם ההתקנה הציבורית הנוכחית מ-master (בלי מאגר), ואז החדשה כמו שהעדכון האוטומטי מריץ: /S /UPDATE
 #   -Scenario lab      קודם DSViz-Lab-Setup.exe הישן (הוצאה lab-test — מתקין את המאגר בדרך הישנה), ואז החדשה: /S /UPDATE
 #   -Scenario labwrap  DSViz-Lab-Setup.exe החדש (עטיפה דקה, נבנית כאן עם NSIS) על מחשב נקי
+#   -Scenario vsbusy   עדכון בזמן ש-Visual Studio "עסוק": devenv /updateconfiguration ברקע (מושלם) / Visual Studio פתוח (לא הושלם, עם הסיבה)
 # מה אמיתי: ההתקנות עצמן, Visual Studio (הקיצורים, ה-jar, חלון הכניסה של המאגר), ההסרה. מה מדומה: Eclipse (תיקייה עם eclipse.exe ו-JDT מדומים
 # בתיקיית המשתמש) ו-IntelliJ (תיקיית הגדרות IdeaIC2024.2 ב-APPDATA) — אין אותם על המחשב של GitHub, ולכן נבדק רק שהקבצים הגיעו למקום הנכון.
 param([string]$Scenario = 'fresh', [string]$Setup, [string]$Out, [int64]$Build = 0,
@@ -324,6 +325,46 @@ switch ($Scenario) {
         InstallState 'עדכון חוזר'
         $s2 = BankState; CheckBank 'עדכון חוזר' $s2
         Check 'אידמפוטנטי: אותם קבצים אחרי עדכון חוזר' (($s1.EclBankHash -eq $s2.EclBankHash) -and ($s1.IjBank -eq $s2.IjBank) -and ($s1.VsJar -eq $s2.VsJar))
+    }
+    'vsbusy' {
+        # Visual Studio "עסוק" בזמן עדכון אוטומטי — באופן קבוע, מה שקרה במקרה בתרחיש lab (ההתקנה הישנה התקינה את סרגל הכלים,
+        # ו-VSIXInstaller השאיר devenv /updateconfiguration רץ ברקע כשהעדכון התחיל):
+        #   1. devenv /updateconfiguration ברקע — זה לא "Visual Studio פתוח": העדכון מושלם (build.txt = הבנייה החדשה, בלי update-incomplete.txt)
+        #   2. Visual Studio אמיתי (devenv בלי מתג) — העדכון "לא הושלם": build.txt נשאר הישן, ו-update-incomplete.txt אומר למה
+        #   3. ושוב כשהכול סגור — מושלם, ו-update-incomplete.txt נמחק
+        # devenv.exe מדומה: עותק של cmd.exe בשם הזה — תהליך בשם devenv עם שורת הפקודה המתאימה, כמו האמיתיים
+        $c = Run $Setup '/S /LANG=both'
+        Check 'התקנה חדשה הסתיימה (קוד 0)' ($c -eq 0)
+        $fake = Join-Path $env:RUNNER_TEMP 'fake-vs\devenv.exe'
+        New-Item -ItemType Directory -Force (Split-Path $fake) | Out-Null
+        Copy-Item "$env:WINDIR\System32\cmd.exe" $fake -Force
+        $old = '202001010000'
+        Set-Content "$d\build.txt" $old -NoNewline
+        Remove-Item "$d\update-incomplete.txt" -Force -ErrorAction SilentlyContinue
+        $bg = Start-Process $fake -ArgumentList '/c', 'ping -n 45 127.0.0.1 >nul & rem /updateconfiguration' -WindowStyle Hidden -PassThru
+        Start-Sleep 2
+        Write-Host "     devenv ברקע: [$($bg.Id)] $((Get-CimInstance Win32_Process -Filter "ProcessId=$($bg.Id)").CommandLine)"
+        $c = Run $Setup '/S /UPDATE'
+        InstallState 'devenv /updateconfiguration ברקע'
+        Stop-Process -Id $bg.Id -Force -ErrorAction SilentlyContinue
+        Check 'devenv /updateconfiguration ברקע: העדכון הסתיים (קוד 0)' ($c -eq 0)
+        CheckBuild 'devenv /updateconfiguration ברקע (לא "Visual Studio פתוח")'
+        Check 'devenv /updateconfiguration ברקע: העדכון לא סומן "לא הושלם" (אין update-incomplete.txt)' (-not (Test-Path "$d\update-incomplete.txt"))
+        Set-Content "$d\build.txt" $old -NoNewline
+        $ui = Start-Process $fake -ArgumentList '/c', 'ping -n 400 127.0.0.1 >nul' -WindowStyle Hidden -PassThru
+        Start-Sleep 2
+        $c = Run $Setup '/S /UPDATE'
+        InstallState 'Visual Studio פתוח'
+        Stop-Process -Id $ui.Id -Force -ErrorAction SilentlyContinue
+        $b = (Get-Content "$d\build.txt" -Raw).Trim()
+        $inc = if (Test-Path "$d\update-incomplete.txt") { (Get-Content "$d\update-incomplete.txt" -Raw) -replace "`r?`n", ' | ' } else { '' }
+        Check "Visual Studio פתוח: העדכון לא סומן כמותקן (build.txt נשאר $old — $b)" ($b -eq $old)
+        Check "Visual Studio פתוח: update-incomplete.txt — הבנייה והסיבה ($inc)" (($inc -match "$Build") -and ($inc -match 'Visual Studio open'))
+        Get-Process -Name devenv -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $fake } | Stop-Process -Force -ErrorAction SilentlyContinue
+        $c = Run $Setup '/S /UPDATE'
+        InstallState 'אחרי שנסגר'
+        CheckBuild 'אחרי ש-Visual Studio נסגר'
+        Check 'אחרי ש-Visual Studio נסגר: update-incomplete.txt נמחק' (-not (Test-Path "$d\update-incomplete.txt"))
     }
     'labwrap' {
         $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"

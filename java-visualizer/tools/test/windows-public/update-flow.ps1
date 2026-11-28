@@ -7,6 +7,9 @@
 #   ב. המקרה שקרה בפועל: סגרו, ההתקנה התחילה, ופתחו את Eclipse באמצע (אחרי הבדיקה הראשונה) → הגרסה החדשה נכתבת ליד הישנה
 #      (בלי לגעת בקבצים הנעולים), והעדכון מושלם: build.txt = הגרסה החדשה
 #   ג. ההתקנה הבאה כש-Eclipse סגור מנקה את הכפילות
+#   ד. devenv /updateconfiguration ברקע (VSIXInstaller מריץ אותו אחרי התקנה של הרחבה) — לא "Visual Studio פתוח": המעדכן לא מחכה
+#   ה. Visual Studio פתוח באמת — המעדכן מחכה ("מחכים שייסגרו: Visual Studio"), ומתקין מיד כשנסגר
+#   ו. התקנה אחרת של DSViz רצה — המעדכן מחכה לה ולא מתקין במקביל
 #   update-flow.ps1 -Setup <DSViz-Setup.exe החדש> -Out <תיקייה>
 param([Parameter(Mandatory = $true)][string]$Setup, [Parameter(Mandatory = $true)][string]$Out)
 . (Join-Path $PSScriptRoot '..\windows-vs-toolbar\vs-helpers.ps1')
@@ -41,6 +44,8 @@ function StopEclipse {
 }
 $script:runNo = 0
 function RunUpdater([string[]]$extra) {
+    # update.ps1 מהקוד — לפני כל ריצה: כל התקנה (גם זו שהמעדכן עצמו מפעיל) מחזירה את זה שבתוך release/DSViz-Setup.exe
+    if ((Get-FileHash $srcUpd).Hash -ne (Get-FileHash $upd).Hash) { Copy-Item $srcUpd $upd -Force; Info 'update.ps1 מהקוד (שונה מזה שבהתקנה)' }
     # מי עוד מריץ את update.ps1 עכשיו (מחזיק את המנעול "עדכון אחד בכל פעם")?
     $others = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*update.ps1*' })
     foreach ($o in $others) { Info ("   כבר רץ: [{0}] {1}" -f $o.ProcessId, $o.CommandLine) }
@@ -168,6 +173,71 @@ Check 'c-one-plugin' (@($names | Where-Object { $_ -like 'il.lamerhav.dsviz_*' }
 Check 'c-one-bank' (@($names | Where-Object { $_ -like 'il.lamerhav.dsviz.bank_*' }).Count -eq 1) 'מאגר אחד ב-dropins'
 
 StopEclipse
+
+Log "== ד. Visual Studio שמעדכן את ההגדרות שלו ברקע (devenv /updateconfiguration — VSIXInstaller מריץ אותו אחרי התקנה של הרחבה) — לא `"פתוח`""
+# devenv.exe מדומה: עותק של cmd.exe בשם הזה (תהליך בשם devenv, עם שורת הפקודה של האמיתי / של חלון רגיל)
+$fakeVs = Join-Path $env:TEMP 'fake-vs\devenv.exe'
+New-Item -ItemType Directory -Force (Split-Path $fakeVs) | Out-Null
+Copy-Item "$env:SystemRoot\System32\cmd.exe" $fakeVs -Force
+function FakeVs([string]$cmd) { $p = Start-Process $fakeVs -ArgumentList '/c', $cmd -WindowStyle Hidden -PassThru; Start-Sleep 2; return $p }
+function StopFakeVs { Get-Process -Name devenv -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $fakeVs } | Stop-Process -Force -ErrorAction SilentlyContinue }
+function VsOpenCode { $p = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$srcUpd`"", '-VsOpen') -WindowStyle Hidden -PassThru -Wait; return $p.ExitCode }
+Check 'd-vsopen-none' ((VsOpenCode) -eq 1) 'update.ps1 -VsOpen: אין devenv — 1 (סגור)'
+$bg = FakeVs 'ping -n 600 127.0.0.1 >nul & rem /updateconfiguration'
+Check 'd-vsopen-background' ((VsOpenCode) -eq 1) 'update.ps1 -VsOpen: רק devenv /updateconfiguration — 1 (לא "פתוח")'
+SetOld
+Remove-Item (Join-Path $dsviz 'pending') -Recurse -Force -ErrorAction SilentlyContinue
+$n3 = LogCount
+$u = RunUpdater @('-AfterEclipse')
+$started = WaitFor { (Installing) -or $u.HasExited } 120
+# ההתקנה עצמה (release/DSViz-Setup.exe — אולי ישנה) בודקת בעצמה בהמשך; כאן נבדק רק שהמעדכן לא חיכה. ה-devenv המדומה נסגר כשההתקנה מתחילה
+StopFakeVs
+Check 'd-not-waiting' ($started -and (Installing)) 'devenv /updateconfiguration ברקע: המעדכן לא חיכה ל"סגירה" — ההתקנה התחילה'
+$null = WaitFor { $u.HasExited } 900
+$l3 = (LogSince $n3) -join "`n"
+(LogSince $n3) | ForEach-Object { Info "   update.log: $_" }
+Check 'd-no-waiting-log' ($l3 -notmatch 'מחכים שייסגרו') 'ביומן: בלי "מחכים שייסגרו"'
+Check 'd-build-updated' ((BuildTxt) -eq $real) "build.txt = $real"
+
+Log "== ה. Visual Studio פתוח באמת (devenv בלי מתג): המעדכן מחכה, ומתקין מיד כשנסגר"
+$ui = FakeVs 'ping -n 600 127.0.0.1 >nul'
+Check 'e-vsopen-window' ((VsOpenCode) -eq 0) 'update.ps1 -VsOpen: devenv של חלון — 0 (פתוח)'
+SetOld
+Remove-Item (Join-Path $dsviz 'pending') -Recurse -Force -ErrorAction SilentlyContinue
+$n4 = LogCount
+$u = RunUpdater @('-AfterEclipse')
+$saved = WaitFor { (Test-Path (Join-Path $dsviz 'pending\pending.json')) -or $u.HasExited } 600
+Start-Sleep 8
+$l4 = (LogSince $n4) -join "`n"
+Check 'e-waiting' ($saved -and -not $u.HasExited -and -not (Installing) -and $l4 -match 'מחכים שייסגרו: Visual Studio') 'Visual Studio פתוח: ההורדה נשמרה, המעדכן מחכה ("מחכים שייסגרו: Visual Studio") ולא מתקין'
+StopFakeVs
+$t = Get-Date
+$started = WaitFor { Installing } 30
+Check 'e-installs-after-close' $started ("נסגר — ההתקנה התחילה תוך {0:N0} שניות" -f ((Get-Date) - $t).TotalSeconds)
+$null = WaitFor { $u.HasExited } 900
+(LogSince $n4) | ForEach-Object { Info "   update.log: $_" }
+Check 'e-build-updated' ((BuildTxt) -eq $real) "build.txt = $real"
+StopFakeVs
+
+Log "== ו. התקנה אחרת של DSViz רצה (ידנית / DSViz-Lab-Setup): המעדכן מחכה שתסתיים, ולא מתקין במקביל"
+$fakeSetup = Join-Path (Split-Path $fakeVs) 'DSViz-Lab-Setup.exe'
+Copy-Item "$env:SystemRoot\System32\cmd.exe" $fakeSetup -Force
+$other = Start-Process $fakeSetup -ArgumentList '/c', 'ping -n 600 127.0.0.1 >nul' -WindowStyle Hidden -PassThru
+SetOld
+Remove-Item (Join-Path $dsviz 'pending') -Recurse -Force -ErrorAction SilentlyContinue
+$n5 = LogCount
+$u = RunUpdater @('-AfterEclipse')
+$saved = WaitFor { (Test-Path (Join-Path $dsviz 'pending\pending.json')) -or $u.HasExited } 600
+Start-Sleep 8
+Check 'f-waiting' ($saved -and -not $u.HasExited -and -not (Installing)) 'התקנה אחרת רצה: ההורדה נשמרה, והמעדכן מחכה לה (לא מתקין במקביל)'
+Get-Process -Name 'DSViz-Lab-Setup' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $fakeSetup } | Stop-Process -Force -ErrorAction SilentlyContinue
+$t = Get-Date
+$started = WaitFor { Installing } 30
+Check 'f-installs-after' $started ("ההתקנה האחרת הסתיימה — המעדכן התקין תוך {0:N0} שניות" -f ((Get-Date) - $t).TotalSeconds)
+$null = WaitFor { $u.HasExited } 900
+(LogSince $n5) | ForEach-Object { Info "   update.log: $_" }
+Check 'f-build-updated' ((BuildTxt) -eq $real) "build.txt = $real"
+
 Stop-Job $job -ErrorAction SilentlyContinue; Remove-Job $job -Force -ErrorAction SilentlyContinue
 Copy-Item $updLog $Out -ErrorAction SilentlyContinue
 Log ("SUMMARY {0} FAIL — עדכון אוטומטי: סגירה ופתיחה של Eclipse" -f $script:fails)

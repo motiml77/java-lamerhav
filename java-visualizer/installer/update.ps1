@@ -16,7 +16,11 @@
 #     התקנה שלא הושלמה (Eclipse / Visual Studio נפתחו באמצע) — אותו קובץ מותקן שוב בסגירה הבאה, בלי להוריד שוב.
 #   - -InstallNow (מ-Eclipse: "הפעלה מחדש ועדכון"): מחכים ש-Eclipse ייסגר (עד 2 דקות), מתקינים את העדכון שהורד,
 #     ופותחים את Eclipse מחדש (-Relaunch <eclipse.exe> -Workspace <תיקייה>) — גם אם ההתקנה לא הצליחה, כדי שלא יישאר סגור
-param([switch]$AfterEclipse, [switch]$FromEclipse, [switch]$FromIde, [switch]$Videos, [switch]$InstallNow, [string]$Relaunch = '', [string]$Workspace = '')
+#   - עדכון שהורד ומחכה (pending\) — אם בינתיים פורסמה גרסה חדשה יותר, היא מחליפה אותו: מחשב שהעדכון שלו "לא הושלם" שוב ושוב
+#     מקבל את הגרסה המתוקנת, ולא מנסה לנצח את אותו קובץ
+#   - -VsOpen: רק בודק (בשביל ההתקנה, setup.nsi): קוד 0 — Visual Studio פתוח (חלון אמיתי), 1 — לא (גם כשרק devenv /updateconfiguration רץ ברקע)
+param([switch]$AfterEclipse, [switch]$FromEclipse, [switch]$FromIde, [switch]$Videos, [switch]$InstallNow, [string]$Relaunch = '', [string]$Workspace = '',
+      [switch]$VsOpen)
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
 $log = Join-Path $dir 'update.log'
@@ -67,12 +71,27 @@ function Log([string]$m) { try { Add-Content -LiteralPath $log -Value ("{0:yyyy-
 function AutomataRunning {
     try { return [bool](@(Get-CimInstance Win32_Process -Filter "Name='javaw.exe' OR Name='java.exe'" | Where-Object { $_.CommandLine -like '*il.lamerhav.dsviz.AutomataLauncher*' }).Count) } catch { return $false }
 }
-function EclipseRunning { return [bool](Get-Process -Name eclipse, devenv, dsviz-cs -ErrorAction SilentlyContinue) -or (AutomataRunning) }
+# Visual Studio פתוח — devenv של חלון אמיתי. devenv שרץ ברקע בלי חלון לא נחשב: ‎/updateconfiguration‎ (VSIXInstaller מפעיל אותו אחרי כל
+# התקנה של הרחבה — גם של סרגל הכלים שלנו, בהתקנה הקודמת; במחשב שבו Visual Studio עוד לא נפתח הוא רץ דקות) ו-‎/setup‎. הם נגמרים לבד
+# ולא נועלים שום קובץ של DSViz. עד עכשיו נחשבו "Visual Studio פתוח": העדכון חיכה בלי סיבה (והודיע "מחכים ש-Visual Studio ייסגר"),
+# וההתקנה שרצה בזמן כזה סומנה "לא הושלמה" ו-build.txt נשאר הישן. שורת פקודה שאי אפשר לקרוא (תהליך של משתמש אחר) — כמו חלון
+function VisualStudioOpen {
+    if (-not (Get-Process -Name devenv -ErrorAction SilentlyContinue)) { return $false }
+    try {
+        $ui = @(Get-CimInstance Win32_Process -Filter "Name='devenv.exe'" -ErrorAction Stop | Where-Object { [string]$_.CommandLine -notmatch '(?i)[/-](updateconfiguration|setup)\b' })
+        return $ui.Count -gt 0
+    } catch { return $true }
+}
+if ($VsOpen) { if (VisualStudioOpen) { exit 0 } else { exit 1 } }
+# התקנה אחרת של DSViz רצה עכשיו (התקנה ידנית, DSViz-Lab-Setup, עדכון שהופעל מכלי אחר): מחכים שתסתיים — שתי התקנות במקביל
+# דורסות זו את זו (קרה בבדיקה: build.txt נשאר ישן, ובדיקת עדכון מחלון המאגר הפעילה את ההתקנה שוב בזמן שהתקנה אחרת רצה)
+function SetupRunning { return [bool](Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'DSViz-Setup*' -or $_.ProcessName -like 'DSViz-Lab-Setup*' }) }
+function EclipseRunning { return [bool](Get-Process -Name eclipse, dsviz-cs -ErrorAction SilentlyContinue) -or (VisualStudioOpen) -or (AutomataRunning) }
 # מה בדיוק פתוח ומעכב את העדכון — לשמות בהודעה ("Eclipse, Visual Studio")
 function OpenApps {
     $names = @()
     if (Get-Process -Name eclipse -ErrorAction SilentlyContinue) { $names += 'Eclipse' }
-    if (Get-Process -Name devenv -ErrorAction SilentlyContinue) { $names += 'Visual Studio' }
+    if (VisualStudioOpen) { $names += 'Visual Studio' }
     if (Get-Process -Name dsviz-cs -ErrorAction SilentlyContinue) { $names += 'הרצה ויזואלית של C#' }
     if (AutomataRunning) { $names += 'מודלים חישוביים' }
     return ($names -join ', ')
@@ -164,7 +183,7 @@ $script:tick = 0; $script:auto = $false; $script:installed = $false
 function Busy {
     $script:tick++
     if (($script:tick % 5) -eq 1) { $script:auto = AutomataRunning }
-    return [bool](Get-Process -Name eclipse, devenv, dsviz-cs -ErrorAction SilentlyContinue) -or $script:auto
+    return [bool](Get-Process -Name eclipse, dsviz-cs -ErrorAction SilentlyContinue) -or (VisualStudioOpen) -or $script:auto -or (SetupRunning)
 }
 
 if ($InstallNow) {
@@ -219,18 +238,33 @@ try {
     $local = LocalBuild
     $pending = ReadPending
     if ($pending -and [int64]$pending.build -le $local) { ClearPending; $pending = $null }   # כבר מותקן
+    $v = $null
+    if ($pending -and -not $InstallNow) {
+        # עדכון שהורד קודם מחכה — ואולי בינתיים פורסמה גרסה חדשה יותר (למשל תיקון למה שמנע ממנו להסתיים): היא מחליפה אותו.
+        # בלי אינטרנט — ממשיכים עם מה שכבר הורד
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $v = (Invoke-WebRequest -Uri $versionUrl -UseBasicParsing -TimeoutSec 30).Content | ConvertFrom-Json
+            if ([int64]$v.build -gt [int64]$pending.build) {
+                Log "גרסה חדשה יותר מזו שמחכה להתקנה: $($v.version) ($($v.build), מחכה: $($pending.build)) — מורידים אותה במקומה"
+                ClearPending; $pending = $null
+            }
+        } catch { $v = $null }
+    }
     if (-not $pending) {
         if ($InstallNow) { Log 'אין עדכון שמחכה להתקנה'; RelaunchEclipse; exit 0 }
-        # לא יותר מבדיקה אחת בשעה בכניסה ל-Windows; מ-Eclipse (בפתיחה ובסגירה) — עד פעם ב-5 דקות. עדכון שכבר הורד לא מחכה לזה
-        $stamp = Join-Path $dir 'update-check.txt'
-        $every = if ($AfterEclipse -or $FromEclipse -or $FromIde) { 5 } else { 60 }
-        if (-not $testUrl -and (Test-Path -LiteralPath $stamp) -and ((Get-Date) - (Get-Item -LiteralPath $stamp).LastWriteTime).TotalMinutes -lt $every) { exit 0 }
-        Set-Content -LiteralPath $stamp -Value (Get-Date).ToString('s')
+        if (-not $v) {
+            # לא יותר מבדיקה אחת בשעה בכניסה ל-Windows; מ-Eclipse (בפתיחה ובסגירה) — עד פעם ב-5 דקות. עדכון שכבר הורד לא מחכה לזה
+            $stamp = Join-Path $dir 'update-check.txt'
+            $every = if ($AfterEclipse -or $FromEclipse -or $FromIde) { 5 } else { 60 }
+            if (-not $testUrl -and (Test-Path -LiteralPath $stamp) -and ((Get-Date) - (Get-Item -LiteralPath $stamp).LastWriteTime).TotalMinutes -lt $every) { exit 0 }
+            Set-Content -LiteralPath $stamp -Value (Get-Date).ToString('s')
 
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        # קודם הגרסה — ורק אחר כך סרטוני ההדרכה: הורדת הסרטונים יכולה לקחת דקות, והעדכון חיכה לה
-        # GitHub מחזיר את הקובץ כטקסט רגיל — ממירים ל-JSON בעצמנו
-        $v = (Invoke-WebRequest -Uri $versionUrl -UseBasicParsing -TimeoutSec 30).Content | ConvertFrom-Json
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            # קודם הגרסה — ורק אחר כך סרטוני ההדרכה: הורדת הסרטונים יכולה לקחת דקות, והעדכון חיכה לה
+            # GitHub מחזיר את הקובץ כטקסט רגיל — ממירים ל-JSON בעצמנו
+            $v = (Invoke-WebRequest -Uri $versionUrl -UseBasicParsing -TimeoutSec 30).Content | ConvertFrom-Json
+        }
         $remote = [int64]$v.build
         if ($remote -le $local) {
             if ($testUrl) { Log "אין גרסה חדשה ($remote, מותקנת: $local)" }
@@ -277,6 +311,12 @@ try {
         exit 0
     }
 
+    if ((LocalBuild) -ge [int64]$pending.build) {   # התקנה אחרת (שחיכינו לה) כבר התקינה את הגרסה הזו או חדשה ממנה
+        Log "הגרסה $($pending.version) כבר מותקנת (מותקנת: $(LocalBuild))"
+        ClearPending
+        RelaunchEclipse
+        exit 0
+    }
     Log "מתקין את הגרסה החדשה ($($pending.version))..."
     Prog 'install' 0
     $script:installed = $true
@@ -290,8 +330,11 @@ try {
         Prog 'done' 100
         ClearPending
     } else {
-        # build.txt לא התעדכן — Eclipse / Visual Studio נפתחו באמצע (update-incomplete.txt), או שההתקנה נכשלה: הקובץ נשאר, וננסה שוב
-        Log "ההתקנה לא הושלמה (קוד $($p.ExitCode), מותקנת: $after) — העדכון שהורד יותקן שוב בסגירה הבאה"
+        # build.txt לא התעדכן — Eclipse / Visual Studio נפתחו באמצע (update-incomplete.txt, בשורה השנייה — למה), או שההתקנה נכשלה:
+        # הקובץ נשאר, וננסה שוב
+        $why = ''
+        try { $why = (@(Get-Content -LiteralPath (Join-Path $dir 'update-incomplete.txt') -ErrorAction Stop) | Select-Object -Skip 1 | Where-Object { $_.Trim() }) -join ' ' } catch { }
+        Log "ההתקנה לא הושלמה (קוד $($p.ExitCode), מותקנת: $after$(if ($why) { " — $why" })) — העדכון שהורד יותקן שוב בסגירה הבאה"
         Prog 'failed' 0
     }
     RelaunchEclipse
