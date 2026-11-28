@@ -4,11 +4,13 @@
 #   lab      — DSViz-Lab-Setup.exe הישן (lab-test) ואז החדשה מעליו (/S /UPDATE)
 #   labwrap  — DSViz-Lab-Setup.exe החדש (עטיפה דקה) על מחשב נקי
 # Visual Studio אמיתי (קיצורים, jar, חלון הכניסה של המאגר); Eclipse ו-IntelliJ מדומים (אין אותם על המחשב) — ראו tools/test/windows-public/public-test.ps1
-# הפעלה ידנית (workflow_dispatch):
-#   setup=source — ההתקנה נבנית מקוד ההתקנה שבענף (installer/setup.nsi והסקריפטים) עם התוכן של release/DSViz-Setup.exe
-#                  (tools/test/windows-public/rebuild-setup.sh, על Linux כמו הבנייה הרגילה) — כך תיקון בהתקנה נבדק לפני הבנייה המלאה,
-#                  בלי לשנות את release/ ואת מה שמתפרסם. ברירת המחדל (release) — הקובץ שבענף, כמו בכל push
-#   scenarios=lab,upgrade — רק התרחישים האלה; copies=3 — כל תרחיש 3 פעמים במקביל (תקלה שקורית רק לפעמים)
+# איזו התקנה נבדקת:
+#   release — release/DSViz-Setup.exe שבענף (מה שיתפרסם) — תמיד
+#   source  — נבנית כאן מקוד ההתקנה שבענף (installer/, vs-bank/install/) עם התוכן של release/DSViz-Setup.exe
+#             (tools/test/windows-public/rebuild-setup.sh, על Linux כמו הבנייה הרגילה) — כשקוד ההתקנה השתנה אחרי שה-exe נבנה:
+#             כך תיקון בהתקנה נבדק על Windows לפני הבנייה המלאה, בלי לשנות את release/ ואת מה שמתפרסם
+# בחירה ידנית: workflow_dispatch (setup / scenarios / copies), או בהודעת ה-commit: [public-ci: setup=source scenarios=lab copies=3]
+#   (setup=release|source|both; copies — כל תרחיש כמה פעמים במקביל, לתקלה שקורית רק לפעמים)
 name: DSViz public installer
 on:
   push:
@@ -18,12 +20,13 @@ on:
       - 'java-visualizer/tools/test/windows-public/**'
       - 'java-visualizer/release/DSViz-Setup.exe'
       - 'java-visualizer/installer/**'
+      - 'java-visualizer/vs-bank/install/**'
   workflow_dispatch:
     inputs:
       setup:
-        description: 'release = release/DSViz-Setup.exe; source = rebuilt from the installer code in the branch'
+        description: 'release = release/DSViz-Setup.exe; source = rebuilt from the installer code in the branch; both'
         type: choice
-        options: [release, source]
+        options: [release, source, both]
         default: release
       scenarios:
         description: 'scenarios, comma separated (fresh, upgrade, lab, labwrap); empty = all'
@@ -36,27 +39,49 @@ on:
 
 jobs:
   plan:
-    name: plan${{ inputs.setup == 'source' && ' + installer from source' || '' }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      source: ${{ steps.m.outputs.source }}
     steps:
-      - id: m
-        env:
-          SCENARIOS: ${{ inputs.scenarios }}
-          COPIES: ${{ inputs.copies }}
-        run: |
-          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
-          import json, os
-          base = [('windows-2022', 'fresh'), ('windows-2025', 'fresh'), ('windows-2022', 'upgrade'), ('windows-2022', 'lab'), ('windows-2022', 'labwrap')]
-          want = {s.strip() for s in (os.environ.get('SCENARIOS') or '').split(',') if s.strip()}
-          copies = max(1, min(6, int((os.environ.get('COPIES') or '1').strip() or 1)))
-          inc = [{'os': o, 'scenario': s, 'copy': c} for (o, s) in base if not want or s in want for c in range(1, copies + 1)]
-          print('matrix=' + json.dumps({'include': inc}))
-          EOF
-          cat "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        with: { lfs: false }
+        with: { lfs: false, fetch-depth: 0, filter: 'blob:none' }
+      - name: מה נבדק
+        id: m
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_SETUP: ${{ inputs.setup }}
+          IN_SCENARIOS: ${{ inputs.scenarios }}
+          IN_COPIES: ${{ inputs.copies }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # קוד ההתקנה השתנה אחרי שה-exe שבענף נבנה? (אז בודקים גם התקנה שנבנית מהקוד)
+          rel=$(git log -1 --format=%H -- java-visualizer/release/DSViz-Setup.exe)
+          changed=0
+          git diff --quiet "$rel" HEAD -- java-visualizer/installer java-visualizer/vs-bank/install || changed=1
+          echo "release/DSViz-Setup.exe: $rel · קוד ההתקנה השתנה מאז: $changed"
+          CHANGED=$changed python3 - <<'EOF'
+          import json, os, re
+          env = os.environ.get
+          setup = env('IN_SETUP') or ''
+          scen = env('IN_SCENARIOS') or ''
+          copies = env('IN_COPIES') or '1'
+          m = re.search(r'\[public-ci:([^\]]*)\]', env('MESSAGE') or '')
+          if env('EVENT') == 'push' and m:
+              kv = dict(p.split('=', 1) for p in m.group(1).split() if '=' in p)
+              setup, scen, copies = kv.get('setup', setup), kv.get('scenarios', scen), kv.get('copies', copies)
+          if not setup:
+              setup = 'both' if env('CHANGED') == '1' else 'release'
+          setups = ['release', 'source'] if setup == 'both' else [setup]
+          base = [('windows-2022', 'fresh'), ('windows-2025', 'fresh'), ('windows-2022', 'upgrade'), ('windows-2022', 'lab'), ('windows-2022', 'labwrap')]
+          want = {s.strip() for s in scen.split(',') if s.strip()}
+          n = max(1, min(6, int(copies.strip() or '1')))
+          inc = [{'os': o, 'scenario': s, 'setup': st, 'copy': c} for st in setups for (o, s) in base if not want or s in want for c in range(1, n + 1)]
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('matrix=' + json.dumps({'include': inc}) + '\n')
+              f.write('source=' + ('1' if 'source' in setups else '0') + '\n')
+          print(json.dumps(inc, indent=1))
+          EOF
       - name: תחביר הסקריפטים (PowerShell) — ההתקנה והבדיקה
         shell: pwsh
         run: |
@@ -69,18 +94,18 @@ jobs:
           Write-Host "שגיאות תחביר: $bad"
           exit $bad
       - name: ההתקנה מקוד ההתקנה שבענף (rebuild-setup.sh)
-        if: inputs.setup == 'source'
+        if: steps.m.outputs.source == '1'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq nsis p7zip-full > /dev/null
           sh java-visualizer/tools/test/windows-public/rebuild-setup.sh setup-src
           sha256sum setup-src/DSViz-Setup.exe
       - uses: actions/upload-artifact@v4
-        if: inputs.setup == 'source'
+        if: steps.m.outputs.source == '1'
         with: { name: setup-src, path: setup-src, retention-days: 3, compression-level: 0 }
 
   public:
     needs: plan
-    name: ${{ matrix.scenario }} (${{ matrix.os }})${{ matrix.copy > 1 && format(' #{0}', matrix.copy) || '' }}
+    name: ${{ matrix.scenario }} (${{ matrix.os }})${{ matrix.setup == 'source' && ' · source' || '' }}${{ matrix.copy > 1 && format(' · {0}', matrix.copy) || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -96,7 +121,7 @@ jobs:
         shell: powershell
         run: choco install nsis -y --no-progress
       - uses: actions/download-artifact@v4
-        if: inputs.setup == 'source'
+        if: matrix.setup == 'source'
         with: { name: setup-src, path: setup-src }
       - name: בדיקה
         shell: powershell
@@ -104,12 +129,12 @@ jobs:
           $v = Get-Content "$env:GITHUB_WORKSPACE\java-visualizer\release\version.json" -Raw | ConvertFrom-Json
           $setup = "$env:GITHUB_WORKSPACE\java-visualizer\release\DSViz-Setup.exe"
           $build = [int64]$v.build
-          if ('${{ inputs.setup }}' -eq 'source') {
-            # נבנתה עכשיו מקוד ההתקנה שבענף (job plan): מספר בנייה משלה
+          if ('${{ matrix.setup }}' -eq 'source') {
+            # נבנתה עכשיו מקוד ההתקנה שבענף (job plan), עם מספר בנייה משלה
             $setup = "$env:GITHUB_WORKSPACE\setup-src\DSViz-Setup.exe"
             $build = [int64]((Get-Content "$env:GITHUB_WORKSPACE\setup-src\build.txt" -Raw).Trim())
           }
-          Write-Host "setup: $setup"
+          Write-Host "setup: $setup (${{ matrix.setup }})"
           Write-Host "build: $build"
           # גרסת בדיקה עם ערוץ עדכון משלה: version.json מצביע על הענף שלה — ההתקנה צריכה להכניס channel.txt עם הכתובת שלו
           $channel = if ($v.url -notmatch '/master/') { ($v.url -replace 'DSViz-Setup\.exe$', 'version.json') } else { '' }
@@ -126,6 +151,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: public-${{ matrix.scenario }}-${{ matrix.os }}${{ matrix.copy > 1 && format('-{0}', matrix.copy) || '' }}
+          name: public-${{ matrix.scenario }}-${{ matrix.os }}${{ matrix.setup == 'source' && '-source' || '' }}${{ matrix.copy > 1 && format('-{0}', matrix.copy) || '' }}
           path: public-ci
           retention-days: 14
