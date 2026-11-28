@@ -1,0 +1,137 @@
+{
+  "id": "loops-step-numbers",
+  "topic": "loops",
+  "level": "hard",
+  "title": "מספרי מדרגה",
+  "question": {
+    "intro": "מספר חיובי num נקרא \"מספר מדרגה\" אם הספרות שלו (משמאל לימין) יוצרות סדרה שבה כל ספרה גדולה בדיוק ב-1 מהספרה שמשמאל לה.\nדוגמה למספר מדרגה: המספר 345, כי כל ספרה גדולה ב-1 מהספרה שמשמאל לה:\n3 → 4 → 5\nדוגמאות נוספות למספרי מדרגה: 1234, 678, 78\nדוגמאות למספרים שאינם מספרי מדרגה: 25, 343, 543",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה isStep, המקבלת מספר שלם num הגדול מ-10 או שווה לו. הפעולה מחזירה true אם num הוא מספר מדרגה, אחרת היא מחזירה false."
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה חיצונית ששמה theStep, המקבלת מספר שלם n הגדול מ-10 או שווה לו. הפעולה מדפיסה את כל מספרי המדרגה שיש מ-10 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 100 הפעולה תדפיס את המספרים האלה: 12, 23, 34, 45, 56, 67, 78, 89"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מספרי מדרגה",
+    "topic": "loops",
+    "mainClass": "Loops31",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Loops31",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isStep",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה isStep, המקבלת מספר שלם num הגדול מ-10 או שווה לו. הפעולה מחזירה true אם num הוא מספר מדרגה, אחרת היא מחזירה false.",
+        "solution": "public static boolean isStep(int num) {\n    // num % 10 היא הספרה הימנית, ולכן משווים מימין לשמאל: כל ספרה קטנה בדיוק ב-1 מהספרה שמימין לה\n    int right = num % 10;\n    num = num / 10;\n    while (num > 0) {\n        int d = num % 10;\n        if (d != right - 1) {\n            return false;\n        }\n        right = d;\n        num = num / 10;\n    }\n    return true;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Loops31",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "theStep",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "n"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה theStep, המקבלת מספר שלם n הגדול מ-10 או שווה לו. הפעולה מדפיסה את כל מספרי המדרגה שיש מ-10 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 100 הפעולה תדפיס את המספרים האלה: 12, 23, 34, 45, 56, 67, 78, 89",
+        "solution": "public static void theStep(int n) {\n    for (int k = 10; k <= n; k++) {   // מ-10 ועד n, כולל\n        if (isStep(k)) {\n            System.out.println(k);\n        }\n    }\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Loops31",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (345): \" + check(isStep(345), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (1234): \" + check(isStep(1234), true));\nSystem.out.println(\"סעיף א, בדיקה 3 (678): \" + check(isStep(678), true));\nSystem.out.println(\"סעיף א, בדיקה 4 (78): \" + check(isStep(78), true));\nSystem.out.println(\"סעיף א, בדיקה 5 (12): \" + check(isStep(12), true));\nSystem.out.println(\"סעיף א, בדיקה 6 (89): \" + check(isStep(89), true));\nSystem.out.println(\"סעיף א, בדיקה 7 (123456789): \" + check(isStep(123456789), true));\nSystem.out.println(\"סעיף א, בדיקה 8 (25 (עולה, אבל לא בדיוק ב-1)): \" + check(isStep(25), false));\nSystem.out.println(\"סעיף א, בדיקה 9 (343): \" + check(isStep(343), false));\nSystem.out.println(\"סעיף א, בדיקה 10 (543 (יורד)): \" + check(isStep(543), false));\nSystem.out.println(\"סעיף א, בדיקה 11 (10): \" + check(isStep(10), false));\nSystem.out.println(\"סעיף א, בדיקה 12 (98 (יורד)): \" + check(isStep(98), false));\nSystem.out.println(\"סעיף א, בדיקה 13 (1235 (עולה, אבל לא בדיוק ב-1)): \" + check(isStep(1235), false));\nSystem.out.println(\"סעיף א, בדיקה 14 (2234 (רק בהתחלה לא מתאים)): \" + check(isStep(2234), false));\nSystem.out.println(\"סעיף ב, בדיקה 1: עבור n = 100 צריך להדפיס: 12, 23, 34, 45, 56, 67, 78, 89 (כל מספר בשורה משלו)\");\ntheStep(100);\nSystem.out.println(\"סעיף ב, בדיקה 2: עבור n = 10 לא צריך להדפיס כלום:\");\ntheStep(10);\nSystem.out.println(\"סעיף ב, בדיקה 3: עבור n = 23 צריך להדפיס 12 ואחריו 23:\");\ntheStep(23);\nSystem.out.println(\"סעיף ב: סוף הבדיקות\");",
+    "expectedOutput": "סעיף א, בדיקה 1 (345): נכון\nסעיף א, בדיקה 2 (1234): נכון\nסעיף א, בדיקה 3 (678): נכון\nסעיף א, בדיקה 4 (78): נכון\nסעיף א, בדיקה 5 (12): נכון\nסעיף א, בדיקה 6 (89): נכון\nסעיף א, בדיקה 7 (123456789): נכון\nסעיף א, בדיקה 8 (25 (עולה, אבל לא בדיוק ב-1)): נכון\nסעיף א, בדיקה 9 (343): נכון\nסעיף א, בדיקה 10 (543 (יורד)): נכון\nסעיף א, בדיקה 11 (10): נכון\nסעיף א, בדיקה 12 (98 (יורד)): נכון\nסעיף א, בדיקה 13 (1235 (עולה, אבל לא בדיוק ב-1)): נכון\nסעיף א, בדיקה 14 (2234 (רק בהתחלה לא מתאים)): נכון\nסעיף ב, בדיקה 1: עבור n = 100 צריך להדפיס: 12, 23, 34, 45, 56, 67, 78, 89 (כל מספר בשורה משלו)\n12\n23\n34\n45\n56\n67\n78\n89\nסעיף ב, בדיקה 2: עבור n = 10 לא צריך להדפיס כלום:\nסעיף ב, בדיקה 3: עבור n = 23 צריך להדפיס 12 ואחריו 23:\n12\n23\nסעיף ב: סוף הבדיקות"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "מספר חיובי num נקרא \"מספר מדרגה\" אם הספרות שלו (משמאל לימין) יוצרות סדרה שבה כל ספרה גדולה בדיוק ב-1 מהספרה שמשמאל לה.\nדוגמה למספר מדרגה: המספר 345, כי כל ספרה גדולה ב-1 מהספרה שמשמאל לה:\n3 → 4 → 5\nדוגמאות נוספות למספרי מדרגה: 1234, 678, 78\nדוגמאות למספרים שאינם מספרי מדרגה: 25, 343, 543",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה IsStep, המקבלת מספר שלם num הגדול מ-10 או שווה לו. הפעולה מחזירה true אם num הוא מספר מדרגה, אחרת היא מחזירה false."
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה חיצונית ששמה TheStep, המקבלת מספר שלם n הגדול מ-10 או שווה לו. הפעולה מדפיסה את כל מספרי המדרגה שיש מ-10 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 100 הפעולה תדפיס את המספרים האלה: 12, 23, 34, 45, 56, 67, 78, 89"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מספרי מדרגה",
+      "topic": "loops",
+      "mainClass": "Loops31",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Loops31",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsStep",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה IsStep, המקבלת מספר שלם num הגדול מ-10 או שווה לו. הפעולה מחזירה true אם num הוא מספר מדרגה, אחרת היא מחזירה false.",
+          "solution": "public static bool IsStep(int num)\n{\n    // num % 10 היא הספרה הימנית, ולכן משווים מימין לשמאל: כל ספרה קטנה בדיוק ב-1 מהספרה שמימין לה\n    int right = num % 10;\n    num = num / 10;\n    while (num > 0)\n    {\n        int d = num % 10;\n        if (d != right - 1)\n        {\n            return false;\n        }\n        right = d;\n        num = num / 10;\n    }\n    return true;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Loops31",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "TheStep",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "n"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה TheStep, המקבלת מספר שלם n הגדול מ-10 או שווה לו. הפעולה מדפיסה את כל מספרי המדרגה שיש מ-10 ועד n (כולל), בסדר עולה, כל מספר בשורה משלו.\nהערה: יש להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור n = 100 הפעולה תדפיס את המספרים האלה: 12, 23, 34, 45, 56, 67, 78, 89",
+          "solution": "public static void TheStep(int n)\n{\n    for (int k = 10; k <= n; k++) {   // מ-10 ועד n, כולל\n        if (IsStep(k))\n        {\n            Console.WriteLine(k);\n        }\n    }\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Loops31",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (345): \" + Check(IsStep(345), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (1234): \" + Check(IsStep(1234), true));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (678): \" + Check(IsStep(678), true));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (78): \" + Check(IsStep(78), true));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (12): \" + Check(IsStep(12), true));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (89): \" + Check(IsStep(89), true));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (123456789): \" + Check(IsStep(123456789), true));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (25 (עולה, אבל לא בדיוק ב-1)): \" + Check(IsStep(25), false));\nConsole.WriteLine(\"סעיף א, בדיקה 9 (343): \" + Check(IsStep(343), false));\nConsole.WriteLine(\"סעיף א, בדיקה 10 (543 (יורד)): \" + Check(IsStep(543), false));\nConsole.WriteLine(\"סעיף א, בדיקה 11 (10): \" + Check(IsStep(10), false));\nConsole.WriteLine(\"סעיף א, בדיקה 12 (98 (יורד)): \" + Check(IsStep(98), false));\nConsole.WriteLine(\"סעיף א, בדיקה 13 (1235 (עולה, אבל לא בדיוק ב-1)): \" + Check(IsStep(1235), false));\nConsole.WriteLine(\"סעיף א, בדיקה 14 (2234 (רק בהתחלה לא מתאים)): \" + Check(IsStep(2234), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 1: עבור n = 100 צריך להדפיס: 12, 23, 34, 45, 56, 67, 78, 89 (כל מספר בשורה משלו)\");\nTheStep(100);\nConsole.WriteLine(\"סעיף ב, בדיקה 2: עבור n = 10 לא צריך להדפיס כלום:\");\nTheStep(10);\nConsole.WriteLine(\"סעיף ב, בדיקה 3: עבור n = 23 צריך להדפיס 12 ואחריו 23:\");\nTheStep(23);\nConsole.WriteLine(\"סעיף ב: סוף הבדיקות\");",
+      "expectedOutput": "סעיף א, בדיקה 1 (345): נכון\nסעיף א, בדיקה 2 (1234): נכון\nסעיף א, בדיקה 3 (678): נכון\nסעיף א, בדיקה 4 (78): נכון\nסעיף א, בדיקה 5 (12): נכון\nסעיף א, בדיקה 6 (89): נכון\nסעיף א, בדיקה 7 (123456789): נכון\nסעיף א, בדיקה 8 (25 (עולה, אבל לא בדיוק ב-1)): נכון\nסעיף א, בדיקה 9 (343): נכון\nסעיף א, בדיקה 10 (543 (יורד)): נכון\nסעיף א, בדיקה 11 (10): נכון\nסעיף א, בדיקה 12 (98 (יורד)): נכון\nסעיף א, בדיקה 13 (1235 (עולה, אבל לא בדיוק ב-1)): נכון\nסעיף א, בדיקה 14 (2234 (רק בהתחלה לא מתאים)): נכון\nסעיף ב, בדיקה 1: עבור n = 100 צריך להדפיס: 12, 23, 34, 45, 56, 67, 78, 89 (כל מספר בשורה משלו)\n12\n23\n34\n45\n56\n67\n78\n89\nסעיף ב, בדיקה 2: עבור n = 10 לא צריך להדפיס כלום:\nסעיף ב, בדיקה 3: עבור n = 23 צריך להדפיס 12 ואחריו 23:\n12\n23\nסעיף ב: סוף הבדיקות"
+    }
+  }
+}
