@@ -1,0 +1,221 @@
+{
+  "id": "classes-bus-route",
+  "topic": "classes",
+  "level": "easy",
+  "title": "מסלול-אוטובוס: תחנות ואורך המסלול",
+  "question": {
+    "intro": "המחלקה BusRoute (מסלול-אוטובוס) מתארת מסלול של קו אוטובוס. כל מסלול מכיל מספר כלשהו של תחנות, לכל הפחות שתיים, בסדר מסוים. כל תחנה מיוצגת על ידי שני מספרים שלמים המציינים את מיקומה במישור. כל תחנה מופיעה במסלול פעם אחת.\nלדוגמה, מסלול בן חמש תחנות שמתחיל בתחנה (0, 2) ומסתיים בתחנה (5, 0):\n(0, 2) → (1, 4) → (5, 4) → (3, 1) → (5, 0)\nהאוטובוס נוסע מתחנה לתחנה לפי סדר התחנות. אורך המסלול הוא סכום המרחקים בין תחנה לתחנה.\nנתונה המחלקה Station (תחנה), שתכונותיה שני מספרים שלמים x ו-y המציינים את מיקום התחנה במישור. במחלקה Station מוגדרות הפעולות:\nStation(int x, int y)\nפעולה בונה\ndouble distance(Station other)\nהפעולה מקבלת תחנה other ומחזירה את המרחק בין התחנה הנוכחית לתחנה other\nממשק המחלקה BusRoute:\nBusRoute(Station first, Station second)\nפעולה בונה המקבלת שתי תחנות ויוצרת מסלול-אוטובוס עם שתי התחנות\nvoid addStation(Station newStation)\nהפעולה מקבלת תחנה ומוסיפה אותה בסוף המסלול הקיים. הנח שתחנה זו אינה קיימת במסלול\ndouble routeLength()\nהפעולה מחזירה את אורך המסלול, כלומר את סכום המרחקים בין תחנה לתחנה\nאתה יכול להשתמש בפעולות המחלקה Station בלי לממש אותן.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב את כותרת המחלקה BusRoute ואת התכונות שלה, עם תיעוד לכל תכונה. בקובץ BusRoute התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Node<Station> stations;   // שרשרת התחנות של המסלול, לפי סדר הנסיעה\nממש את הפעולה הבונה של המחלקה BusRoute, המקבלת שתי תחנות ויוצרת מסלול-אוטובוס עם שתי התחנות, first ואחריה second:\npublic BusRoute(Station first, Station second)"
+      },
+      {
+        "label": "ב",
+        "text": "ממש את הפעולה המקבלת תחנה ומוסיפה אותה בסוף המסלול הקיים:\npublic void addStation(Station newStation)"
+      },
+      {
+        "label": "ג",
+        "text": "ממש את הפעולה המחזירה את אורך המסלול, כלומר את סכום המרחקים בין תחנה לתחנה:\npublic double routeLength()"
+      },
+      {
+        "label": "ד",
+        "text": "במבחן התבקשת לכתוב בפעולה הראשית (main) קטע תוכנית שייצור את המסלול-אוטובוס שבדוגמה שבתחילת השאלה, וידפיס את אורכו. כאן הפעולה הראשית בודקת את התשובות, ולכן:\nכתוב פעולה חיצונית ששמה exampleRoute, שאינה מקבלת פרמטרים, ויוצרת ומחזירה את המסלול-אוטובוס שבדוגמה. הפעולה הראשית תדפיס את אורכו."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מסלול-אוטובוס: תחנות ואורך המסלול",
+    "topic": "classes",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Station",
+        "code": "public class Station {\n    private int x;   // המיקום במישור\n    private int y;\n\n    public Station(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    public int getX() { return x; }\n    public int getY() { return y; }\n\n    // המרחק בין התחנה הנוכחית לתחנה other\n    public double distance(Station other) {\n        int dx = this.x - other.x;\n        int dy = this.y - other.y;\n        return Math.sqrt(dx * dx + dy * dy);\n    }\n\n    public String toString() {\n        return \"(\" + x + \", \" + y + \")\";\n    }\n}"
+      },
+      {
+        "name": "BusRoute",
+        "code": "public class BusRoute {\n    private Node<Station> stations;   // שרשרת התחנות של המסלול, לפי סדר הנסיעה\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    // התחנות לפי הסדר, למשל (0, 2) -> (1, 4) -> null (לבדיקות)\n    public String toString() {\n        String s = \"\";\n        for (Node<Station> p = stations; p != null; p = p.getNext()) {\n            s = s + p.getValue() + \" -> \";\n        }\n        return s + \"null\";\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "constructor",
+        "className": "BusRoute",
+        "isStatic": false,
+        "methodName": "BusRoute",
+        "parameters": [
+          {
+            "type": "Station",
+            "name": "first"
+          },
+          {
+            "type": "Station",
+            "name": "second"
+          }
+        ],
+        "instructions": "כתוב את כותרת המחלקה BusRoute ואת התכונות שלה, עם תיעוד לכל תכונה. בקובץ BusRoute התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Node<Station> stations;   // שרשרת התחנות של המסלול, לפי סדר הנסיעה\nממש את הפעולה הבונה של המחלקה BusRoute, המקבלת שתי תחנות ויוצרת מסלול-אוטובוס עם שתי התחנות, first ואחריה second:\npublic BusRoute(Station first, Station second)",
+        "solution": "public BusRoute(Station first, Station second) {\n    stations = new Node<Station>(first, new Node<Station>(second));\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "BusRoute",
+        "isStatic": false,
+        "returnType": "void",
+        "methodName": "addStation",
+        "parameters": [
+          {
+            "type": "Station",
+            "name": "newStation"
+          }
+        ],
+        "instructions": "ממש את הפעולה המקבלת תחנה ומוסיפה אותה בסוף המסלול הקיים:\npublic void addStation(Station newStation)",
+        "solution": "public void addStation(Station newStation) {\n    Node<Station> p = stations;\n    while (p.getNext() != null) {   // החוליה האחרונה (במסלול יש לפחות שתי תחנות)\n        p = p.getNext();\n    }\n    p.setNext(new Node<Station>(newStation));\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "BusRoute",
+        "isStatic": false,
+        "returnType": "double",
+        "methodName": "routeLength",
+        "parameters": [],
+        "instructions": "ממש את הפעולה המחזירה את אורך המסלול, כלומר את סכום המרחקים בין תחנה לתחנה:\npublic double routeLength()",
+        "solution": "public double routeLength() {\n    double sum = 0;\n    for (Node<Station> p = stations; p.getNext() != null; p = p.getNext()) {\n        sum = sum + p.getValue().distance(p.getNext().getValue());   // מתחנה לתחנה שאחריה\n    }\n    return sum;\n}"
+      },
+      {
+        "label": "ד",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "BusRoute",
+        "methodName": "exampleRoute",
+        "parameters": [],
+        "instructions": "במבחן התבקשת לכתוב בפעולה הראשית (main) קטע תוכנית שייצור את המסלול-אוטובוס שבדוגמה שבתחילת השאלה, וידפיס את אורכו. כאן הפעולה הראשית בודקת את התשובות, ולכן:\nכתוב פעולה חיצונית ששמה exampleRoute, שאינה מקבלת פרמטרים, ויוצרת ומחזירה את המסלול-אוטובוס שבדוגמה. הפעולה הראשית תדפיס את אורכו.",
+        "solution": "public static BusRoute exampleRoute() {\n    BusRoute route = new BusRoute(new Station(0, 2), new Station(1, 4));\n    route.addStation(new Station(5, 4));\n    route.addStation(new Station(3, 1));\n    route.addStation(new Station(5, 0));\n    return route;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// האורך במאיות, מעוגל (12.0777 -> 1208), כדי שההשוואה לא תיפגע מספרות רחוקות אחרי הנקודה\npublic static long hundredths(double d) {\n    return Math.round(d * 100);\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BusRoute r = new BusRoute(new Station(0, 0), new Station(3, 4));\nSystem.out.println(\"סעיף א, בדיקה 1 (שתי תחנות): \" + check(r, \"(0, 0) -> (3, 4) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (תחנות עם מספרים שליליים): \" + check(new BusRoute(new Station(-1, -1), new Station(2, 3)), \"(-1, -1) -> (2, 3) -> null\"));\nr.addStation(new Station(3, 0));\nSystem.out.println(\"סעיף ב, בדיקה 1 (תחנה נוספה בסוף): \" + check(r, \"(0, 0) -> (3, 4) -> (3, 0) -> null\"));\nr.addStation(new Station(0, 1));\nSystem.out.println(\"סעיף ב, בדיקה 2 (עוד תחנה בסוף): \" + check(r, \"(0, 0) -> (3, 4) -> (3, 0) -> (0, 1) -> null\"));\nBusRoute two = new BusRoute(new Station(0, 0), new Station(3, 4));\nSystem.out.println(\"סעיף ג, בדיקה 1 (שתי תחנות: המרחק ביניהן 5, במאיות): \" + check(hundredths(two.routeLength()), 500));\ntwo.addStation(new Station(3, 0));\nSystem.out.println(\"סעיף ג, בדיקה 2 (תחנה נוספת מוסיפה בדיוק את המרחק מהתחנה האחרונה: 9): \" + check(hundredths(two.routeLength()), 900));\nSystem.out.println(\"סעיף ג, בדיקה 3 (מסלול שחוזר קרוב להתחלה: 9 + שורש 10): \" + check(hundredths(r.routeLength()), 1216));\nBusRoute neg = new BusRoute(new Station(-1, -1), new Station(2, 3));\nneg.addStation(new Station(-2, 0));\nSystem.out.println(\"סעיף ג, בדיקה 4 (מספרים שליליים: 5 + 5): \" + check(hundredths(neg.routeLength()), 1000));\nBusRoute many = new BusRoute(new Station(0, 0), new Station(1, 1));\nfor (int i = 2; i < 20; i++) {\n    many.addStation(new Station(i, i % 2));\n}\nSystem.out.println(\"סעיף ג, בדיקה 5 (20 תחנות: 19 פעמים שורש 2): \" + check(hundredths(many.routeLength()), 2687));\nBusRoute ex = exampleRoute();\nSystem.out.println(\"סעיף ד, בדיקה 1 (המסלול שבדוגמה): \" + check(ex, \"(0, 2) -> (1, 4) -> (5, 4) -> (3, 1) -> (5, 0) -> null\"));\nSystem.out.println(\"סעיף ד, בדיקה 2 (אורך המסלול שבדוגמה (12.08) במאיות): \" + check(hundredths(ex.routeLength()), 1208));",
+    "expectedOutput": "סעיף א, בדיקה 1 (שתי תחנות): נכון\nסעיף א, בדיקה 2 (תחנות עם מספרים שליליים): נכון\nסעיף ב, בדיקה 1 (תחנה נוספה בסוף): נכון\nסעיף ב, בדיקה 2 (עוד תחנה בסוף): נכון\nסעיף ג, בדיקה 1 (שתי תחנות: המרחק ביניהן 5, במאיות): נכון\nסעיף ג, בדיקה 2 (תחנה נוספת מוסיפה בדיוק את המרחק מהתחנה האחרונה: 9): נכון\nסעיף ג, בדיקה 3 (מסלול שחוזר קרוב להתחלה: 9 + שורש 10): נכון\nסעיף ג, בדיקה 4 (מספרים שליליים: 5 + 5): נכון\nסעיף ג, בדיקה 5 (20 תחנות: 19 פעמים שורש 2): נכון\nסעיף ד, בדיקה 1 (המסלול שבדוגמה): נכון\nסעיף ד, בדיקה 2 (אורך המסלול שבדוגמה (12.08) במאיות): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "המחלקה BusRoute (מסלול-אוטובוס) מתארת מסלול של קו אוטובוס. כל מסלול מכיל מספר כלשהו של תחנות, לכל הפחות שתיים, בסדר מסוים. כל תחנה מיוצגת על ידי שני מספרים שלמים המציינים את מיקומה במישור. כל תחנה מופיעה במסלול פעם אחת.\nלדוגמה, מסלול בן חמש תחנות שמתחיל בתחנה (0, 2) ומסתיים בתחנה (5, 0):\n(0, 2) → (1, 4) → (5, 4) → (3, 1) → (5, 0)\nהאוטובוס נוסע מתחנה לתחנה לפי סדר התחנות. אורך המסלול הוא סכום המרחקים בין תחנה לתחנה.\nנתונה המחלקה Station (תחנה), שתכונותיה שני מספרים שלמים x ו-y המציינים את מיקום התחנה במישור. במחלקה Station מוגדרות הפעולות:\nStation(int x, int y)\nפעולה בונה\ndouble Distance(Station other)\nהפעולה מקבלת תחנה other ומחזירה את המרחק בין התחנה הנוכחית לתחנה other\nממשק המחלקה BusRoute:\nBusRoute(Station first, Station second)\nפעולה בונה המקבלת שתי תחנות ויוצרת מסלול-אוטובוס עם שתי התחנות\nvoid AddStation(Station newStation)\nהפעולה מקבלת תחנה ומוסיפה אותה בסוף המסלול הקיים. הנח שתחנה זו אינה קיימת במסלול\ndouble RouteLength()\nהפעולה מחזירה את אורך המסלול, כלומר את סכום המרחקים בין תחנה לתחנה\nאתה יכול להשתמש בפעולות המחלקה Station בלי לממש אותן.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב את כותרת המחלקה BusRoute ואת התכונות שלה, עם תיעוד לכל תכונה. בקובץ BusRoute התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Node<Station> stations;   // שרשרת התחנות של המסלול, לפי סדר הנסיעה\nממש את הפעולה הבונה של המחלקה BusRoute, המקבלת שתי תחנות ויוצרת מסלול-אוטובוס עם שתי התחנות, first ואחריה second:\npublic BusRoute(Station first, Station second)"
+        },
+        {
+          "label": "ב",
+          "text": "ממש את הפעולה המקבלת תחנה ומוסיפה אותה בסוף המסלול הקיים:\npublic void AddStation(Station newStation)"
+        },
+        {
+          "label": "ג",
+          "text": "ממש את הפעולה המחזירה את אורך המסלול, כלומר את סכום המרחקים בין תחנה לתחנה:\npublic double RouteLength()"
+        },
+        {
+          "label": "ד",
+          "text": "במבחן התבקשת לכתוב בפעולה הראשית (main) קטע תוכנית שייצור את המסלול-אוטובוס שבדוגמה שבתחילת השאלה, וידפיס את אורכו. כאן הפעולה הראשית בודקת את התשובות, ולכן:\nכתוב פעולה חיצונית ששמה ExampleRoute, שאינה מקבלת פרמטרים, ויוצרת ומחזירה את המסלול-אוטובוס שבדוגמה. הפעולה הראשית תדפיס את אורכו."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מסלול-אוטובוס: תחנות ואורך המסלול",
+      "topic": "classes",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Station",
+          "code": "public class Station\n{\n    private int x;   // המיקום במישור\n    private int y;\n\n    public Station(int x, int y)\n    {\n        this.x = x;\n        this.y = y;\n    }\n\n    public int GetX() { return x; }\n    public int GetY() { return y; }\n\n    // המרחק בין התחנה הנוכחית לתחנה other\n    public double Distance(Station other)\n    {\n        int dx = this.x - other.x;\n        int dy = this.y - other.y;\n        return Math.Sqrt(dx * dx + dy * dy);\n    }\n\n    public override string ToString()\n    {\n        return \"(\" + x + \", \" + y + \")\";\n    }\n}"
+        },
+        {
+          "name": "BusRoute",
+          "code": "public class BusRoute\n{\n    private Node<Station> stations;   // שרשרת התחנות של המסלול, לפי סדר הנסיעה\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    // התחנות לפי הסדר, למשל (0, 2) -> (1, 4) -> null (לבדיקות)\n    public override string ToString()\n    {\n        string s = \"\";\n        for (Node<Station> p = stations; p != null; p = p.GetNext())\n        {\n            s = s + p.GetValue() + \" -> \";\n        }\n        return s + \"null\";\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "constructor",
+          "className": "BusRoute",
+          "isStatic": false,
+          "methodName": "BusRoute",
+          "parameters": [
+            {
+              "type": "Station",
+              "name": "first"
+            },
+            {
+              "type": "Station",
+              "name": "second"
+            }
+          ],
+          "instructions": "כתוב את כותרת המחלקה BusRoute ואת התכונות שלה, עם תיעוד לכל תכונה. בקובץ BusRoute התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Node<Station> stations;   // שרשרת התחנות של המסלול, לפי סדר הנסיעה\nממש את הפעולה הבונה של המחלקה BusRoute, המקבלת שתי תחנות ויוצרת מסלול-אוטובוס עם שתי התחנות, first ואחריה second:\npublic BusRoute(Station first, Station second)",
+          "solution": "public BusRoute(Station first, Station second)\n{\n    stations = new Node<Station>(first, new Node<Station>(second));\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "BusRoute",
+          "isStatic": false,
+          "returnType": "void",
+          "methodName": "AddStation",
+          "parameters": [
+            {
+              "type": "Station",
+              "name": "newStation"
+            }
+          ],
+          "instructions": "ממש את הפעולה המקבלת תחנה ומוסיפה אותה בסוף המסלול הקיים:\npublic void AddStation(Station newStation)",
+          "solution": "public void AddStation(Station newStation)\n{\n    Node<Station> p = stations;\n    while (p.GetNext() != null) {   // החוליה האחרונה (במסלול יש לפחות שתי תחנות)\n        p = p.GetNext();\n    }\n    p.SetNext(new Node<Station>(newStation));\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "BusRoute",
+          "isStatic": false,
+          "returnType": "double",
+          "methodName": "RouteLength",
+          "parameters": [],
+          "instructions": "ממש את הפעולה המחזירה את אורך המסלול, כלומר את סכום המרחקים בין תחנה לתחנה:\npublic double RouteLength()",
+          "solution": "public double RouteLength()\n{\n    double sum = 0;\n    for (Node<Station> p = stations; p.GetNext() != null; p = p.GetNext())\n    {\n        sum = sum + p.GetValue().Distance(p.GetNext().GetValue());   // מתחנה לתחנה שאחריה\n    }\n    return sum;\n}"
+        },
+        {
+          "label": "ד",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "BusRoute",
+          "methodName": "ExampleRoute",
+          "parameters": [],
+          "instructions": "במבחן התבקשת לכתוב בפעולה הראשית (main) קטע תוכנית שייצור את המסלול-אוטובוס שבדוגמה שבתחילת השאלה, וידפיס את אורכו. כאן הפעולה הראשית בודקת את התשובות, ולכן:\nכתוב פעולה חיצונית ששמה ExampleRoute, שאינה מקבלת פרמטרים, ויוצרת ומחזירה את המסלול-אוטובוס שבדוגמה. הפעולה הראשית תדפיס את אורכו.",
+          "solution": "public static BusRoute ExampleRoute()\n{\n    BusRoute route = new BusRoute(new Station(0, 2), new Station(1, 4));\n    route.AddStation(new Station(5, 4));\n    route.AddStation(new Station(3, 1));\n    route.AddStation(new Station(5, 0));\n    return route;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// האורך במאיות, מעוגל (12.0777 -> 1208), כדי שההשוואה לא תיפגע מספרות רחוקות אחרי הנקודה\npublic static long Hundredths(double d)\n{\n    return (long)Math.Round(d * 100);\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BusRoute r = new BusRoute(new Station(0, 0), new Station(3, 4));\nConsole.WriteLine(\"סעיף א, בדיקה 1 (שתי תחנות): \" + Check(r, \"(0, 0) -> (3, 4) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (תחנות עם מספרים שליליים): \" + Check(new BusRoute(new Station(-1, -1), new Station(2, 3)), \"(-1, -1) -> (2, 3) -> null\"));\nr.AddStation(new Station(3, 0));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (תחנה נוספה בסוף): \" + Check(r, \"(0, 0) -> (3, 4) -> (3, 0) -> null\"));\nr.AddStation(new Station(0, 1));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (עוד תחנה בסוף): \" + Check(r, \"(0, 0) -> (3, 4) -> (3, 0) -> (0, 1) -> null\"));\nBusRoute two = new BusRoute(new Station(0, 0), new Station(3, 4));\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (שתי תחנות: המרחק ביניהן 5, במאיות): \" + Check(Hundredths(two.RouteLength()), 500));\ntwo.AddStation(new Station(3, 0));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (תחנה נוספת מוסיפה בדיוק את המרחק מהתחנה האחרונה: 9): \" + Check(Hundredths(two.RouteLength()), 900));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (מסלול שחוזר קרוב להתחלה: 9 + שורש 10): \" + Check(Hundredths(r.RouteLength()), 1216));\nBusRoute neg = new BusRoute(new Station(-1, -1), new Station(2, 3));\nneg.AddStation(new Station(-2, 0));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (מספרים שליליים: 5 + 5): \" + Check(Hundredths(neg.RouteLength()), 1000));\nBusRoute many = new BusRoute(new Station(0, 0), new Station(1, 1));\nfor (int i = 2; i < 20; i++)\n{\n    many.AddStation(new Station(i, i % 2));\n}\nConsole.WriteLine(\"סעיף ג, בדיקה 5 (20 תחנות: 19 פעמים שורש 2): \" + Check(Hundredths(many.RouteLength()), 2687));\nBusRoute ex = ExampleRoute();\nConsole.WriteLine(\"סעיף ד, בדיקה 1 (המסלול שבדוגמה): \" + Check(ex, \"(0, 2) -> (1, 4) -> (5, 4) -> (3, 1) -> (5, 0) -> null\"));\nConsole.WriteLine(\"סעיף ד, בדיקה 2 (אורך המסלול שבדוגמה (12.08) במאיות): \" + Check(Hundredths(ex.RouteLength()), 1208));",
+      "expectedOutput": "סעיף א, בדיקה 1 (שתי תחנות): נכון\nסעיף א, בדיקה 2 (תחנות עם מספרים שליליים): נכון\nסעיף ב, בדיקה 1 (תחנה נוספה בסוף): נכון\nסעיף ב, בדיקה 2 (עוד תחנה בסוף): נכון\nסעיף ג, בדיקה 1 (שתי תחנות: המרחק ביניהן 5, במאיות): נכון\nסעיף ג, בדיקה 2 (תחנה נוספת מוסיפה בדיוק את המרחק מהתחנה האחרונה: 9): נכון\nסעיף ג, בדיקה 3 (מסלול שחוזר קרוב להתחלה: 9 + שורש 10): נכון\nסעיף ג, בדיקה 4 (מספרים שליליים: 5 + 5): נכון\nסעיף ג, בדיקה 5 (20 תחנות: 19 פעמים שורש 2): נכון\nסעיף ד, בדיקה 1 (המסלול שבדוגמה): נכון\nסעיף ד, בדיקה 2 (אורך המסלול שבדוגמה (12.08) במאיות): נכון"
+    }
+  }
+}
