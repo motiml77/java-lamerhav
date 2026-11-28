@@ -1,0 +1,281 @@
+{
+  "id": "arrays-speed-fines",
+  "topic": "arrays",
+  "level": "hard",
+  "title": "מהירויות נסיעה וקנסות",
+  "question": {
+    "intro": "הפרמטר max הוא מספר שלם חיובי, המייצג את מהירות הנסיעה המקסימלית (בקמ\"ש) המותרת לכלי רכב בקטע כביש מסוים.\nהפרמטר min הוא מספר שלם חיובי, המייצג את מהירות הנסיעה המינימלית (בקמ\"ש) המותרת לכלי רכב באותו קטע כביש.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה getStatus, המקבלת מספר שלם חיובי speed — מהירות הנסיעה (בקמ\"ש) של כלי רכב כלשהו באותו קטע כביש — ואת הפרמטרים max ו-min, בסדר הזה:\npublic static int getStatus(int speed, int max, int min)\nהפעולה מחזירה מספר שלם לפי התנאים האלה:\n• אם מהירות הנסיעה של כלי הרכב גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, הפעולה מחזירה 1\n• אם מהירות הנסיעה של כלי הרכב נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת, הפעולה מחזירה -1\n• אם שני התנאים האלה אינם מתקיימים, הפעולה מחזירה 0"
+      },
+      {
+        "label": "ב",
+        "text": "המערך speeds הוא מערך מטיפוס שלם ובו מהירויות הנסיעה של כלי רכב שונים באותו קטע כביש (כל תא — מהירות של כלי רכב אחר). המערך אינו מסודר בסדר מסוים.\nכתוב פעולה חיצונית ששמה getAllStatus, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה מערך חדש מטיפוס שלם, בגודל של המערך speeds. בכל תא של המערך החדש יש את הסטטוס (לפי התנאים בסעיף א) של כלי הרכב שבאותו אינדקס במערך speeds, כלומר אחד מהמספרים: 1, 0, -1\nהערות: יש להשתמש בפעולה שכתבת בסעיף א. אין לשנות את המערך speeds.\nלדוגמה: עבור max = 70, min = 30 והמערך speeds שבציור הראשון, הפעולה תחזיר את המערך שבציור השני.",
+        "figures": [
+          {
+            "type": "array",
+            "values": [
+              80,
+              50,
+              79,
+              90,
+              20,
+              100,
+              25
+            ],
+            "caption": "המערך speeds"
+          },
+          {
+            "type": "array",
+            "values": [
+              1,
+              0,
+              0,
+              1,
+              -1,
+              1,
+              0
+            ],
+            "caption": "המערך שהפעולה תחזיר עבור max = 70 ו-min = 30"
+          }
+        ]
+      },
+      {
+        "label": "ג",
+        "text": "כלי רכב מקבל קנס אם מהירות הנסיעה שלו בקטע הכביש גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, או נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת.\nכתוב פעולה חיצונית ששמה mostFined, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה true אם לפחות חצי מכלי הרכב שבמערך speeds מקבלים קנס, אחרת היא מחזירה false.\nהערה: יש להשתמש בפעולה שכתבת בסעיף ב.\nלדוגמה: עבור המערך שבסעיף ב הפעולה תחזיר true, כי מבין שבעת כלי הרכב במערך ארבעה מקבלים קנס.\nהאינדקסים של כלי הרכב שמקבלים קנס: 0, 3, 4, 5"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מהירויות נסיעה וקנסות",
+    "topic": "arrays",
+    "mainClass": "ArraysTargil15",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ArraysTargil15",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "getStatus",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "speed"
+          },
+          {
+            "type": "int",
+            "name": "max"
+          },
+          {
+            "type": "int",
+            "name": "min"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה getStatus, המקבלת מספר שלם חיובי speed — מהירות הנסיעה (בקמ\"ש) של כלי רכב כלשהו באותו קטע כביש — ואת הפרמטרים max ו-min, בסדר הזה:\npublic static int getStatus(int speed, int max, int min)\nהפעולה מחזירה מספר שלם לפי התנאים האלה:\n• אם מהירות הנסיעה של כלי הרכב גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, הפעולה מחזירה 1\n• אם מהירות הנסיעה של כלי הרכב נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת, הפעולה מחזירה -1\n• אם שני התנאים האלה אינם מתקיימים, הפעולה מחזירה 0",
+        "solution": "public static int getStatus(int speed, int max, int min) {\n    if (speed >= max + 10) {   // לפחות 10 מעל המקסימום\n        return 1;\n    }\n    if (speed <= min - 10) {   // לפחות 10 מתחת למינימום\n        return -1;\n    }\n    return 0;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "ArraysTargil15",
+        "isStatic": true,
+        "returnType": "int[]",
+        "methodName": "getAllStatus",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "speeds"
+          },
+          {
+            "type": "int",
+            "name": "max"
+          },
+          {
+            "type": "int",
+            "name": "min"
+          }
+        ],
+        "instructions": "המערך speeds הוא מערך מטיפוס שלם ובו מהירויות הנסיעה של כלי רכב שונים באותו קטע כביש (כל תא — מהירות של כלי רכב אחר). המערך אינו מסודר בסדר מסוים.\nכתוב פעולה חיצונית ששמה getAllStatus, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה מערך חדש מטיפוס שלם, בגודל של המערך speeds. בכל תא של המערך החדש יש את הסטטוס (לפי התנאים בסעיף א) של כלי הרכב שבאותו אינדקס במערך speeds, כלומר אחד מהמספרים: 1, 0, -1\nהערות: יש להשתמש בפעולה שכתבת בסעיף א. אין לשנות את המערך speeds.\nלדוגמה: עבור max = 70, min = 30 והמערך speeds שבציור הראשון, הפעולה תחזיר את המערך שבציור השני.",
+        "solution": "public static int[] getAllStatus(int[] speeds, int max, int min) {\n    int[] status = new int[speeds.length];\n    for (int i = 0; i < speeds.length; i++) {\n        status[i] = getStatus(speeds[i], max, min);\n    }\n    return status;\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "ArraysTargil15",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "mostFined",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "speeds"
+          },
+          {
+            "type": "int",
+            "name": "max"
+          },
+          {
+            "type": "int",
+            "name": "min"
+          }
+        ],
+        "instructions": "כלי רכב מקבל קנס אם מהירות הנסיעה שלו בקטע הכביש גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, או נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת.\nכתוב פעולה חיצונית ששמה mostFined, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה true אם לפחות חצי מכלי הרכב שבמערך speeds מקבלים קנס, אחרת היא מחזירה false.\nהערה: יש להשתמש בפעולה שכתבת בסעיף ב.\nלדוגמה: עבור המערך שבסעיף ב הפעולה תחזיר true, כי מבין שבעת כלי הרכב במערך ארבעה מקבלים קנס.\nהאינדקסים של כלי הרכב שמקבלים קנס: 0, 3, 4, 5",
+        "solution": "public static boolean mostFined(int[] speeds, int max, int min) {\n    int[] status = getAllStatus(speeds, max, min);\n    int fined = 0;\n    for (int i = 0; i < status.length; i++) {\n        if (status[i] != 0) {   // גם 1 וגם -1 מקבלים קנס\n            fined++;\n        }\n    }\n    return fined * 2 >= status.length;   // לפחות חצי, בלי חילוק של שלמים\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ArraysTargil15",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// המערך כטקסט, למשל [1, 0, -1]\npublic static String text(int[] a) {\n    String s = \"[\";\n    for (int i = 0; i < a.length; i++) {\n        if (i > 0) {\n            s = s + \", \";\n        }\n        s = s + a[i];\n    }\n    return s + \"]\";\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (80: בדיוק 10 מעל 70): \" + check(getStatus(80, 70, 30), 1));\nSystem.out.println(\"סעיף א, בדיקה 2 (79: רק 9 מעל 70): \" + check(getStatus(79, 70, 30), 0));\nSystem.out.println(\"סעיף א, בדיקה 3 (20: בדיוק 10 מתחת ל-30): \" + check(getStatus(20, 70, 30), -1));\nSystem.out.println(\"סעיף א, בדיקה 4 (21: רק 9 מתחת ל-30): \" + check(getStatus(21, 70, 30), 0));\nSystem.out.println(\"סעיף א, בדיקה 5 (100): \" + check(getStatus(100, 70, 30), 1));\nSystem.out.println(\"סעיף א, בדיקה 6 (50: בתחום): \" + check(getStatus(50, 70, 30), 0));\nSystem.out.println(\"סעיף א, בדיקה 7 (5): \" + check(getStatus(5, 70, 30), -1));\nSystem.out.println(\"סעיף א, בדיקה 8 (75: מעל 70 אבל פחות מ-10): \" + check(getStatus(75, 70, 30), 0));\nint[] speeds = { 80, 50, 79, 90, 20, 100, 25 };   // המערך מהציור\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה): \" + check(text(getAllStatus(speeds, 70, 30)), \"[1, 0, 0, 1, -1, 1, 0]\"));\nSystem.out.println(\"סעיף ב, בדיקה 2 (המערך speeds לא השתנה): \" + check(text(speeds), \"[80, 50, 79, 90, 20, 100, 25]\"));\nSystem.out.println(\"סעיף ב, בדיקה 3 (max = 100, min = 60): \" + check(text(getAllStatus(new int[] { 110, 109, 50, 51, 75 }, 100, 60)), \"[1, 0, -1, 0, 0]\"));\nSystem.out.println(\"סעיף ג, בדיקה 1 (הדוגמה: 4 מתוך 7): \" + check(mostFined(speeds, 70, 30), true));\nSystem.out.println(\"סעיף ג, בדיקה 2 (בדיוק חצי: 2 מתוך 4): \" + check(mostFined(new int[] { 80, 50, 20, 60 }, 70, 30), true));\nSystem.out.println(\"סעיף ג, בדיקה 3 (פחות מחצי: 1 מתוך 4): \" + check(mostFined(new int[] { 80, 50, 21, 60 }, 70, 30), false));\nSystem.out.println(\"סעיף ג, בדיקה 4 (3 מתוך 7): \" + check(mostFined(new int[] { 80, 50, 20, 60, 90, 40, 35 }, 70, 30), false));\nSystem.out.println(\"סעיף ג, בדיקה 5 (רק נמוכים מדי: 2 מתוך 3): \" + check(mostFined(new int[] { 10, 15, 50 }, 70, 30), true));",
+    "expectedOutput": "סעיף א, בדיקה 1 (80: בדיוק 10 מעל 70): נכון\nסעיף א, בדיקה 2 (79: רק 9 מעל 70): נכון\nסעיף א, בדיקה 3 (20: בדיוק 10 מתחת ל-30): נכון\nסעיף א, בדיקה 4 (21: רק 9 מתחת ל-30): נכון\nסעיף א, בדיקה 5 (100): נכון\nסעיף א, בדיקה 6 (50: בתחום): נכון\nסעיף א, בדיקה 7 (5): נכון\nסעיף א, בדיקה 8 (75: מעל 70 אבל פחות מ-10): נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2 (המערך speeds לא השתנה): נכון\nסעיף ב, בדיקה 3 (max = 100, min = 60): נכון\nסעיף ג, בדיקה 1 (הדוגמה: 4 מתוך 7): נכון\nסעיף ג, בדיקה 2 (בדיוק חצי: 2 מתוך 4): נכון\nסעיף ג, בדיקה 3 (פחות מחצי: 1 מתוך 4): נכון\nסעיף ג, בדיקה 4 (3 מתוך 7): נכון\nסעיף ג, בדיקה 5 (רק נמוכים מדי: 2 מתוך 3): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "הפרמטר max הוא מספר שלם חיובי, המייצג את מהירות הנסיעה המקסימלית (בקמ\"ש) המותרת לכלי רכב בקטע כביש מסוים.\nהפרמטר min הוא מספר שלם חיובי, המייצג את מהירות הנסיעה המינימלית (בקמ\"ש) המותרת לכלי רכב באותו קטע כביש.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה GetStatus, המקבלת מספר שלם חיובי speed — מהירות הנסיעה (בקמ\"ש) של כלי רכב כלשהו באותו קטע כביש — ואת הפרמטרים max ו-min, בסדר הזה:\npublic static int GetStatus(int speed, int max, int min)\nהפעולה מחזירה מספר שלם לפי התנאים האלה:\n• אם מהירות הנסיעה של כלי הרכב גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, הפעולה מחזירה 1\n• אם מהירות הנסיעה של כלי הרכב נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת, הפעולה מחזירה -1\n• אם שני התנאים האלה אינם מתקיימים, הפעולה מחזירה 0"
+        },
+        {
+          "label": "ב",
+          "text": "המערך speeds הוא מערך מטיפוס שלם ובו מהירויות הנסיעה של כלי רכב שונים באותו קטע כביש (כל תא — מהירות של כלי רכב אחר). המערך אינו מסודר בסדר מסוים.\nכתוב פעולה חיצונית ששמה GetAllStatus, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה מערך חדש מטיפוס שלם, בגודל של המערך speeds. בכל תא של המערך החדש יש את הסטטוס (לפי התנאים בסעיף א) של כלי הרכב שבאותו אינדקס במערך speeds, כלומר אחד מהמספרים: 1, 0, -1\nהערות: יש להשתמש בפעולה שכתבת בסעיף א. אין לשנות את המערך speeds.\nלדוגמה: עבור max = 70, min = 30 והמערך speeds שבציור הראשון, הפעולה תחזיר את המערך שבציור השני.",
+          "figures": [
+            {
+              "type": "array",
+              "values": [
+                80,
+                50,
+                79,
+                90,
+                20,
+                100,
+                25
+              ],
+              "caption": "המערך speeds"
+            },
+            {
+              "type": "array",
+              "values": [
+                1,
+                0,
+                0,
+                1,
+                -1,
+                1,
+                0
+              ],
+              "caption": "המערך שהפעולה תחזיר עבור max = 70 ו-min = 30"
+            }
+          ]
+        },
+        {
+          "label": "ג",
+          "text": "כלי רכב מקבל קנס אם מהירות הנסיעה שלו בקטע הכביש גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, או נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת.\nכתוב פעולה חיצונית ששמה MostFined, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה true אם לפחות חצי מכלי הרכב שבמערך speeds מקבלים קנס, אחרת היא מחזירה false.\nהערה: יש להשתמש בפעולה שכתבת בסעיף ב.\nלדוגמה: עבור המערך שבסעיף ב הפעולה תחזיר true, כי מבין שבעת כלי הרכב במערך ארבעה מקבלים קנס.\nהאינדקסים של כלי הרכב שמקבלים קנס: 0, 3, 4, 5"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מהירויות נסיעה וקנסות",
+      "topic": "arrays",
+      "mainClass": "ArraysTargil15",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ArraysTargil15",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "GetStatus",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "speed"
+            },
+            {
+              "type": "int",
+              "name": "max"
+            },
+            {
+              "type": "int",
+              "name": "min"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה GetStatus, המקבלת מספר שלם חיובי speed — מהירות הנסיעה (בקמ\"ש) של כלי רכב כלשהו באותו קטע כביש — ואת הפרמטרים max ו-min, בסדר הזה:\npublic static int GetStatus(int speed, int max, int min)\nהפעולה מחזירה מספר שלם לפי התנאים האלה:\n• אם מהירות הנסיעה של כלי הרכב גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, הפעולה מחזירה 1\n• אם מהירות הנסיעה של כלי הרכב נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת, הפעולה מחזירה -1\n• אם שני התנאים האלה אינם מתקיימים, הפעולה מחזירה 0",
+          "solution": "public static int GetStatus(int speed, int max, int min)\n{\n    if (speed >= max + 10) {   // לפחות 10 מעל המקסימום\n        return 1;\n    }\n    if (speed <= min - 10) {   // לפחות 10 מתחת למינימום\n        return -1;\n    }\n    return 0;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "ArraysTargil15",
+          "isStatic": true,
+          "returnType": "int[]",
+          "methodName": "GetAllStatus",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "speeds"
+            },
+            {
+              "type": "int",
+              "name": "max"
+            },
+            {
+              "type": "int",
+              "name": "min"
+            }
+          ],
+          "instructions": "המערך speeds הוא מערך מטיפוס שלם ובו מהירויות הנסיעה של כלי רכב שונים באותו קטע כביש (כל תא — מהירות של כלי רכב אחר). המערך אינו מסודר בסדר מסוים.\nכתוב פעולה חיצונית ששמה GetAllStatus, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה מערך חדש מטיפוס שלם, בגודל של המערך speeds. בכל תא של המערך החדש יש את הסטטוס (לפי התנאים בסעיף א) של כלי הרכב שבאותו אינדקס במערך speeds, כלומר אחד מהמספרים: 1, 0, -1\nהערות: יש להשתמש בפעולה שכתבת בסעיף א. אין לשנות את המערך speeds.\nלדוגמה: עבור max = 70, min = 30 והמערך speeds שבציור הראשון, הפעולה תחזיר את המערך שבציור השני.",
+          "solution": "public static int[] GetAllStatus(int[] speeds, int max, int min)\n{\n    int[] status = new int[speeds.Length];\n    for (int i = 0; i < speeds.Length; i++)\n    {\n        status[i] = GetStatus(speeds[i], max, min);\n    }\n    return status;\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "ArraysTargil15",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "MostFined",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "speeds"
+            },
+            {
+              "type": "int",
+              "name": "max"
+            },
+            {
+              "type": "int",
+              "name": "min"
+            }
+          ],
+          "instructions": "כלי רכב מקבל קנס אם מהירות הנסיעה שלו בקטע הכביש גבוהה ב-10 קמ\"ש לפחות מהמהירות המקסימלית המותרת, או נמוכה ב-10 קמ\"ש לפחות מהמהירות המינימלית המותרת.\nכתוב פעולה חיצונית ששמה MostFined, המקבלת את המערך speeds ואת הפרמטרים max ו-min. הפעולה מחזירה true אם לפחות חצי מכלי הרכב שבמערך speeds מקבלים קנס, אחרת היא מחזירה false.\nהערה: יש להשתמש בפעולה שכתבת בסעיף ב.\nלדוגמה: עבור המערך שבסעיף ב הפעולה תחזיר true, כי מבין שבעת כלי הרכב במערך ארבעה מקבלים קנס.\nהאינדקסים של כלי הרכב שמקבלים קנס: 0, 3, 4, 5",
+          "solution": "public static bool MostFined(int[] speeds, int max, int min)\n{\n    int[] status = GetAllStatus(speeds, max, min);\n    int fined = 0;\n    for (int i = 0; i < status.Length; i++)\n    {\n        if (status[i] != 0) {   // גם 1 וגם -1 מקבלים קנס\n            fined++;\n        }\n    }\n    return fined * 2 >= status.Length;   // לפחות חצי, בלי חילוק של שלמים\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ArraysTargil15",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// המערך כטקסט, למשל [1, 0, -1]\npublic static string Text(int[] a)\n{\n    string s = \"[\";\n    for (int i = 0; i < a.Length; i++)\n    {\n        if (i > 0)\n        {\n            s = s + \", \";\n        }\n        s = s + a[i];\n    }\n    return s + \"]\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (80: בדיוק 10 מעל 70): \" + Check(GetStatus(80, 70, 30), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (79: רק 9 מעל 70): \" + Check(GetStatus(79, 70, 30), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (20: בדיוק 10 מתחת ל-30): \" + Check(GetStatus(20, 70, 30), -1));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (21: רק 9 מתחת ל-30): \" + Check(GetStatus(21, 70, 30), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (100): \" + Check(GetStatus(100, 70, 30), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (50: בתחום): \" + Check(GetStatus(50, 70, 30), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (5): \" + Check(GetStatus(5, 70, 30), -1));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (75: מעל 70 אבל פחות מ-10): \" + Check(GetStatus(75, 70, 30), 0));\nint[] speeds = { 80, 50, 79, 90, 20, 100, 25 };   // המערך מהציור\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה): \" + Check(Text(GetAllStatus(speeds, 70, 30)), \"[1, 0, 0, 1, -1, 1, 0]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (המערך speeds לא השתנה): \" + Check(Text(speeds), \"[80, 50, 79, 90, 20, 100, 25]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (max = 100, min = 60): \" + Check(Text(GetAllStatus(new int[] { 110, 109, 50, 51, 75 }, 100, 60)), \"[1, 0, -1, 0, 0]\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (הדוגמה: 4 מתוך 7): \" + Check(MostFined(speeds, 70, 30), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (בדיוק חצי: 2 מתוך 4): \" + Check(MostFined(new int[] { 80, 50, 20, 60 }, 70, 30), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (פחות מחצי: 1 מתוך 4): \" + Check(MostFined(new int[] { 80, 50, 21, 60 }, 70, 30), false));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (3 מתוך 7): \" + Check(MostFined(new int[] { 80, 50, 20, 60, 90, 40, 35 }, 70, 30), false));\nConsole.WriteLine(\"סעיף ג, בדיקה 5 (רק נמוכים מדי: 2 מתוך 3): \" + Check(MostFined(new int[] { 10, 15, 50 }, 70, 30), true));",
+      "expectedOutput": "סעיף א, בדיקה 1 (80: בדיוק 10 מעל 70): נכון\nסעיף א, בדיקה 2 (79: רק 9 מעל 70): נכון\nסעיף א, בדיקה 3 (20: בדיוק 10 מתחת ל-30): נכון\nסעיף א, בדיקה 4 (21: רק 9 מתחת ל-30): נכון\nסעיף א, בדיקה 5 (100): נכון\nסעיף א, בדיקה 6 (50: בתחום): נכון\nסעיף א, בדיקה 7 (5): נכון\nסעיף א, בדיקה 8 (75: מעל 70 אבל פחות מ-10): נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2 (המערך speeds לא השתנה): נכון\nסעיף ב, בדיקה 3 (max = 100, min = 60): נכון\nסעיף ג, בדיקה 1 (הדוגמה: 4 מתוך 7): נכון\nסעיף ג, בדיקה 2 (בדיוק חצי: 2 מתוך 4): נכון\nסעיף ג, בדיקה 3 (פחות מחצי: 1 מתוך 4): נכון\nסעיף ג, בדיקה 4 (3 מתוך 7): נכון\nסעיף ג, בדיקה 5 (רק נמוכים מדי: 2 מתוך 3): נכון"
+    }
+  }
+}
