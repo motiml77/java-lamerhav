@@ -1,0 +1,217 @@
+{
+  "id": "list-union-intersection",
+  "topic": "list",
+  "level": "hard",
+  "title": "איחוד וחיתוך של שרשראות",
+  "question": {
+    "intro": "נתונות שתי שרשראות חוליות של מספרים שלמים, lst1 ו-lst2 (כל אחת מהן יכולה להיות גם ריקה — null).\nבשתי הפעולות השרשראות lst1 ו-lst2 לא ישתנו, והפעולה בונה שרשרת חדשה. שרשרת ריקה היא null.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה createUnion, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה כל המספרים שמופיעים לפחות באחת מהשרשראות. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד.\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבשני הציורים הראשונים הפעולה תחזיר שרשרת כמו בציור השלישי (אין חשיבות לסדר).\nהסבר: כל מספר שמופיע לפחות באחת השרשראות מופיע בשרשרת החדשה, וכל מספר מופיע בה פעם אחת בלבד (בלי כפילויות).",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              5,
+              2,
+              2,
+              4
+            ],
+            "caption": "lst1"
+          },
+          {
+            "type": "list",
+            "values": [
+              3,
+              4,
+              7
+            ],
+            "caption": "lst2"
+          },
+          {
+            "type": "list",
+            "values": [
+              5,
+              2,
+              4,
+              3,
+              7
+            ],
+            "caption": "השרשרת שהפעולה createUnion תחזיר (בסדר כלשהו)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה חיצונית ששמה intersection, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה רק המספרים שמופיעים גם ב-lst1 וגם ב-lst2. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד. אם אין אף מספר משותף, הפעולה מחזירה null\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבסעיף א הפעולה תחזיר שרשרת שיש בה רק את המספר 4\nהסבר: רק המספר 4 מופיע בשתי השרשראות."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "איחוד וחיתוך של שרשראות",
+    "topic": "list",
+    "mainClass": "ListTargil15",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil15",
+        "isStatic": true,
+        "returnType": "Node<Integer>",
+        "methodName": "createUnion",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "lst1"
+          },
+          {
+            "type": "Node<Integer>",
+            "name": "lst2"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה createUnion, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה כל המספרים שמופיעים לפחות באחת מהשרשראות. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד.\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבשני הציורים הראשונים הפעולה תחזיר שרשרת כמו בציור השלישי (אין חשיבות לסדר).\nהסבר: כל מספר שמופיע לפחות באחת השרשראות מופיע בשרשרת החדשה, וכל מספר מופיע בה פעם אחת בלבד (בלי כפילויות).",
+        "solution": "public static Node<Integer> createUnion(Node<Integer> lst1, Node<Integer> lst2) {\n    Node<Integer> result = null;\n    for (Node<Integer> p = lst1; p != null; p = p.getNext()) {\n        if (!contains(result, p.getValue())) {   // בלי כפילויות\n            result = new Node<Integer>(p.getValue(), result);   // חוליה חדשה בתחילת השרשרת החדשה\n        }\n    }\n    for (Node<Integer> p = lst2; p != null; p = p.getNext()) {\n        if (!contains(result, p.getValue())) {\n            result = new Node<Integer>(p.getValue(), result);\n        }\n    }\n    return result;\n}\n\n// האם x מופיע בשרשרת lst\npublic static boolean contains(Node<Integer> lst, int x) {\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        if (p.getValue() == x) {\n            return true;\n        }\n    }\n    return false;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "ListTargil15",
+        "isStatic": true,
+        "returnType": "Node<Integer>",
+        "methodName": "intersection",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "lst1"
+          },
+          {
+            "type": "Node<Integer>",
+            "name": "lst2"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה intersection, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה רק המספרים שמופיעים גם ב-lst1 וגם ב-lst2. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד. אם אין אף מספר משותף, הפעולה מחזירה null\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבסעיף א הפעולה תחזיר שרשרת שיש בה רק את המספר 4\nהסבר: רק המספר 4 מופיע בשתי השרשראות.",
+        "solution": "public static Node<Integer> intersection(Node<Integer> lst1, Node<Integer> lst2) {\n    Node<Integer> result = null;   // אם אין מספר משותף — נשאר null\n    for (Node<Integer> p = lst1; p != null; p = p.getNext()) {\n        int x = p.getValue();\n        if (contains(lst2, x) && !contains(result, x)) {\n            result = new Node<Integer>(x, result);\n        }\n    }\n    return result;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil15",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// שרשרת עם הערכים לפי הסדר (הראשון — בחוליה הראשונה)\npublic static Node<Integer> build(int[] values) {\n    Node<Integer> first = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        first = new Node<Integer>(values[i], first);\n    }\n    return first;\n}\n\n// הערכים שבשרשרת ממוינים (כי אין חשיבות לסדר), למשל [2, 3, 3]; לשרשרת ריקה — null\npublic static String sorted(Node<Integer> lst) {\n    if (lst == null) {\n        return \"null\";\n    }\n    int n = 0;\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        n++;\n    }\n    int[] a = new int[n];\n    int i = 0;\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        a[i] = p.getValue();\n        i++;\n    }\n    java.util.Arrays.sort(a);\n    String s = \"[\";\n    for (int k = 0; k < n; k++) {\n        if (k > 0) {\n            s = s + \", \";\n        }\n        s = s + a[k];\n    }\n    return s + \"]\";\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Node<Integer> lst1 = build(new int[] { 5, 2, 2, 4 });   // השרשראות מהציורים\nNode<Integer> lst2 = build(new int[] { 3, 4, 7 });\nSystem.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(sorted(createUnion(lst1, lst2)), \"[2, 3, 4, 5, 7]\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (lst1 ו-lst2 לא השתנו): \" + check(lst1 + \" \" + lst2, \"5 -> 2 -> 2 -> 4 -> null 3 -> 4 -> 7 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (כפילויות בתוך שרשרת ובין השרשראות): \" + check(sorted(createUnion(build(new int[] { 1, 1, 2 }), build(new int[] { 2, 2, 3 }))), \"[1, 2, 3]\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (lst2 ריקה): \" + check(sorted(createUnion(build(new int[] { 4, 5 }), null)), \"[4, 5]\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (lst1 ריקה): \" + check(sorted(createUnion(null, build(new int[] { 6, 6 }))), \"[6]\"));\nSystem.out.println(\"סעיף א, בדיקה 6 (שתי שרשראות זהות): \" + check(sorted(createUnion(build(new int[] { 3, 1, 3 }), build(new int[] { 3, 1, 3 }))), \"[1, 3]\"));\nSystem.out.println(\"סעיף א, בדיקה 7 (מספרים שליליים ו-0): \" + check(sorted(createUnion(build(new int[] { -1, 0, 2 }), build(new int[] { 2, -3 }))), \"[-3, -1, 0, 2]\"));\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה): \" + check(sorted(intersection(lst1, lst2)), \"[4]\"));\nSystem.out.println(\"סעיף ב, בדיקה 2 (lst1 ו-lst2 לא השתנו): \" + check(lst1 + \" \" + lst2, \"5 -> 2 -> 2 -> 4 -> null 3 -> 4 -> 7 -> null\"));\nSystem.out.println(\"סעיף ב, בדיקה 3 (אין מספר משותף): \" + check(sorted(intersection(build(new int[] { 1, 2 }), build(new int[] { 3, 4 }))), \"null\"));\nSystem.out.println(\"סעיף ב, בדיקה 4 (מספר שחוזר בשתי השרשראות — פעם אחת): \" + check(sorted(intersection(build(new int[] { 2, 2, 5 }), build(new int[] { 5, 2, 2, 2 }))), \"[2, 5]\"));\nSystem.out.println(\"סעיף ב, בדיקה 5 (שתי שרשראות זהות): \" + check(sorted(intersection(build(new int[] { 3, 1 }), build(new int[] { 3, 1 }))), \"[1, 3]\"));\nSystem.out.println(\"סעיף ב, בדיקה 6 (lst1 ריקה): \" + check(sorted(intersection(null, build(new int[] { 1, 2 }))), \"null\"));\nSystem.out.println(\"סעיף ב, בדיקה 7 (lst2 ריקה): \" + check(sorted(intersection(build(new int[] { 1, 2 }), null)), \"null\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (lst1 ו-lst2 לא השתנו): נכון\nסעיף א, בדיקה 3 (כפילויות בתוך שרשרת ובין השרשראות): נכון\nסעיף א, בדיקה 4 (lst2 ריקה): נכון\nסעיף א, בדיקה 5 (lst1 ריקה): נכון\nסעיף א, בדיקה 6 (שתי שרשראות זהות): נכון\nסעיף א, בדיקה 7 (מספרים שליליים ו-0): נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2 (lst1 ו-lst2 לא השתנו): נכון\nסעיף ב, בדיקה 3 (אין מספר משותף): נכון\nסעיף ב, בדיקה 4 (מספר שחוזר בשתי השרשראות — פעם אחת): נכון\nסעיף ב, בדיקה 5 (שתי שרשראות זהות): נכון\nסעיף ב, בדיקה 6 (lst1 ריקה): נכון\nסעיף ב, בדיקה 7 (lst2 ריקה): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונות שתי שרשראות חוליות של מספרים שלמים, lst1 ו-lst2 (כל אחת מהן יכולה להיות גם ריקה — null).\nבשתי הפעולות השרשראות lst1 ו-lst2 לא ישתנו, והפעולה בונה שרשרת חדשה. שרשרת ריקה היא null.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה CreateUnion, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה כל המספרים שמופיעים לפחות באחת מהשרשראות. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד.\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבשני הציורים הראשונים הפעולה תחזיר שרשרת כמו בציור השלישי (אין חשיבות לסדר).\nהסבר: כל מספר שמופיע לפחות באחת השרשראות מופיע בשרשרת החדשה, וכל מספר מופיע בה פעם אחת בלבד (בלי כפילויות).",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                5,
+                2,
+                2,
+                4
+              ],
+              "caption": "lst1"
+            },
+            {
+              "type": "list",
+              "values": [
+                3,
+                4,
+                7
+              ],
+              "caption": "lst2"
+            },
+            {
+              "type": "list",
+              "values": [
+                5,
+                2,
+                4,
+                3,
+                7
+              ],
+              "caption": "השרשרת שהפעולה createUnion תחזיר (בסדר כלשהו)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה חיצונית ששמה Intersection, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה רק המספרים שמופיעים גם ב-lst1 וגם ב-lst2. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד. אם אין אף מספר משותף, הפעולה מחזירה null\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבסעיף א הפעולה תחזיר שרשרת שיש בה רק את המספר 4\nהסבר: רק המספר 4 מופיע בשתי השרשראות."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "איחוד וחיתוך של שרשראות",
+      "topic": "list",
+      "mainClass": "ListTargil15",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil15",
+          "isStatic": true,
+          "returnType": "Node<int>",
+          "methodName": "CreateUnion",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "lst1"
+            },
+            {
+              "type": "Node<int>",
+              "name": "lst2"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה CreateUnion, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה כל המספרים שמופיעים לפחות באחת מהשרשראות. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד.\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבשני הציורים הראשונים הפעולה תחזיר שרשרת כמו בציור השלישי (אין חשיבות לסדר).\nהסבר: כל מספר שמופיע לפחות באחת השרשראות מופיע בשרשרת החדשה, וכל מספר מופיע בה פעם אחת בלבד (בלי כפילויות).",
+          "solution": "public static Node<int> CreateUnion(Node<int> lst1, Node<int> lst2)\n{\n    Node<int> result = null;\n    for (Node<int> p = lst1; p != null; p = p.GetNext())\n    {\n        if (!Contains(result, p.GetValue())) {   // בלי כפילויות\n            result = new Node<int>(p.GetValue(), result);   // חוליה חדשה בתחילת השרשרת החדשה\n        }\n    }\n    for (Node<int> p = lst2; p != null; p = p.GetNext())\n    {\n        if (!Contains(result, p.GetValue()))\n        {\n            result = new Node<int>(p.GetValue(), result);\n        }\n    }\n    return result;\n}\n\n// האם x מופיע בשרשרת lst\npublic static bool Contains(Node<int> lst, int x)\n{\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        if (p.GetValue() == x)\n        {\n            return true;\n        }\n    }\n    return false;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "ListTargil15",
+          "isStatic": true,
+          "returnType": "Node<int>",
+          "methodName": "Intersection",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "lst1"
+            },
+            {
+              "type": "Node<int>",
+              "name": "lst2"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Intersection, המקבלת את שתי השרשראות, ומחזירה שרשרת חדשה שבה רק המספרים שמופיעים גם ב-lst1 וגם ב-lst2. אין חשיבות לסדר המספרים בשרשרת המוחזרת, וכל מספר מופיע בה פעם אחת בלבד. אם אין אף מספר משותף, הפעולה מחזירה null\nלדוגמה: עבור השרשראות lst1 ו-lst2 שבסעיף א הפעולה תחזיר שרשרת שיש בה רק את המספר 4\nהסבר: רק המספר 4 מופיע בשתי השרשראות.",
+          "solution": "public static Node<int> Intersection(Node<int> lst1, Node<int> lst2)\n{\n    Node<int> result = null;   // אם אין מספר משותף — נשאר null\n    for (Node<int> p = lst1; p != null; p = p.GetNext())\n    {\n        int x = p.GetValue();\n        if (Contains(lst2, x) && !Contains(result, x))\n        {\n            result = new Node<int>(x, result);\n        }\n    }\n    return result;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil15",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    if (got is Node<int>)   // את הרשימה בונים כאן כטקסט — כמו בכל ספרייה (ב-Unit4.dll של בית הספר ToString של חוליה מחזיר רק את הערך)\n    {\n        g = \"\";\n        for (Node<int> p = (Node<int>)got; p != null; p = p.GetNext())\n        {\n            g += p.GetValue() + \" -> \";\n        }\n        g += \"null\";\n    }\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// שרשרת עם הערכים לפי הסדר (הראשון — בחוליה הראשונה)\npublic static Node<int> Build(int[] values)\n{\n    Node<int> first = null;\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        first = new Node<int>(values[i], first);\n    }\n    return first;\n}\n\n// הערכים שבשרשרת ממוינים (כי אין חשיבות לסדר), למשל [2, 3, 3]; לשרשרת ריקה — null\npublic static string Sorted(Node<int> lst)\n{\n    if (lst == null)\n    {\n        return \"null\";\n    }\n    int n = 0;\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        n++;\n    }\n    int[] a = new int[n];\n    int i = 0;\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        a[i] = p.GetValue();\n        i++;\n    }\n    Array.Sort(a);\n    string s = \"[\";\n    for (int k = 0; k < n; k++)\n    {\n        if (k > 0)\n        {\n            s = s + \", \";\n        }\n        s = s + a[k];\n    }\n    return s + \"]\";\n}\n\n// השרשרת כטקסט, למשל 5 -> 2 -> null\npublic static string ListText(Node<int> lst)\n{\n    string s = \"\";\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        s = s + p.GetValue() + \" -> \";\n    }\n    return s + \"null\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Node<int> lst1 = Build(new int[] { 5, 2, 2, 4 });   // השרשראות מהציורים\nNode<int> lst2 = Build(new int[] { 3, 4, 7 });\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(Sorted(CreateUnion(lst1, lst2)), \"[2, 3, 4, 5, 7]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (lst1 ו-lst2 לא השתנו): \" + Check(ListText(lst1) + \" \" + ListText(lst2), \"5 -> 2 -> 2 -> 4 -> null 3 -> 4 -> 7 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (כפילויות בתוך שרשרת ובין השרשראות): \" + Check(Sorted(CreateUnion(Build(new int[] { 1, 1, 2 }), Build(new int[] { 2, 2, 3 }))), \"[1, 2, 3]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (lst2 ריקה): \" + Check(Sorted(CreateUnion(Build(new int[] { 4, 5 }), null)), \"[4, 5]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (lst1 ריקה): \" + Check(Sorted(CreateUnion(null, Build(new int[] { 6, 6 }))), \"[6]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (שתי שרשראות זהות): \" + Check(Sorted(CreateUnion(Build(new int[] { 3, 1, 3 }), Build(new int[] { 3, 1, 3 }))), \"[1, 3]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (מספרים שליליים ו-0): \" + Check(Sorted(CreateUnion(Build(new int[] { -1, 0, 2 }), Build(new int[] { 2, -3 }))), \"[-3, -1, 0, 2]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה): \" + Check(Sorted(Intersection(lst1, lst2)), \"[4]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (lst1 ו-lst2 לא השתנו): \" + Check(ListText(lst1) + \" \" + ListText(lst2), \"5 -> 2 -> 2 -> 4 -> null 3 -> 4 -> 7 -> null\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (אין מספר משותף): \" + Check(Sorted(Intersection(Build(new int[] { 1, 2 }), Build(new int[] { 3, 4 }))), \"null\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (מספר שחוזר בשתי השרשראות — פעם אחת): \" + Check(Sorted(Intersection(Build(new int[] { 2, 2, 5 }), Build(new int[] { 5, 2, 2, 2 }))), \"[2, 5]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (שתי שרשראות זהות): \" + Check(Sorted(Intersection(Build(new int[] { 3, 1 }), Build(new int[] { 3, 1 }))), \"[1, 3]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (lst1 ריקה): \" + Check(Sorted(Intersection(null, Build(new int[] { 1, 2 }))), \"null\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 7 (lst2 ריקה): \" + Check(Sorted(Intersection(Build(new int[] { 1, 2 }), null)), \"null\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (lst1 ו-lst2 לא השתנו): נכון\nסעיף א, בדיקה 3 (כפילויות בתוך שרשרת ובין השרשראות): נכון\nסעיף א, בדיקה 4 (lst2 ריקה): נכון\nסעיף א, בדיקה 5 (lst1 ריקה): נכון\nסעיף א, בדיקה 6 (שתי שרשראות זהות): נכון\nסעיף א, בדיקה 7 (מספרים שליליים ו-0): נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2 (lst1 ו-lst2 לא השתנו): נכון\nסעיף ב, בדיקה 3 (אין מספר משותף): נכון\nסעיף ב, בדיקה 4 (מספר שחוזר בשתי השרשראות — פעם אחת): נכון\nסעיף ב, בדיקה 5 (שתי שרשראות זהות): נכון\nסעיף ב, בדיקה 6 (lst1 ריקה): נכון\nסעיף ב, בדיקה 7 (lst2 ריקה): נכון"
+    }
+  }
+}
