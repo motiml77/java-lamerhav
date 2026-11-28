@@ -13,6 +13,7 @@
     "test:access-java": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"sh ../../tools/test/access/run.sh\"",
     "test:eclipse-submit": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"node eclipse-submit-e2e.mjs\"",
     "test:bundle": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"node bundle-test.mjs\"",
+    "test:homework": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"sh ../../tools/test/access/homework-flow.sh\"",
     "test:classroom": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"node classroom-test.mjs\"",
     "test:console": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"node console-e2e.mjs\"",
     "test:admin-rooms": "cd test && npx --yes firebase-tools@13.29.1 emulators:exec --config firebase.json --only firestore,auth --project demo-dsviz \"node admin-rooms-e2e.mjs\"",
