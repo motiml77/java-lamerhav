@@ -1,0 +1,179 @@
+{
+  "id": "classes-bistone",
+  "topic": "classes",
+  "level": "medium",
+  "title": "אבני משחק: BiStone ו-Stones",
+  "question": {
+    "intro": "לאבן משחק יש שני צדדים. על צד אחד רשום אחד מהמספרים החד-ספרתיים בין 0 ל-6 (כולל), ועל הצד האחר רשום אחד מהמספרים הדו-ספרתיים בין 10 ל-16 (כולל).\nבקבצים נתונות גם פעולות שמשמשות את הבדיקות ב-main, ואין צורך לשנות אותן: getSmall, getBig, getStone, count",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב את כותרת המחלקה BiStone, המגדירה אבן משחק, ואת התכונות שלה. בקובץ BiStone הן כבר כתובות כדי שהקוד יתקמפל — השווה אותן לתשובה שלך:\nprivate int small;   // המספר החד-ספרתי\nprivate int big;     // המספר הדו-ספרתי\nכתוב במחלקה BiStone פעולה בונה המקבלת שני מספרים: הראשון הוא המספר החד-ספרתי (בין 0 ל-6), והשני הוא המספר הדו-ספרתי (בין 10 ל-16).\nכותרת הפעולה:\npublic BiStone(int small, int big)"
+      },
+      {
+        "label": "ב",
+        "text": "כתוב במחלקה BiStone פעולה פנימית ששמה isMatch, שאינה מקבלת פרמטרים. הפעולה מחזירה true אם המספר החד-ספרתי שבצד האחד של אבן המשחק שווה לספרת האחדות של המספר הדו-ספרתי שבצד השני של האבן; אחרת — הפעולה מחזירה false.\nלדוגמה:\nעבור האבן שעליה 3 ו-13 הפעולה תחזיר true\nעבור האבן שעליה 3 ו-14 הפעולה תחזיר false"
+      },
+      {
+        "label": "ג",
+        "text": "המחלקה Stones היא אוסף של כל אבני BiStone האפשריות. במחלקה אין שתי אבנים שעליהן אותו צירוף של מספרים. בסך הכול יש במחלקה Stones 49 אבני BiStone.\nכתוב את כותרת המחלקה Stones ואת התכונות שלה. בקובץ Stones התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate BiStone[] arr;\nכתוב במחלקה Stones פעולה בונה, שאינה מקבלת פרמטרים, שתיצור את כל 49 אבני ה-BiStone."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "אבני משחק: BiStone ו-Stones",
+    "topic": "classes",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "BiStone",
+        "code": "public class BiStone {\n    private int small;   // המספר החד-ספרתי, 0 עד 6\n    private int big;     // המספר הדו-ספרתי, 10 עד 16\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    public int getSmall() { return small; }\n    public int getBig() { return big; }\n}"
+      },
+      {
+        "name": "Stones",
+        "code": "public class Stones {\n    private BiStone[] arr;   // כל האבנים\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    public int count() {\n        if (arr == null) {\n            return 0;\n        }\n        return arr.length;\n    }\n\n    public BiStone getStone(int i) { return arr[i]; }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "constructor",
+        "className": "BiStone",
+        "isStatic": false,
+        "methodName": "BiStone",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "small"
+          },
+          {
+            "type": "int",
+            "name": "big"
+          }
+        ],
+        "instructions": "כתוב את כותרת המחלקה BiStone, המגדירה אבן משחק, ואת התכונות שלה. בקובץ BiStone הן כבר כתובות כדי שהקוד יתקמפל — השווה אותן לתשובה שלך:\nprivate int small;   // המספר החד-ספרתי\nprivate int big;     // המספר הדו-ספרתי\nכתוב במחלקה BiStone פעולה בונה המקבלת שני מספרים: הראשון הוא המספר החד-ספרתי (בין 0 ל-6), והשני הוא המספר הדו-ספרתי (בין 10 ל-16).\nכותרת הפעולה:\npublic BiStone(int small, int big)",
+        "solution": "public BiStone(int small, int big) {\n    this.small = small;\n    this.big = big;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "BiStone",
+        "isStatic": false,
+        "returnType": "boolean",
+        "methodName": "isMatch",
+        "parameters": [],
+        "instructions": "כתוב במחלקה BiStone פעולה פנימית ששמה isMatch, שאינה מקבלת פרמטרים. הפעולה מחזירה true אם המספר החד-ספרתי שבצד האחד של אבן המשחק שווה לספרת האחדות של המספר הדו-ספרתי שבצד השני של האבן; אחרת — הפעולה מחזירה false.\nלדוגמה:\nעבור האבן שעליה 3 ו-13 הפעולה תחזיר true\nעבור האבן שעליה 3 ו-14 הפעולה תחזיר false",
+        "solution": "public boolean isMatch() {\n    return small == big % 10;   // ספרת האחדות של big\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "constructor",
+        "className": "Stones",
+        "isStatic": false,
+        "methodName": "Stones",
+        "parameters": [],
+        "instructions": "המחלקה Stones היא אוסף של כל אבני BiStone האפשריות. במחלקה אין שתי אבנים שעליהן אותו צירוף של מספרים. בסך הכול יש במחלקה Stones 49 אבני BiStone.\nכתוב את כותרת המחלקה Stones ואת התכונות שלה. בקובץ Stones התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate BiStone[] arr;\nכתוב במחלקה Stones פעולה בונה, שאינה מקבלת פרמטרים, שתיצור את כל 49 אבני ה-BiStone.",
+        "solution": "public Stones() {\n    arr = new BiStone[49];   // 7 אפשרויות לצד החד-ספרתי כפול 7 לצד הדו-ספרתי\n    int k = 0;\n    for (int small = 0; small <= 6; small++) {\n        for (int big = 10; big <= 16; big++) {\n            arr[k] = new BiStone(small, big);\n            k++;\n        }\n    }\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// לבדיקות: כמה אבנים יש ב-s, כמה צירופים שונים ותקינים יש ביניהן, כמה אבנים לא תקינות (null, או מספר מחוץ לתחום),\n// ובכמה אבנים המספר החד-ספרתי שווה לספרת האחדות של הדו-ספרתי\npublic static String summary(Stones s) {\n    boolean[][] seen = new boolean[7][7];\n    int different = 0;\n    int bad = 0;\n    int same = 0;\n    for (int i = 0; i < s.count(); i++) {\n        BiStone st = s.getStone(i);\n        int sm = -1;\n        int bg = -1;\n        if (st != null) {\n            sm = st.getSmall();\n            bg = st.getBig();\n        }\n        if (sm < 0 || sm > 6 || bg < 10 || bg > 16) {\n            bad++;\n        } else {\n            if (!seen[sm][bg - 10]) {\n                seen[sm][bg - 10] = true;\n                different++;\n            }\n            if (sm == bg % 10) {\n                same++;\n            }\n        }\n    }\n    return s.count() + \" אבנים, \" + different + \" צירופים שונים, \" + bad + \" לא תקינות, \" + same + \" שבהן החד-ספרתי שווה לספרת האחדות\";\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BiStone s1 = new BiStone(3, 13);\nSystem.out.println(\"סעיף א, בדיקה 1 (3 ו-13): \" + check(s1.getSmall() + \" \" + s1.getBig(), \"3 13\"));\nBiStone s2 = new BiStone(0, 16);\nSystem.out.println(\"סעיף א, בדיקה 2 (0 ו-16): \" + check(s2.getSmall() + \" \" + s2.getBig(), \"0 16\"));\nBiStone s3 = new BiStone(6, 10);\nSystem.out.println(\"סעיף א, בדיקה 3 (6 ו-10): \" + check(s3.getSmall() + \" \" + s3.getBig(), \"6 10\"));\nSystem.out.println(\"סעיף ב, בדיקה 1 (3 ו-13): \" + check(new BiStone(3, 13).isMatch(), true));\nSystem.out.println(\"סעיף ב, בדיקה 2 (0 ו-10): \" + check(new BiStone(0, 10).isMatch(), true));\nSystem.out.println(\"סעיף ב, בדיקה 3 (3 ו-14): \" + check(new BiStone(3, 14).isMatch(), false));\nSystem.out.println(\"סעיף ב, בדיקה 4 (6 ו-16): \" + check(new BiStone(6, 16).isMatch(), true));\nSystem.out.println(\"סעיף ב, בדיקה 5 (1 ו-13): \" + check(new BiStone(1, 13).isMatch(), false));\nSystem.out.println(\"סעיף ב, בדיקה 6 (5 ו-10): \" + check(new BiStone(5, 10).isMatch(), false));\nStones all = new Stones();\nSystem.out.println(\"סעיף ג, בדיקה 1 (כל 49 הצירופים, כל אחד פעם אחת): \" + check(summary(all), \"49 אבנים, 49 צירופים שונים, 0 לא תקינות, 7 שבהן החד-ספרתי שווה לספרת האחדות\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (3 ו-13): נכון\nסעיף א, בדיקה 2 (0 ו-16): נכון\nסעיף א, בדיקה 3 (6 ו-10): נכון\nסעיף ב, בדיקה 1 (3 ו-13): נכון\nסעיף ב, בדיקה 2 (0 ו-10): נכון\nסעיף ב, בדיקה 3 (3 ו-14): נכון\nסעיף ב, בדיקה 4 (6 ו-16): נכון\nסעיף ב, בדיקה 5 (1 ו-13): נכון\nסעיף ב, בדיקה 6 (5 ו-10): נכון\nסעיף ג, בדיקה 1 (כל 49 הצירופים, כל אחד פעם אחת): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "לאבן משחק יש שני צדדים. על צד אחד רשום אחד מהמספרים החד-ספרתיים בין 0 ל-6 (כולל), ועל הצד האחר רשום אחד מהמספרים הדו-ספרתיים בין 10 ל-16 (כולל).\nבקבצים נתונות גם פעולות שמשמשות את הבדיקות ב-main, ואין צורך לשנות אותן: GetSmall, GetBig, GetStone, Count",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב את כותרת המחלקה BiStone, המגדירה אבן משחק, ואת התכונות שלה. בקובץ BiStone הן כבר כתובות כדי שהקוד יתקמפל — השווה אותן לתשובה שלך:\nprivate int small;   // המספר החד-ספרתי\nprivate int big;     // המספר הדו-ספרתי\nכתוב במחלקה BiStone פעולה בונה המקבלת שני מספרים: הראשון הוא המספר החד-ספרתי (בין 0 ל-6), והשני הוא המספר הדו-ספרתי (בין 10 ל-16).\nכותרת הפעולה:\npublic BiStone(int small, int big)"
+        },
+        {
+          "label": "ב",
+          "text": "כתוב במחלקה BiStone פעולה פנימית ששמה IsMatch, שאינה מקבלת פרמטרים. הפעולה מחזירה true אם המספר החד-ספרתי שבצד האחד של אבן המשחק שווה לספרת האחדות של המספר הדו-ספרתי שבצד השני של האבן; אחרת — הפעולה מחזירה false.\nלדוגמה:\nעבור האבן שעליה 3 ו-13 הפעולה תחזיר true\nעבור האבן שעליה 3 ו-14 הפעולה תחזיר false"
+        },
+        {
+          "label": "ג",
+          "text": "המחלקה Stones היא אוסף של כל אבני BiStone האפשריות. במחלקה אין שתי אבנים שעליהן אותו צירוף של מספרים. בסך הכול יש במחלקה Stones 49 אבני BiStone.\nכתוב את כותרת המחלקה Stones ואת התכונות שלה. בקובץ Stones התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate BiStone[] arr;\nכתוב במחלקה Stones פעולה בונה, שאינה מקבלת פרמטרים, שתיצור את כל 49 אבני ה-BiStone."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "אבני משחק: BiStone ו-Stones",
+      "topic": "classes",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "BiStone",
+          "code": "public class BiStone\n{\n    private int small;   // המספר החד-ספרתי, 0 עד 6\n    private int big;     // המספר הדו-ספרתי, 10 עד 16\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    public int GetSmall() { return small; }\n    public int GetBig() { return big; }\n}"
+        },
+        {
+          "name": "Stones",
+          "code": "public class Stones\n{\n    private BiStone[] arr;   // כל האבנים\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    public int Count()\n    {\n        if (arr == null)\n        {\n            return 0;\n        }\n        return arr.Length;\n    }\n\n    public BiStone GetStone(int i) { return arr[i]; }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "constructor",
+          "className": "BiStone",
+          "isStatic": false,
+          "methodName": "BiStone",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "small"
+            },
+            {
+              "type": "int",
+              "name": "big"
+            }
+          ],
+          "instructions": "כתוב את כותרת המחלקה BiStone, המגדירה אבן משחק, ואת התכונות שלה. בקובץ BiStone הן כבר כתובות כדי שהקוד יתקמפל — השווה אותן לתשובה שלך:\nprivate int small;   // המספר החד-ספרתי\nprivate int big;     // המספר הדו-ספרתי\nכתוב במחלקה BiStone פעולה בונה המקבלת שני מספרים: הראשון הוא המספר החד-ספרתי (בין 0 ל-6), והשני הוא המספר הדו-ספרתי (בין 10 ל-16).\nכותרת הפעולה:\npublic BiStone(int small, int big)",
+          "solution": "public BiStone(int small, int big)\n{\n    this.small = small;\n    this.big = big;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "BiStone",
+          "isStatic": false,
+          "returnType": "bool",
+          "methodName": "IsMatch",
+          "parameters": [],
+          "instructions": "כתוב במחלקה BiStone פעולה פנימית ששמה IsMatch, שאינה מקבלת פרמטרים. הפעולה מחזירה true אם המספר החד-ספרתי שבצד האחד של אבן המשחק שווה לספרת האחדות של המספר הדו-ספרתי שבצד השני של האבן; אחרת — הפעולה מחזירה false.\nלדוגמה:\nעבור האבן שעליה 3 ו-13 הפעולה תחזיר true\nעבור האבן שעליה 3 ו-14 הפעולה תחזיר false",
+          "solution": "public bool IsMatch()\n{\n    return small == big % 10;   // ספרת האחדות של big\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "constructor",
+          "className": "Stones",
+          "isStatic": false,
+          "methodName": "Stones",
+          "parameters": [],
+          "instructions": "המחלקה Stones היא אוסף של כל אבני BiStone האפשריות. במחלקה אין שתי אבנים שעליהן אותו צירוף של מספרים. בסך הכול יש במחלקה Stones 49 אבני BiStone.\nכתוב את כותרת המחלקה Stones ואת התכונות שלה. בקובץ Stones התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate BiStone[] arr;\nכתוב במחלקה Stones פעולה בונה, שאינה מקבלת פרמטרים, שתיצור את כל 49 אבני ה-BiStone.",
+          "solution": "public Stones()\n{\n    arr = new BiStone[49];   // 7 אפשרויות לצד החד-ספרתי כפול 7 לצד הדו-ספרתי\n    int k = 0;\n    for (int small = 0; small <= 6; small++)\n    {\n        for (int big = 10; big <= 16; big++)\n        {\n            arr[k] = new BiStone(small, big);\n            k++;\n        }\n    }\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// לבדיקות: כמה אבנים יש ב-s, כמה צירופים שונים ותקינים יש ביניהן, כמה אבנים לא תקינות (null, או מספר מחוץ לתחום),\n// ובכמה אבנים המספר החד-ספרתי שווה לספרת האחדות של הדו-ספרתי\npublic static string Summary(Stones s)\n{\n    bool[,] seen = new bool[7, 7];\n    int different = 0;\n    int bad = 0;\n    int same = 0;\n    for (int i = 0; i < s.Count(); i++)\n    {\n        BiStone st = s.GetStone(i);\n        int sm = -1;\n        int bg = -1;\n        if (st != null)\n        {\n            sm = st.GetSmall();\n            bg = st.GetBig();\n        }\n        if (sm < 0 || sm > 6 || bg < 10 || bg > 16)\n        {\n            bad++;\n        }\n        else\n        {\n            if (!seen[sm, bg - 10])\n            {\n                seen[sm, bg - 10] = true;\n                different++;\n            }\n            if (sm == bg % 10)\n            {\n                same++;\n            }\n        }\n    }\n    return s.Count() + \" אבנים, \" + different + \" צירופים שונים, \" + bad + \" לא תקינות, \" + same + \" שבהן החד-ספרתי שווה לספרת האחדות\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BiStone s1 = new BiStone(3, 13);\nConsole.WriteLine(\"סעיף א, בדיקה 1 (3 ו-13): \" + Check(s1.GetSmall() + \" \" + s1.GetBig(), \"3 13\"));\nBiStone s2 = new BiStone(0, 16);\nConsole.WriteLine(\"סעיף א, בדיקה 2 (0 ו-16): \" + Check(s2.GetSmall() + \" \" + s2.GetBig(), \"0 16\"));\nBiStone s3 = new BiStone(6, 10);\nConsole.WriteLine(\"סעיף א, בדיקה 3 (6 ו-10): \" + Check(s3.GetSmall() + \" \" + s3.GetBig(), \"6 10\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (3 ו-13): \" + Check(new BiStone(3, 13).IsMatch(), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (0 ו-10): \" + Check(new BiStone(0, 10).IsMatch(), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (3 ו-14): \" + Check(new BiStone(3, 14).IsMatch(), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (6 ו-16): \" + Check(new BiStone(6, 16).IsMatch(), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (1 ו-13): \" + Check(new BiStone(1, 13).IsMatch(), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (5 ו-10): \" + Check(new BiStone(5, 10).IsMatch(), false));\nStones all = new Stones();\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (כל 49 הצירופים, כל אחד פעם אחת): \" + Check(Summary(all), \"49 אבנים, 49 צירופים שונים, 0 לא תקינות, 7 שבהן החד-ספרתי שווה לספרת האחדות\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (3 ו-13): נכון\nסעיף א, בדיקה 2 (0 ו-16): נכון\nסעיף א, בדיקה 3 (6 ו-10): נכון\nסעיף ב, בדיקה 1 (3 ו-13): נכון\nסעיף ב, בדיקה 2 (0 ו-10): נכון\nסעיף ב, בדיקה 3 (3 ו-14): נכון\nסעיף ב, בדיקה 4 (6 ו-16): נכון\nסעיף ב, בדיקה 5 (1 ו-13): נכון\nסעיף ב, בדיקה 6 (5 ו-10): נכון\nסעיף ג, בדיקה 1 (כל 49 הצירופים, כל אחד פעם אחת): נכון"
+    }
+  }
+}
