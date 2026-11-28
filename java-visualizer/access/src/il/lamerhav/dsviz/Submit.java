@@ -364,10 +364,24 @@ public final class Submit {
 
     /** מזהי השאלות במאגר שההגשה שלהן עדיין מחכה בתיבת היוצא (של כל מי שהגיש מהמחשב הזה). קורא רק את הקבצים — לא חוסם */
     public static Set<String> waitingIds() {
+        return waitingIdsBy(null);
+    }
+
+    /**
+     * כמו waitingIds, אבל רק ההגשות של מי שמחובר עכשיו (התלמיד / העמדה): תלמיד אחר שנכנס באותו מחשב לא רואה את ההגשה
+     * של מי שהיה לפניו כ"נשמרה במחשב" (היא גם לא תישלח בשמו). אף אחד לא מחובר — ריק
+     */
+    public static Set<String> myWaitingIds() {
+        String by = identity(mode());
+        return by.isEmpty() ? new LinkedHashSet<String>() : waitingIdsBy(by);
+    }
+
+    private static Set<String> waitingIdsBy(String by) {
         Set<String> out = new LinkedHashSet<String>();
         for (File f : pending(outbox())) {
             try {
                 Map<String, Object> q = Json.obj(Json.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)));
+                if (by != null && !by.equals(Json.str(q.get("by")))) continue;
                 String id = Json.str(Json.obj(Json.obj(q.get("body")).get("exercise")).get("bankId"));
                 if (!id.isEmpty()) out.add(id);
             } catch (IOException | RuntimeException e) {

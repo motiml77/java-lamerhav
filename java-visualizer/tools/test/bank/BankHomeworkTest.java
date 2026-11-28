@@ -61,6 +61,10 @@ public final class BankHomeworkTest {
         check(("עד " + BankHomework.dueText(future)).equals(h.dueLine(h.sheets.get(0))) && "עבר המועד".equals(h.dueLine(h.sheets.get(1))), "המועד של כל שיעורי בית ברשימה");
         check(BankHomework.of(p, "דוד לוי", now, NONE) == null, "המורה של התלמיד השתנה — לא מציגים את שיעורי הבית של המורה הקודם");
         check(BankHomework.of(p, "", now, NONE) != null, "בלי שם מורה לבדוק — מציגים");
+        // אותו מחשב ואותו קובץ התקדמות, תלמיד אחר (חשבון Google אחר, אותו מורה): לא רואה את שיעורי הבית שנשמרו לתלמיד הקודם
+        p.syncHomework("שרה כהן", "noa@test.dev", Json.arr(Json.parse(json)));
+        check(BankHomework.of(p, "שרה כהן", "itai@test.dev", now, NONE) == null, "תלמיד אחר באותו מחשב — לא מוצגים לו שיעורי הבית של התלמיד הקודם (עד הבדיקה שלו מול השרת)");
+        check(BankHomework.of(p, "שרה כהן", "Noa@Test.dev", now, NONE) != null && BankHomework.of(p, "שרה כהן", now, NONE) != null, "אותו תלמיד (גם באותיות אחרות) / בלי מייל לבדוק — מוצגים");
 
         // בלי אינטרנט: נקרא מהקובץ (כמו אחרי שסוגרים ופותחים את התוכנה), וה-V של השאלות נשאר
         BankProgress again = new BankProgress(f);

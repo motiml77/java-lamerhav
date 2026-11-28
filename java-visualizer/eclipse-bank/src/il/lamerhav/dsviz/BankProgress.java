@@ -175,6 +175,7 @@ final class BankProgress {
             Map<String, Object> q = entry(id);
             q.put("submittedAt", (double) System.currentTimeMillis());
             q.put("submittedTo", teacher == null ? "" : teacher);
+            q.put("submittedBy", currentStudent());   // הקובץ משותף לכל מי שנכנס במחשב הזה (אותו משתמש של Windows)
             if (queued) q.put("submitQueued", Boolean.TRUE); else q.remove("submitQueued");
             save();
         }
@@ -188,11 +189,28 @@ final class BankProgress {
         if (!(q.get("submittedAt") instanceof Number)) return "";
         String to = Json.str(q.get("submittedTo"));
         if (teacher != null && !teacher.isEmpty() && !to.isEmpty() && !to.equals(teacher)) return "";   // הוגש למורה קודם
+        if (!byMe(q)) return "";   // הגיש תלמיד אחר שהיה מחובר במחשב הזה
         // "19.11 בשעה 6:22" — מילה בין התאריך לשעה, כדי שהמספרים לא יתהפכו בשורה מימין לשמאל
         String when = new java.text.SimpleDateFormat("d.M 'בשעה' H:mm").format(new java.util.Date(((Number) q.get("submittedAt")).longValue()));
         // "נשמרה במחשב" — רק כל עוד היא באמת מחכה בתיבת היוצא (נשלחה בתהליך אחר / לפני שהחלון הקשיב — כבר לא)
         return Boolean.TRUE.equals(q.get("submitQueued")) && waitingInOutbox(id) ? "ההגשה מ-" + when + " נשמרה במחשב ונשלחת כשיש אינטרנט."
                 : "הוגש למורה" + (to.isEmpty() ? "" : " " + to) + " ב-" + when + ".";
+    }
+
+    /** התלמיד שמחובר עכשיו במחשב (המייל), או "" */
+    static String currentStudent() {
+        try {
+            Account.Access a = Account.current();
+            return a != null && a.isStudent() ? a.email : "";
+        } catch (Throwable e) {
+            return "";   // בלי הכניסה
+        }
+    }
+
+    /** ההגשה שנרשמה לשאלה היא של התלמיד שמחובר עכשיו (רישום ישן בלי submittedBy, או אף אחד לא מחובר — לא בודקים) */
+    private static boolean byMe(Map<String, Object> q) {
+        String by = Json.str(q.get("submittedBy")), me = currentStudent();
+        return by.isEmpty() || me.isEmpty() || by.equalsIgnoreCase(me);
     }
 
     private static boolean waitingInOutbox(String id) {
@@ -266,13 +284,20 @@ final class BankProgress {
      * מהמחשב אחרי הרגע הזה נחשב "הוגש" גם לפני שהשרת יודע)
      */
     void syncHomework(String teacher, List<Object> sets) {
+        syncHomework(teacher, "", sets);
+    }
+
+    /** כמו syncHomework, ועם התלמיד שהשרת ענה לו (המייל) — כדי שתלמיד אחר שנכנס באותו מחשב לא יראה אותם (BankHomework.of) */
+    void syncHomework(String teacher, String student, List<Object> sets) {
         boolean changed;
         synchronized (this) {
             load();
             Map<String, Object> h = new LinkedHashMap<String, Object>();
             h.put("teacher", teacher == null ? "" : teacher);
+            h.put("student", student == null ? "" : student);
             h.put("sets", new ArrayList<Object>(sets));
-            changed = !Json.write(h.get("sets")).equals(Json.write(homework.get("sets"))) || !h.get("teacher").equals(Json.str(homework.get("teacher")));
+            changed = !Json.write(h.get("sets")).equals(Json.write(homework.get("sets"))) || !h.get("teacher").equals(Json.str(homework.get("teacher")))
+                    || !h.get("student").equals(Json.str(homework.get("student")));
             h.put("syncedAt", (double) System.currentTimeMillis());
             homework = h;
             save();
@@ -304,6 +329,7 @@ final class BankProgress {
     synchronized int localState(String id, double since, Set<String> waiting) {
         load();
         Map<String, Object> q = Json.obj(questions.get(id));
+        if (!byMe(q)) return 0;   // הגיש תלמיד אחר באותו מחשב — אצל התלמיד הזה לא "הוגש" ולא "נשמר במחשב"
         if (Boolean.TRUE.equals(q.get("submitQueued")) && waiting.contains(id)) return 2;
         return q.get("submittedAt") instanceof Number && ((Number) q.get("submittedAt")).doubleValue() > since ? 1 : 0;
     }

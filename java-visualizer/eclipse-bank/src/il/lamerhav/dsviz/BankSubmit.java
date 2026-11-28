@@ -57,7 +57,15 @@ final class BankSubmit {
             // המורה כמו שנשמר בכניסה (Submit.teacher — מולו BankHomework בודק שזה עדיין אותו מורה); אם אין — מהתשובה
             String teacher = Submit.teacher();
             if (teacher.isEmpty()) teacher = Json.str(Json.obj(r.body.get("teacher")).get("name"));
-            BankProgress.get().syncHomework(teacher, Json.arr(r.body.get("homework")));
+            // והתלמיד שהשרת ענה לו: באותו מחשב יכול להיכנס אחר כך תלמיד אחר (אותו קובץ התקדמות)
+            String student = "";
+            try {
+                Account.Access a = Account.current();
+                if (a != null && a.isStudent()) student = a.email;
+            } catch (Throwable ignored) {
+                // בלי הכניסה — בלי בדיקה
+            }
+            BankProgress.get().syncHomework(teacher, student, Json.arr(r.body.get("homework")));
         } else {
             BankProgress.get().clearHomework();
         }

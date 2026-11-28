@@ -68,32 +68,41 @@ final class BankHomework {
      * של מורה אחר (התלמיד עבר מורה — עד הבדיקה הבאה מול השרת)
      */
     static BankHomework current() {
-        String t = teacherForTest;
+        String t = teacherForTest, student = "";
         if (t == null) {
             try {
                 if (!"student".equals(Submit.mode())) return null;
                 t = Submit.teacher();
+                Account.Access a = Account.current();
+                student = a == null ? "" : a.email;
             } catch (Throwable e) {
                 return null;   // בלי הכניסה (ספרייה חסרה) — בלי שיעורי בית
             }
         }
         Set<String> waiting;
         try {
-            waiting = Submit.waitingIds();
+            // רק מה שהתלמיד הזה הגיש: הגשה של תלמיד אחר באותו מחשב שמחכה לאינטרנט — לא "נשמר במחשב" אצלו
+            waiting = teacherForTest != null ? Submit.waitingIds() : Submit.myWaitingIds();
         } catch (Throwable e) {
             waiting = new LinkedHashSet<String>();
         }
-        return of(BankProgress.get(), t, System.currentTimeMillis(), waiting);
+        return of(BankProgress.get(), t, student, System.currentTimeMillis(), waiting);
+    }
+
+    static BankHomework of(BankProgress p, String teacher, long now, Set<String> waiting) {
+        return of(p, teacher, "", now, waiting);
     }
 
     /**
-     * מה שנשמר ב-p, עם מה שהוגש מהמחשב הזה; teacher — המורה הנוכחי של התלמיד ("" — לא בודקים); waiting — השאלות שההגשה שלהן
-     * מחכה בתיבת היוצא (Submit.waitingIds)
+     * מה שנשמר ב-p, עם מה שהוגש מהמחשב הזה; teacher — המורה הנוכחי של התלמיד ("" — לא בודקים); student — המייל של התלמיד
+     * שמחובר ("" — לא בודקים): שיעורי בית שנשמרו לתלמיד אחר באותו מחשב (אותו משתמש של Windows, חשבון Google אחר) לא מוצגים לו
+     * — עד הבדיקה שלו מול השרת; waiting — השאלות שההגשה שלהן מחכה בתיבת היוצא (Submit.myWaitingIds)
      */
-    static BankHomework of(BankProgress p, String teacher, long now, Set<String> waiting) {
+    static BankHomework of(BankProgress p, String teacher, String student, long now, Set<String> waiting) {
         Map<String, Object> raw = p.homeworkData();
-        String saved = Json.str(raw.get("teacher"));
+        String saved = Json.str(raw.get("teacher")), savedStudent = Json.str(raw.get("student"));
         if (raw.isEmpty() || (teacher != null && !teacher.isEmpty() && !saved.isEmpty() && !saved.equals(teacher))) return null;
+        if (student != null && !student.isEmpty() && !savedStudent.isEmpty() && !savedStudent.equalsIgnoreCase(student)) return null;
         double since = raw.get("syncedAt") instanceof Number ? ((Number) raw.get("syncedAt")).doubleValue() : 0;
         BankHomework h = new BankHomework(saved.isEmpty() ? (teacher == null ? "" : teacher) : saved, now);
         for (Object o : Json.arr(raw.get("sets"))) {
