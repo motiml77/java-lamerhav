@@ -1,7 +1,7 @@
 {
   "id": "arrays-last-odd",
   "topic": "arrays",
-  "level": "hard",
+  "level": "medium",
   "title": "המספר האי־זוגי האחרון",
   "question": {
     "intro": "נתונה המחלקה AllNumbers שיש לה תכונה אחת: מערך חד־ממדי arrayNum מטיפוס שלם.\nבמערך יש מספרים חיוביים הגדולים מאפס, שחלקם מספרים זוגיים וחלקם מספרים אי־זוגיים.",
@@ -58,8 +58,8 @@
       }
     ],
     "otherQuestions": [],
-    "mainCode": "AllNumbers a = new AllNumbers(new int[] { 7, 5, 8, 9, 3, 4 });\nSystem.out.println(\"סעיף א, בדיקה 1: \" + check(a.lastOddValue(), 3));\nSystem.out.println(\"סעיף א, בדיקה 2: \" + check(new AllNumbers(new int[] { 1, 2, 4 }).lastOddValue(), 1));\nSystem.out.println(\"סעיף א, בדיקה 3: \" + check(new AllNumbers(new int[] { 2, 4, 6, 11 }).lastOddValue(), 11));\nSystem.out.println(\"סעיף א, בדיקה 4: \" + check(new AllNumbers(new int[] { 9 }).lastOddValue(), 9));",
-    "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3: נכון\nסעיף א, בדיקה 4: נכון"
+    "mainCode": "AllNumbers a = new AllNumbers(new int[] { 7, 5, 8, 9, 3, 4 });\nSystem.out.println(\"סעיף א, בדיקה 1: \" + check(a.lastOddValue(), 3));\nSystem.out.println(\"סעיף א, בדיקה 2: \" + check(new AllNumbers(new int[] { 1, 2, 4 }).lastOddValue(), 1));\nSystem.out.println(\"סעיף א, בדיקה 3: \" + check(new AllNumbers(new int[] { 2, 4, 6, 11 }).lastOddValue(), 11));\nSystem.out.println(\"סעיף א, בדיקה 4: \" + check(new AllNumbers(new int[] { 9 }).lastOddValue(), 9));\nSystem.out.println(\"סעיף א, בדיקה 5: \" + check(new AllNumbers(new int[] { 5, 3, 7, 1 }).lastOddValue(), 1));\nSystem.out.println(\"סעיף א, בדיקה 6: \" + check(new AllNumbers(new int[] { 3, 5, 2, 4, 6, 8, 10, 12 }).lastOddValue(), 5));\nSystem.out.println(\"סעיף א, בדיקה 7: \" + check(new AllNumbers(new int[] { 1000001, 999998, 123456789, 44 }).lastOddValue(), 123456789));",
+    "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3: נכון\nסעיף א, בדיקה 4: נכון\nסעיף א, בדיקה 5: נכון\nסעיף א, בדיקה 6: נכון\nסעיף א, בדיקה 7: נכון"
   },
   "csharp": {
     "question": {
@@ -117,8 +117,8 @@
         }
       ],
       "otherQuestions": [],
-      "mainCode": "AllNumbers a = new AllNumbers(new int[] { 7, 5, 8, 9, 3, 4 });\nConsole.WriteLine(\"סעיף א, בדיקה 1: \" + Check(a.LastOddValue(), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 2: \" + Check(new AllNumbers(new int[] { 1, 2, 4 }).LastOddValue(), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 3: \" + Check(new AllNumbers(new int[] { 2, 4, 6, 11 }).LastOddValue(), 11));\nConsole.WriteLine(\"סעיף א, בדיקה 4: \" + Check(new AllNumbers(new int[] { 9 }).LastOddValue(), 9));",
-      "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3: נכון\nסעיף א, בדיקה 4: נכון"
+      "mainCode": "AllNumbers a = new AllNumbers(new int[] { 7, 5, 8, 9, 3, 4 });\nConsole.WriteLine(\"סעיף א, בדיקה 1: \" + Check(a.LastOddValue(), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 2: \" + Check(new AllNumbers(new int[] { 1, 2, 4 }).LastOddValue(), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 3: \" + Check(new AllNumbers(new int[] { 2, 4, 6, 11 }).LastOddValue(), 11));\nConsole.WriteLine(\"סעיף א, בדיקה 4: \" + Check(new AllNumbers(new int[] { 9 }).LastOddValue(), 9));\nConsole.WriteLine(\"סעיף א, בדיקה 5: \" + Check(new AllNumbers(new int[] { 5, 3, 7, 1 }).LastOddValue(), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 6: \" + Check(new AllNumbers(new int[] { 3, 5, 2, 4, 6, 8, 10, 12 }).LastOddValue(), 5));\nConsole.WriteLine(\"סעיף א, בדיקה 7: \" + Check(new AllNumbers(new int[] { 1000001, 999998, 123456789, 44 }).LastOddValue(), 123456789));",
+      "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3: נכון\nסעיף א, בדיקה 4: נכון\nסעיף א, בדיקה 5: נכון\nסעיף א, בדיקה 6: נכון\nסעיף א, בדיקה 7: נכון"
     }
   }
 }
