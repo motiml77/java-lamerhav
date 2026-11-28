@@ -1,0 +1,147 @@
+{
+  "id": "queue-unite-orders",
+  "topic": "queue",
+  "level": "hard",
+  "title": "איחוד הזמנות ולקוחות מועדפים",
+  "question": {
+    "intro": "נתונה המחלקה Order (הזמנה של לקוח), ולה שתי תכונות:\nid: מספר הזהות של הלקוח, מטיפוס שלם\ncount: כמות המוצרים שהוזמנו, מטיפוס שלם\nהנח שיש פעולות get ו-set לתכונות המחלקה, ופעולה בונה Order(int id, int count).\nבחברת המשלוחים \"ברק\" נבנה תור qOrder מטיפוס Order, השומר את ההזמנות של הלקוחות ביום מסוים, שחברת המשלוחים צריכה לספק.\nהערות: ייתכן שבתור יש כמה הזמנות של אותו לקוח (אם ללקוח יותר מהזמנה אחת באותו היום). ההזמנות בתור אינן לפי סדר מסוים, וגם ההזמנות של אותו לקוח יכולות להופיע במקומות שונים בתור.\nבסוף היום מאחדים בתור חדש את ההזמנות לפי מספר הזהות של הלקוח (id), כך שלכל לקוח נשמרת בתור החדש הזמנה אחת בלבד, עם סך כל המוצרים שהזמין בכל ההזמנות שלו (count).\nלדוגמה: אם בתור qOrder יש שלוש הזמנות של אותו לקוח, עם כמויות המוצרים האלה: 20, 15, 30\nאז אחרי האיחוד הלקוח יופיע בתור החדש פעם אחת, עם הזמנה של 65 מוצרים.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "(1) ממש את הפעולה:\npublic static Queue<Order> uniteOrders(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder, שבו אותו לקוח יכול להופיע יותר מפעם אחת, ומחזירה תור חדש שבו ההזמנות מאוחדות כמו שהוסבר.\nהערות: אין חשיבות לסדר ההזמנות בתור המוחזר. התור qOrder יכול להיות ריק (ואז גם התור המוחזר ריק). אפשר לשנות את התור שהתקבל. אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)"
+      },
+      {
+        "label": "ב",
+        "text": "\"לקוח רגיל\" הוא לקוח שהזמין פחות מ-10 מוצרים בסך הכול ביום מסוים, ו\"לקוח מועדף\" הוא לקוח שהזמין 10 מוצרים או יותר בסך הכול ביום מסוים.\n(1) ממש את הפעולה:\npublic static Queue<Integer> preferredClients(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder של יום מסוים (תור \"לא מאוחד\", שבו אותו לקוח יכול להופיע כמה פעמים), ומחזירה תור מטיפוס שלם. בתחילת התור המוחזר יופיעו מספרי הזהות של כל הלקוחות המועדפים, ואחריהם מספרי הזהות של כל הלקוחות הרגילים (בלי חשיבות לסדר בתוך כל קבוצה). כל לקוח יופיע בתור המוחזר פעם אחת בלבד.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nהערות: אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור. אפשר לשנות את התור שהתקבל.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "איחוד הזמנות ולקוחות מועדפים",
+    "topic": "queue",
+    "mainClass": "QueueTargil14",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Order",
+        "code": "public class Order {\n    private int id;      // מספר הזהות של הלקוח\n    private int count;   // כמות המוצרים שהוזמנו\n\n    public Order(int id, int count) {\n        this.id = id;\n        this.count = count;\n    }\n\n    public int getId() { return id; }\n    public void setId(int id) { this.id = id; }\n    public int getCount() { return count; }\n    public void setCount(int count) { this.count = count; }\n\n    public String toString() {\n        return \"(\" + id + \",\" + count + \")\";\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "QueueTargil14",
+        "isStatic": true,
+        "returnType": "Queue<Order>",
+        "methodName": "uniteOrders",
+        "parameters": [
+          {
+            "type": "Queue<Order>",
+            "name": "qOrder"
+          }
+        ],
+        "instructions": "(1) ממש את הפעולה:\npublic static Queue<Order> uniteOrders(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder, שבו אותו לקוח יכול להופיע יותר מפעם אחת, ומחזירה תור חדש שבו ההזמנות מאוחדות כמו שהוסבר.\nהערות: אין חשיבות לסדר ההזמנות בתור המוחזר. התור qOrder יכול להיות ריק (ואז גם התור המוחזר ריק). אפשר לשנות את התור שהתקבל. אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)",
+        "solution": "public static Queue<Order> uniteOrders(Queue<Order> qOrder) {\n    // (2) לכל אחת מ-n ההזמנות עוברים פעם אחת על כל התור החדש (לכל היותר n הזמנות), ולכן הסיבוכיות היא O(n²)\n    Queue<Order> result = new Queue<Order>();\n    while (!qOrder.isEmpty()) {\n        Order o = qOrder.remove();\n        boolean found = false;\n        Queue<Order> temp = new Queue<Order>();\n        while (!result.isEmpty()) {   // מחפשים את הלקוח בתור החדש\n            Order r = result.remove();\n            if (r.getId() == o.getId()) {\n                r.setCount(r.getCount() + o.getCount());   // מוסיפים את המוצרים להזמנה המאוחדת\n                found = true;\n            }\n            temp.insert(r);\n        }\n        while (!temp.isEmpty()) {\n            result.insert(temp.remove());\n        }\n        if (!found) {\n            result.insert(new Order(o.getId(), o.getCount()));   // לקוח חדש: הזמנה חדשה (ההזמנה המקורית לא משתנה)\n        }\n    }\n    return result;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "QueueTargil14",
+        "isStatic": true,
+        "returnType": "Queue<Integer>",
+        "methodName": "preferredClients",
+        "parameters": [
+          {
+            "type": "Queue<Order>",
+            "name": "qOrder"
+          }
+        ],
+        "instructions": "\"לקוח רגיל\" הוא לקוח שהזמין פחות מ-10 מוצרים בסך הכול ביום מסוים, ו\"לקוח מועדף\" הוא לקוח שהזמין 10 מוצרים או יותר בסך הכול ביום מסוים.\n(1) ממש את הפעולה:\npublic static Queue<Integer> preferredClients(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder של יום מסוים (תור \"לא מאוחד\", שבו אותו לקוח יכול להופיע כמה פעמים), ומחזירה תור מטיפוס שלם. בתחילת התור המוחזר יופיעו מספרי הזהות של כל הלקוחות המועדפים, ואחריהם מספרי הזהות של כל הלקוחות הרגילים (בלי חשיבות לסדר בתוך כל קבוצה). כל לקוח יופיע בתור המוחזר פעם אחת בלבד.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nהערות: אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור. אפשר לשנות את התור שהתקבל.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)",
+        "solution": "public static Queue<Integer> preferredClients(Queue<Order> qOrder) {\n    // (2) האיחוד הוא O(n²), והמעבר על התור המאוחד ועל הלקוחות הרגילים הוא O(n). סך הכול O(n²)\n    Queue<Order> united = uniteOrders(qOrder);   // לכל לקוח — סך כל המוצרים שלו\n    Queue<Integer> result = new Queue<Integer>();\n    Queue<Integer> regular = new Queue<Integer>();\n    while (!united.isEmpty()) {\n        Order o = united.remove();\n        if (o.getCount() >= 10) {\n            result.insert(o.getId());    // מועדף: מיד לתור המוחזר\n        } else {\n            regular.insert(o.getId());   // רגיל: אחרי כל המועדפים\n        }\n    }\n    while (!regular.isEmpty()) {\n        result.insert(regular.remove());\n    }\n    return result;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "QueueTargil14",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// תור הזמנות לפי הסדר (הראשונה — בראש התור): ids[i] ו-counts[i] של כל הזמנה\npublic static Queue<Order> orders(int[] ids, int[] counts) {\n    Queue<Order> q = new Queue<Order>();\n    for (int i = 0; i < ids.length; i++) {\n        q.insert(new Order(ids[i], counts[i]));\n    }\n    return q;\n}\n\n// ההזמנות שבתור q ממוינות לפי מספר הזהות (כי אין חשיבות לסדר), למשל (3,10) (5,65); לתור ריק — \"ריק\"\npublic static String sortedOrders(Queue<Order> q) {\n    String[] parts = new String[100];\n    int[] keys = new int[100];\n    int n = 0;\n    while (!q.isEmpty()) {\n        Order o = q.remove();\n        keys[n] = o.getId();\n        parts[n] = o.toString();\n        n++;\n    }\n    for (int i = 0; i < n; i++) {   // מיון לפי מספר הזהות\n        for (int j = 0; j + 1 < n - i; j++) {\n            if (keys[j] > keys[j + 1]) {\n                int k = keys[j]; keys[j] = keys[j + 1]; keys[j + 1] = k;\n                String s = parts[j]; parts[j] = parts[j + 1]; parts[j + 1] = s;\n            }\n        }\n    }\n    String text = n == 0 ? \"ריק\" : \"\";\n    for (int i = 0; i < n; i++) {\n        text = text + (i > 0 ? \" \" : \"\") + parts[i];\n    }\n    return text;\n}\n\n// התור שהחזירה preferredClients: מספרי הזהות שבתחילתו (עד שמגיע לקוח שאינו ב-preferred), ממוינים, ואחריהם השאר, ממוינים\npublic static String groups(Queue<Integer> q, int[] preferred) {\n    String first = \"\";\n    String rest = \"\";\n    boolean inFirst = true;\n    int[] a = new int[100];\n    int n = 0;\n    while (!q.isEmpty()) {\n        a[n] = q.remove();\n        n++;\n    }\n    int cut = 0;   // כמה מספרים בתחילת התור הם של לקוחות מועדפים\n    while (cut < n && java.util.Arrays.binarySearch(preferred, a[cut]) >= 0) {\n        cut++;\n    }\n    java.util.Arrays.sort(a, 0, cut);\n    java.util.Arrays.sort(a, cut, n);\n    for (int i = 0; i < n; i++) {\n        if (i < cut) {\n            first = first + a[i] + \" \";\n        } else {\n            rest = rest + a[i] + \" \";\n        }\n    }\n    return \"בהתחלה: \" + first + \"| אחריהם: \" + rest;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (שלוש הזמנות של לקוח 5 (65 מוצרים), בין הזמנות של אחרים): \" + check(sortedOrders(uniteOrders(orders(new int[] { 5, 3, 5, 8, 5, 3 }, new int[] { 20, 4, 15, 7, 30, 6 }))), \"(3,10) (5,65) (8,7)\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (כל לקוח פעם אחת): \" + check(sortedOrders(uniteOrders(orders(new int[] { 4, 1, 9 }, new int[] { 2, 12, 5 }))), \"(1,12) (4,2) (9,5)\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (לקוח אחד בלבד): \" + check(sortedOrders(uniteOrders(orders(new int[] { 2, 2, 2 }, new int[] { 1, 2, 3 }))), \"(2,6)\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (תור ריק): \" + check(sortedOrders(uniteOrders(new Queue<Order>())), \"ריק\"));\nSystem.out.println(\"סעיף ב, בדיקה 1 (בדיוק 10 — מועדף, 9 — רגיל): \" + check(groups(preferredClients(orders(new int[] { 2, 1 }, new int[] { 9, 10 })), new int[] { 1 }), \"בהתחלה: 1 | אחריהם: 2 \"));\nSystem.out.println(\"סעיף ב, בדיקה 2 (כל הזמנה פחות מ-10, אבל יחד 11 — מועדף): \" + check(groups(preferredClients(orders(new int[] { 3, 4, 6, 4, 3 }, new int[] { 2, 6, 15, 5, 3 })), new int[] { 4, 6 }), \"בהתחלה: 4 6 | אחריהם: 3 \"));\nSystem.out.println(\"סעיף ב, בדיקה 3 (כולם מועדפים): \" + check(groups(preferredClients(orders(new int[] { 8, 7 }, new int[] { 10, 20 })), new int[] { 7, 8 }), \"בהתחלה: 7 8 | אחריהם: \"));\nSystem.out.println(\"סעיף ב, בדיקה 4 (כולם רגילים): \" + check(groups(preferredClients(orders(new int[] { 5, 6 }, new int[] { 1, 9 })), new int[0]), \"בהתחלה: | אחריהם: 5 6 \"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (שלוש הזמנות של לקוח 5 (65 מוצרים), בין הזמנות של אחרים): נכון\nסעיף א, בדיקה 2 (כל לקוח פעם אחת): נכון\nסעיף א, בדיקה 3 (לקוח אחד בלבד): נכון\nסעיף א, בדיקה 4 (תור ריק): נכון\nסעיף ב, בדיקה 1 (בדיוק 10 — מועדף, 9 — רגיל): נכון\nסעיף ב, בדיקה 2 (כל הזמנה פחות מ-10, אבל יחד 11 — מועדף): נכון\nסעיף ב, בדיקה 3 (כולם מועדפים): נכון\nסעיף ב, בדיקה 4 (כולם רגילים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונה המחלקה Order (הזמנה של לקוח), ולה שתי תכונות:\nid: מספר הזהות של הלקוח, מטיפוס שלם\ncount: כמות המוצרים שהוזמנו, מטיפוס שלם\nהנח שיש פעולות Get ו-Set לתכונות המחלקה, ופעולה בונה Order(int id, int count).\nבחברת המשלוחים \"ברק\" נבנה תור qOrder מטיפוס Order, השומר את ההזמנות של הלקוחות ביום מסוים, שחברת המשלוחים צריכה לספק.\nהערות: ייתכן שבתור יש כמה הזמנות של אותו לקוח (אם ללקוח יותר מהזמנה אחת באותו היום). ההזמנות בתור אינן לפי סדר מסוים, וגם ההזמנות של אותו לקוח יכולות להופיע במקומות שונים בתור.\nבסוף היום מאחדים בתור חדש את ההזמנות לפי מספר הזהות של הלקוח (id), כך שלכל לקוח נשמרת בתור החדש הזמנה אחת בלבד, עם סך כל המוצרים שהזמין בכל ההזמנות שלו (count).\nלדוגמה: אם בתור qOrder יש שלוש הזמנות של אותו לקוח, עם כמויות המוצרים האלה: 20, 15, 30\nאז אחרי האיחוד הלקוח יופיע בתור החדש פעם אחת, עם הזמנה של 65 מוצרים.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "(1) ממש את הפעולה:\npublic static Queue<Order> UniteOrders(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder, שבו אותו לקוח יכול להופיע יותר מפעם אחת, ומחזירה תור חדש שבו ההזמנות מאוחדות כמו שהוסבר.\nהערות: אין חשיבות לסדר ההזמנות בתור המוחזר. התור qOrder יכול להיות ריק (ואז גם התור המוחזר ריק). אפשר לשנות את התור שהתקבל. אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)"
+        },
+        {
+          "label": "ב",
+          "text": "\"לקוח רגיל\" הוא לקוח שהזמין פחות מ-10 מוצרים בסך הכול ביום מסוים, ו\"לקוח מועדף\" הוא לקוח שהזמין 10 מוצרים או יותר בסך הכול ביום מסוים.\n(1) ממש את הפעולה:\npublic static Queue<int> PreferredClients(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder של יום מסוים (תור \"לא מאוחד\", שבו אותו לקוח יכול להופיע כמה פעמים), ומחזירה תור מטיפוס שלם. בתחילת התור המוחזר יופיעו מספרי הזהות של כל הלקוחות המועדפים, ואחריהם מספרי הזהות של כל הלקוחות הרגילים (בלי חשיבות לסדר בתוך כל קבוצה). כל לקוח יופיע בתור המוחזר פעם אחת בלבד.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nהערות: אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור. אפשר לשנות את התור שהתקבל.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "איחוד הזמנות ולקוחות מועדפים",
+      "topic": "queue",
+      "mainClass": "QueueTargil14",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Order",
+          "code": "public class Order\n{\n    private int id;      // מספר הזהות של הלקוח\n    private int count;   // כמות המוצרים שהוזמנו\n\n    public Order(int id, int count)\n    {\n        this.id = id;\n        this.count = count;\n    }\n\n    public int GetId() { return id; }\n    public void SetId(int id) { this.id = id; }\n    public int GetCount() { return count; }\n    public void SetCount(int count) { this.count = count; }\n\n    public override string ToString()\n    {\n        return \"(\" + id + \",\" + count + \")\";\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "QueueTargil14",
+          "isStatic": true,
+          "returnType": "Queue<Order>",
+          "methodName": "UniteOrders",
+          "parameters": [
+            {
+              "type": "Queue<Order>",
+              "name": "qOrder"
+            }
+          ],
+          "instructions": "(1) ממש את הפעולה:\npublic static Queue<Order> UniteOrders(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder, שבו אותו לקוח יכול להופיע יותר מפעם אחת, ומחזירה תור חדש שבו ההזמנות מאוחדות כמו שהוסבר.\nהערות: אין חשיבות לסדר ההזמנות בתור המוחזר. התור qOrder יכול להיות ריק (ואז גם התור המוחזר ריק). אפשר לשנות את התור שהתקבל. אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)",
+          "solution": "public static Queue<Order> UniteOrders(Queue<Order> qOrder)\n{\n    // (2) לכל אחת מ-n ההזמנות עוברים פעם אחת על כל התור החדש (לכל היותר n הזמנות), ולכן הסיבוכיות היא O(n²)\n    Queue<Order> result = new Queue<Order>();\n    while (!qOrder.IsEmpty())\n    {\n        Order o = qOrder.Remove();\n        bool found = false;\n        Queue<Order> temp = new Queue<Order>();\n        while (!result.IsEmpty()) {   // מחפשים את הלקוח בתור החדש\n            Order r = result.Remove();\n            if (r.GetId() == o.GetId())\n            {\n                r.SetCount(r.GetCount() + o.GetCount());   // מוסיפים את המוצרים להזמנה המאוחדת\n                found = true;\n            }\n            temp.Insert(r);\n        }\n        while (!temp.IsEmpty())\n        {\n            result.Insert(temp.Remove());\n        }\n        if (!found)\n        {\n            result.Insert(new Order(o.GetId(), o.GetCount()));   // לקוח חדש: הזמנה חדשה (ההזמנה המקורית לא משתנה)\n        }\n    }\n    return result;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "QueueTargil14",
+          "isStatic": true,
+          "returnType": "Queue<int>",
+          "methodName": "PreferredClients",
+          "parameters": [
+            {
+              "type": "Queue<Order>",
+              "name": "qOrder"
+            }
+          ],
+          "instructions": "\"לקוח רגיל\" הוא לקוח שהזמין פחות מ-10 מוצרים בסך הכול ביום מסוים, ו\"לקוח מועדף\" הוא לקוח שהזמין 10 מוצרים או יותר בסך הכול ביום מסוים.\n(1) ממש את הפעולה:\npublic static Queue<int> PreferredClients(Queue<Order> qOrder)\nהפעולה מקבלת תור הזמנות qOrder של יום מסוים (תור \"לא מאוחד\", שבו אותו לקוח יכול להופיע כמה פעמים), ומחזירה תור מטיפוס שלם. בתחילת התור המוחזר יופיעו מספרי הזהות של כל הלקוחות המועדפים, ואחריהם מספרי הזהות של כל הלקוחות הרגילים (בלי חשיבות לסדר בתוך כל קבוצה). כל לקוח יופיע בתור המוחזר פעם אחת בלבד.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nהערות: אין להשתמש בסעיף זה במערך, בשרשרת חוליות או בשום מבנה נתונים אחר חוץ מתור. אפשר לשנות את התור שהתקבל.\n(2) מהי סיבוכיות זמן הריצה של הפעולה? נמק את תשובתך. (את תת-סעיף זה עונים בכתב, בלי קוד.)",
+          "solution": "public static Queue<int> PreferredClients(Queue<Order> qOrder)\n{\n    // (2) האיחוד הוא O(n²), והמעבר על התור המאוחד ועל הלקוחות הרגילים הוא O(n). סך הכול O(n²)\n    Queue<Order> united = UniteOrders(qOrder);   // לכל לקוח — סך כל המוצרים שלו\n    Queue<int> result = new Queue<int>();\n    Queue<int> regular = new Queue<int>();\n    while (!united.IsEmpty())\n    {\n        Order o = united.Remove();\n        if (o.GetCount() >= 10)\n        {\n            result.Insert(o.GetId());    // מועדף: מיד לתור המוחזר\n        }\n        else\n        {\n            regular.Insert(o.GetId());   // רגיל: אחרי כל המועדפים\n        }\n    }\n    while (!regular.IsEmpty())\n    {\n        result.Insert(regular.Remove());\n    }\n    return result;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "QueueTargil14",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// תור הזמנות לפי הסדר (הראשונה — בראש התור): ids[i] ו-counts[i] של כל הזמנה\npublic static Queue<Order> Orders(int[] ids, int[] counts)\n{\n    Queue<Order> q = new Queue<Order>();\n    for (int i = 0; i < ids.Length; i++)\n    {\n        q.Insert(new Order(ids[i], counts[i]));\n    }\n    return q;\n}\n\n// ההזמנות שבתור q ממוינות לפי מספר הזהות (כי אין חשיבות לסדר), למשל (3,10) (5,65); לתור ריק — \"ריק\"\npublic static string SortedOrders(Queue<Order> q)\n{\n    string[] parts = new string[100];\n    int[] keys = new int[100];\n    int n = 0;\n    while (!q.IsEmpty())\n    {\n        Order o = q.Remove();\n        keys[n] = o.GetId();\n        parts[n] = o.ToString();\n        n++;\n    }\n    for (int i = 0; i < n; i++)   // מיון לפי מספר הזהות\n    {\n        for (int j = 0; j + 1 < n - i; j++)\n        {\n            if (keys[j] > keys[j + 1])\n            {\n                int k = keys[j]; keys[j] = keys[j + 1]; keys[j + 1] = k;\n                string s = parts[j]; parts[j] = parts[j + 1]; parts[j + 1] = s;\n            }\n        }\n    }\n    string text = n == 0 ? \"ריק\" : \"\";\n    for (int i = 0; i < n; i++)\n    {\n        text = text + (i > 0 ? \" \" : \"\") + parts[i];\n    }\n    return text;\n}\n\n// התור שהחזירה PreferredClients: מספרי הזהות שבתחילתו (עד שמגיע לקוח שאינו ב-preferred), ממוינים, ואחריהם השאר, ממוינים\npublic static string Groups(Queue<int> q, int[] preferred)\n{\n    string first = \"\";\n    string rest = \"\";\n    int[] a = new int[100];\n    int n = 0;\n    while (!q.IsEmpty())\n    {\n        a[n] = q.Remove();\n        n++;\n    }\n    int cut = 0;   // כמה מספרים בתחילת התור הם של לקוחות מועדפים\n    while (cut < n && Array.BinarySearch(preferred, a[cut]) >= 0)\n    {\n        cut++;\n    }\n    Array.Sort(a, 0, cut);\n    Array.Sort(a, cut, n - cut);\n    for (int i = 0; i < n; i++)\n    {\n        if (i < cut)\n        {\n            first = first + a[i] + \" \";\n        }\n        else\n        {\n            rest = rest + a[i] + \" \";\n        }\n    }\n    return \"בהתחלה: \" + first + \"| אחריהם: \" + rest;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (שלוש הזמנות של לקוח 5 (65 מוצרים), בין הזמנות של אחרים): \" + Check(SortedOrders(UniteOrders(Orders(new int[] { 5, 3, 5, 8, 5, 3 }, new int[] { 20, 4, 15, 7, 30, 6 }))), \"(3,10) (5,65) (8,7)\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (כל לקוח פעם אחת): \" + Check(SortedOrders(UniteOrders(Orders(new int[] { 4, 1, 9 }, new int[] { 2, 12, 5 }))), \"(1,12) (4,2) (9,5)\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (לקוח אחד בלבד): \" + Check(SortedOrders(UniteOrders(Orders(new int[] { 2, 2, 2 }, new int[] { 1, 2, 3 }))), \"(2,6)\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (תור ריק): \" + Check(SortedOrders(UniteOrders(new Queue<Order>())), \"ריק\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (בדיוק 10 — מועדף, 9 — רגיל): \" + Check(Groups(PreferredClients(Orders(new int[] { 2, 1 }, new int[] { 9, 10 })), new int[] { 1 }), \"בהתחלה: 1 | אחריהם: 2 \"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (כל הזמנה פחות מ-10, אבל יחד 11 — מועדף): \" + Check(Groups(PreferredClients(Orders(new int[] { 3, 4, 6, 4, 3 }, new int[] { 2, 6, 15, 5, 3 })), new int[] { 4, 6 }), \"בהתחלה: 4 6 | אחריהם: 3 \"));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (כולם מועדפים): \" + Check(Groups(PreferredClients(Orders(new int[] { 8, 7 }, new int[] { 10, 20 })), new int[] { 7, 8 }), \"בהתחלה: 7 8 | אחריהם: \"));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (כולם רגילים): \" + Check(Groups(PreferredClients(Orders(new int[] { 5, 6 }, new int[] { 1, 9 })), new int[0]), \"בהתחלה: | אחריהם: 5 6 \"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (שלוש הזמנות של לקוח 5 (65 מוצרים), בין הזמנות של אחרים): נכון\nסעיף א, בדיקה 2 (כל לקוח פעם אחת): נכון\nסעיף א, בדיקה 3 (לקוח אחד בלבד): נכון\nסעיף א, בדיקה 4 (תור ריק): נכון\nסעיף ב, בדיקה 1 (בדיוק 10 — מועדף, 9 — רגיל): נכון\nסעיף ב, בדיקה 2 (כל הזמנה פחות מ-10, אבל יחד 11 — מועדף): נכון\nסעיף ב, בדיקה 3 (כולם מועדפים): נכון\nסעיף ב, בדיקה 4 (כולם רגילים): נכון"
+    }
+  }
+}
