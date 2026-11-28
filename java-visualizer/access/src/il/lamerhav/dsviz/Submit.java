@@ -27,7 +27,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * לבד, בלי שהתלמיד עושה עוד משהו — flushAsync (ברקע, אף פעם לא חוסם חלון) נקרא: כשהתוכנה / הסביבה נפתחת (UpdateCheck.start,
  * ובתוסף של Eclipse — AutoSetup), כשנפתח חלון המאגר, כשנפתח חלון השאלה, ואחרי כל הגשה; ובנוסף, כל עוד משהו מחכה, חוט רקע אחד
  * לתהליך מנסה שוב כל retryMs() (כ-2 דקות; dsviz.submitRetryMs — לבדיקות) ונעצר כשתיבת היוצא ריקה. הגשה שמורה נשלחת רק בשם מי
- * שהגיש אותה: אם בינתיים התחבר במחשב מישהו אחר (או אף אחד), היא מחכה. כשהגשה שמורה נשלחה — onSent מודיע (חלון השאלה וההתקדמות
+ * שהגיש אותה: אם בינתיים התחבר במחשב מישהו אחר (או אף אחד), היא מחכה. הגשה נמחקת מתיבת היוצא רק כשנשלחה, אחרי KEEP_DAYS,
+ * או כשהשרת דחה את ההגשה עצמה (REJECTED — קבצים / שם המגיש); סירוב בגלל מצב החשבון (כניסה שפגה, תשלום, לא משויך למורה)
+ * משאיר אותה לחכות, וחוט הרקע מנסה שוב פי 10 לאט יותר עד שזה מסתדר. כשהגשה שמורה נשלחה — onSent מודיע (חלון השאלה וההתקדמות
  * במאגר מורידים את "נשמרה במחשב" ומציגים "הוגש למורה"); waitingIds — אילו שאלות עוד מחכות.
  */
 public final class Submit {
@@ -258,8 +260,12 @@ public final class Submit {
                 if (now.isEmpty() || !now.equals(Json.str(q.get("by")))) continue;   // עכשיו מחובר מישהו אחר (או אף אחד) — ההגשה מחכה למי שהגיש אותה
                 Account.Result r = Account.post("/v1/submit", Json.obj(q.get("body")), Account.headersOf("station".equals(mode)));
                 if (r.ok()) { f.delete(); sent++; done.add(Json.obj(Json.obj(q.get("body")).get("exercise"))); continue; }
-                if ("offline".equals(r.status) || "rate".equals(r.status) || "error".equals(r.status)) break;   // ננסה בפעם הבאה
-                f.delete();   // השרת דחה (who / files / no-teacher / login …) — לא יעבור גם בפעם הבאה
+                if ("offline".equals(r.status) || "rate".equals(r.status) || "error".equals(r.status)) { blocked = false; break; }   // ננסה בפעם הבאה
+                if (REJECTED.contains(r.status)) { f.delete(); continue; }   // ההגשה עצמה לא תקינה (קבצים / שם המגיש) — לא תעבור גם בפעם הבאה
+                // הכניסה במחשב פגה / בוטלה, צריך לשלם, התלמיד כבר לא משויך למורה … — לא מוחקים: ההגשה מחכה (עד KEEP_DAYS) עד שזה
+                // יסתדר (כניסה מחדש, הצטרפות למורה). זה נוגע לכל ההגשות של אותו מגיש — עוצרים כאן, וחוט הרקע מנסה שוב לאט יותר
+                blocked = true;
+                break;
             }
         }
         // מודיעים אחרי שתיבת היוצא שוחררה (מי שמקשיב יכול לשאול waitingIds בלי לחכות)
@@ -272,6 +278,10 @@ public final class Submit {
     }
 
     private static volatile boolean flushing;
+    /** הניסיון האחרון נעצר כי השרת סירב בגלל מצב החשבון (לא בגלל רשת) — חוט הרקע מנסה שוב לאט יותר */
+    private static volatile boolean blocked;
+    /** סירובים שנוגעים להגשה עצמה — רק אותם מוחקים מתיבת היוצא; כל סירוב אחר משאיר את ההגשה שתחכה */
+    static final java.util.Set<String> REJECTED = new java.util.HashSet<String>(Arrays.asList("files", "who", "format", "teacher", "too_large", "too-large"));
 
     /**
      * שולח ברקע את מה שמחכה — כשהתוכנה נפתחת, כשנפתחים חלון המאגר / חלון השאלה, ואחרי הגשה. לא חוסם; אם משהו נשאר (אין
@@ -325,7 +335,7 @@ public final class Submit {
             while (true) {
                 long start = System.currentTimeMillis();
                 // במנות קטנות: נעצר מיד כשתיבת היוצא התרוקנה (נשלחה מסיבה אחרת), ושינוי של dsviz.submitRetryMs (בבדיקות) נכנס מיד
-                while (System.currentTimeMillis() - start < retryMs()) {
+                while (System.currentTimeMillis() - start < (blocked ? 10 * retryMs() : retryMs())) {
                     Thread.sleep(Math.min(500L, retryMs()));
                     if (stopIfEmpty()) return;
                 }

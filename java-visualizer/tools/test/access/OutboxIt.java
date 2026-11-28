@@ -205,6 +205,22 @@ public class OutboxIt {
         for (Object o : Json.arr(con.get("students"))) if (a1.equals(Json.obj(o).get("email"))) works = Json.arr(Json.obj(o).get("work")).size();
         check("בעמדת הניהול של המורה: 4 התרגילים של A", works == 4, works);
 
+        // ---------------------------------------------------------------- 5. השרת מסרב בגלל מצב החשבון — ההגשה לא נמחקת
+        // (כאן: המורה הסיר את התלמיד בזמן שההגשה חיכתה — השרת עונה no-teacher. כך גם כניסה שפגה / תשלום.) ההגשה מחכה, וכשהמצב
+        // מסתדר (התלמיד מצטרף שוב) — נשלחת. רק הגשה שהיא עצמה לא תקינה (קבצים / שם המגיש) נמחקת
+        System.setProperty("dsviz.worker", OFFLINE);
+        check("בלי אינטרנט: A מגיש — נשמר", "queued".equals(submit("tree-height-level", "עץ בינארי", "גובה העץ").status) && Submit.waiting() == 1, Submit.waiting());
+        String del = AccountIt.api("POST", "/v1/me/member", tt, "{\"op\":\"delete\",\"student\":\"" + a1 + "\"}");
+        check("המורה הסיר את A (בזמן שההגשה מחכה)", del.contains("\"ok\":true"), del);
+        System.setProperty("dsviz.worker", real);
+        int sentNow = Submit.flush();
+        check("השרת סירב (A כבר לא משויך) — ההגשה לא נמחקה, ממשיכה לחכות", sentNow == 0 && Submit.waiting() == 1, Submit.waiting());
+        check("A מצטרף שוב למורה", Account.studentJoin(code, false).ok(), "");
+        Submit.flushAsync();   // כמו כשנפתח חלון המאגר
+        check("עכשיו ההגשה שחיכתה נשלחה", waitFor(() -> Submit.waiting() == 0, 8000) && waitFor(() -> atTeacher(tt, a1).contains("tree-height-level"), 5000), Submit.waiting());
+        check("הגשה שהיא עצמה לא תקינה (קבצים) — כן נמחקת: 'files' ברשימת הסירובים שמוחקים", Submit.REJECTED.contains("files") && Submit.REJECTED.contains("who")
+                && !Submit.REJECTED.contains("no-teacher") && !Submit.REJECTED.contains("login") && !Submit.REJECTED.contains("pay"), Submit.REJECTED);
+
         for (Window w : Window.getWindows()) w.dispose();
         System.out.println("\n" + pass + " עברו, " + fail + " נכשלו");
         System.exit(fail == 0 ? 0 : 1);
