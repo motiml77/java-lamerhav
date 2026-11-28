@@ -1,6 +1,8 @@
 # "מאגר תרגילים" ב-VS Code האמיתי ב-Windows (tools/test/windows-vscode): VS Code מותקן, ואחריו DSViz-Setup.exe של ה-repo (/S) — כמו
 # תלמיד/ה. לחיצת עכבר אמיתית על הכפתור בסרגל: מסך הכניסה נפתח, גלוי ומקדימה (נבדק ב-Windows עצמו), "כניסה עם Google" פותחת את הדפדפן
 # בדף הכניסה, ואחרי כניסה של מורה — חלון המאגר. old_setup (אופציונלי): קודם ההתקנה הקודמת, רק כדי לתעד מה קרה בה (לשחזר תקלה).
+# נבדק כאן release/DSViz-Setup.exe שבענף (כמו שיתפרסם): שינוי בקוד הלקוח (למשל שיעורי הבית) מגיע לבדיקה הזו רק אחרי הבנייה המלאה
+# (tools/build-all.sh). הלקוח מהמקור על Windows — dsviz-homework-win.yml ו-dsviz-vs-matrix.yml
 name: DSViz VS Code on Windows (question bank, real clicks)
 
 on:

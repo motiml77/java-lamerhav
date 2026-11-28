@@ -5,6 +5,8 @@ name: DSViz VS 2026 Community (real user)
 #     branch — ההתקנה שבענף: הסרגל מופיע, ואז כל הזרימה (toolbar-e2e.ps1): מאגר שאלות, כניסה עם Google של מורה, עמדת ניהול
 #   upgrade (Visual Studio 2022 ו-2026): המקרה שהסרגל מופיע אבל "מאגר שאלות" לא לחיץ — לפני (master) ואחרי עדכון (branch)
 # שלבי ה-branch רצים רק כשההתקנה בענף שונה מזו שב-master.
+# נבדק כאן release/DSViz-Setup.exe שבענף (כמו שיתפרסם): שינוי בקוד הלקוח (למשל שיעורי הבית) מגיע לבדיקה הזו רק אחרי הבנייה המלאה
+# (tools/build-all.sh). הלקוח מהמקור על Windows — dsviz-homework-win.yml ו-dsviz-vs-matrix.yml
 on:
   push:
     branches: [release/public-all]

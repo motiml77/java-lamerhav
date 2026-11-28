@@ -2,6 +2,8 @@
 # ועובר על מה שתלמיד עושה: פרויקט חדש (Console App, top-level / Main / .NET Framework / נתיב בעברית), "הרצה ויזואלית",
 # החלונות של C#, שליחת תרגיל (שרת מדומה + Gemini אמיתי) — הפרויקט נוצר בפתרון, נבנה ב-MSBuild של Visual Studio ורץ —
 # ולבסוף פותח את Visual Studio עצמו ולוחץ על כפתור ההפעלה. התוצאות (summary.txt, צילומי מסך) — ב-Artifacts.
+# נבדק כאן release/DSViz-Setup.exe שבענף (כמו שיתפרסם): שינוי בקוד הלקוח (למשל שיעורי הבית) מגיע לבדיקה הזו רק אחרי הבנייה המלאה
+# (tools/build-all.sh). הלקוח מהמקור על Windows — dsviz-homework-win.yml ו-dsviz-vs-matrix.yml
 name: DSViz visual studio
 on:
   push:
