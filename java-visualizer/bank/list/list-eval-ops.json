@@ -1,0 +1,223 @@
+{
+  "id": "list-eval-ops",
+  "topic": "list",
+  "level": "hard",
+  "title": "שרשרת מספרים ושרשרת פעולות חשבון",
+  "question": {
+    "intro": "נתונות שתי הפניות לשרשראות חוליות:\nnumHead: הפניה לשרשרת חוליות של מספרים מטיפוס שלם\ncharHead: הפניה לשרשרת חוליות מטיפוס תו (char), שבה מיוצגות פעולות החשבון חיבור וחיסור (התווים '+' ו-'-')\nהערה: מספר החוליות בשרשרת המספרים גדול ב-1 ממספר החוליות בשרשרת התווים.\nשתי השרשראות יחד מייצגות סדרת פעולות חשבון: התו שבמיקום 1 בשרשרת התווים הוא הפעולה שלפני המספר שבמיקום 2 בשרשרת המספרים, התו שבמיקום 2 הוא הפעולה שלפני המספר שבמיקום 3, וכן הלאה עד סוף שתי השרשראות (המיקום 1 — החוליה הראשונה). שים לב: אין פעולת חשבון לפני המספר הראשון בשרשרת המספרים.\nלדוגמה: שתי השרשראות שבציורים מייצגות את סדרת פעולות החשבון:\n3 + 5 - 2 - 3 + 7",
+    "sections": [
+      {
+        "label": "א",
+        "text": "ממש את הפעולה:\npublic static int eval(Node<Integer> numHead, Node<Character> charHead, int len)\nlen הוא מספר המספרים שרוצים לחשב מתוך שרשרת המספרים (אין פעולת חשבון לפני המספר הראשון, ולכן מספר התווים הוא len - 1). הפעולה מחזירה את תוצאת החישוב של len מספרים ברצף, מתחילת שרשרת המספרים ומתחילת שרשרת התווים. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו.\nהערה: אם len גדול ממספר החוליות בשרשרת המספרים, הפעולה מחזירה את תוצאת החישוב של כל המספרים בשרשרת.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 1 הפעולה תחזיר 3, כי זה המספר הראשון בשרשרת המספרים, ואין פעולת חשבון לבצע\nעבור len = 3 הפעולה תחזיר 6, כי:\n3 + 5 - 2 = 6\nעבור len = 8 הפעולה תחזיר 10, כי בשרשרת המספרים יש פחות מ-8 חוליות, והתוצאה של כל המספרים בשרשרת היא:\n3 + 5 - 2 - 3 + 7 = 10"
+      },
+      {
+        "label": "ב",
+        "text": "ממש את הפעולה:\npublic static boolean match(Node<Integer> numHead, Node<Character> charHead, int len, int val)\nהפעולה מחזירה true אם יש מיקום כלשהו, כך שהחל מהחוליה שבמיקום הזה בשרשרת המספרים ומהחוליה שבאותו מיקום בשרשרת התווים, יש len מספרים ברצף שתוצאת החישוב שלהם היא val. אחרת הפעולה מחזירה false.\nכלומר: אם מתחילים את החישוב מהחוליה השנייה בשרשרת המספרים, גם פעולת החשבון הראשונה היא החוליה השנייה בשרשרת התווים.\nהחישוב יכול להתחיל בכל מיקום שיש בו גם מספר וגם תו — כלומר בכל מספר חוץ מהאחרון.\nאם מחוליה כלשהי יש פחות מ-len מספרים עד סוף השרשרת, החישוב נעשה עד סוף השרשרת. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו. אפשר להשתמש בפעולה שכתבת בסעיף א.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 3 ו-val = 0 הפעולה תחזיר true, כי החל מהחוליה השנייה בשרשרת המספרים ומהחוליה השנייה בשרשרת התווים יש 3 מספרים ברצף שתוצאת החישוב שלהם היא 0:\n5 - 2 - 3 = 0\nעבור len = 3 ו-val = 10 הפעולה תחזיר true, כי החל מהחוליה הרביעית בשתי השרשראות ועד סוף שרשרת המספרים תוצאת החישוב היא 10:\n3 + 7 = 10"
+      }
+    ],
+    "figures": [
+      {
+        "type": "list",
+        "values": [
+          3,
+          5,
+          2,
+          3,
+          7
+        ],
+        "caption": "numHead (המיקומים 1 עד 5)"
+      },
+      {
+        "type": "list",
+        "values": [
+          "+",
+          "-",
+          "-",
+          "+"
+        ],
+        "caption": "charHead (המיקומים 1 עד 4)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "שרשרת מספרים ושרשרת פעולות חשבון",
+    "topic": "list",
+    "mainClass": "ListTargil16",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil16",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "eval",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "numHead"
+          },
+          {
+            "type": "Node<Character>",
+            "name": "charHead"
+          },
+          {
+            "type": "int",
+            "name": "len"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static int eval(Node<Integer> numHead, Node<Character> charHead, int len)\nlen הוא מספר המספרים שרוצים לחשב מתוך שרשרת המספרים (אין פעולת חשבון לפני המספר הראשון, ולכן מספר התווים הוא len - 1). הפעולה מחזירה את תוצאת החישוב של len מספרים ברצף, מתחילת שרשרת המספרים ומתחילת שרשרת התווים. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו.\nהערה: אם len גדול ממספר החוליות בשרשרת המספרים, הפעולה מחזירה את תוצאת החישוב של כל המספרים בשרשרת.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 1 הפעולה תחזיר 3, כי זה המספר הראשון בשרשרת המספרים, ואין פעולת חשבון לבצע\nעבור len = 3 הפעולה תחזיר 6, כי:\n3 + 5 - 2 = 6\nעבור len = 8 הפעולה תחזיר 10, כי בשרשרת המספרים יש פחות מ-8 חוליות, והתוצאה של כל המספרים בשרשרת היא:\n3 + 5 - 2 - 3 + 7 = 10",
+        "solution": "public static int eval(Node<Integer> numHead, Node<Character> charHead, int len) {\n    int result = numHead.getValue();   // המספר הראשון — בלי פעולה לפניו\n    Node<Integer> n = numHead.getNext();\n    Node<Character> c = charHead;      // התו שבמיקום k הוא הפעולה שלפני המספר שבמיקום k + 1\n    int count = 1;\n    while (count < len && n != null) {   // עד len מספרים, או עד סוף השרשרת\n        if (c.getValue() == '+') {\n            result = result + n.getValue();\n        } else {\n            result = result - n.getValue();\n        }\n        n = n.getNext();\n        c = c.getNext();\n        count++;\n    }\n    return result;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "ListTargil16",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "match",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "numHead"
+          },
+          {
+            "type": "Node<Character>",
+            "name": "charHead"
+          },
+          {
+            "type": "int",
+            "name": "len"
+          },
+          {
+            "type": "int",
+            "name": "val"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static boolean match(Node<Integer> numHead, Node<Character> charHead, int len, int val)\nהפעולה מחזירה true אם יש מיקום כלשהו, כך שהחל מהחוליה שבמיקום הזה בשרשרת המספרים ומהחוליה שבאותו מיקום בשרשרת התווים, יש len מספרים ברצף שתוצאת החישוב שלהם היא val. אחרת הפעולה מחזירה false.\nכלומר: אם מתחילים את החישוב מהחוליה השנייה בשרשרת המספרים, גם פעולת החשבון הראשונה היא החוליה השנייה בשרשרת התווים.\nהחישוב יכול להתחיל בכל מיקום שיש בו גם מספר וגם תו — כלומר בכל מספר חוץ מהאחרון.\nאם מחוליה כלשהי יש פחות מ-len מספרים עד סוף השרשרת, החישוב נעשה עד סוף השרשרת. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו. אפשר להשתמש בפעולה שכתבת בסעיף א.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 3 ו-val = 0 הפעולה תחזיר true, כי החל מהחוליה השנייה בשרשרת המספרים ומהחוליה השנייה בשרשרת התווים יש 3 מספרים ברצף שתוצאת החישוב שלהם היא 0:\n5 - 2 - 3 = 0\nעבור len = 3 ו-val = 10 הפעולה תחזיר true, כי החל מהחוליה הרביעית בשתי השרשראות ועד סוף שרשרת המספרים תוצאת החישוב היא 10:\n3 + 7 = 10",
+        "solution": "public static boolean match(Node<Integer> numHead, Node<Character> charHead, int len, int val) {\n    Node<Integer> n = numHead;\n    Node<Character> c = charHead;\n    while (c != null) {   // מיקום שיש בו גם מספר וגם תו: כל המספרים חוץ מהאחרון\n        if (eval(n, c, len) == val) {   // החישוב מתחיל במספר שבמיקום הזה ובתו שבאותו מיקום\n            return true;\n        }\n        n = n.getNext();\n        c = c.getNext();\n    }\n    return false;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil16",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// שרשרת מספרים לפי הסדר (הראשון — בחוליה הראשונה)\npublic static Node<Integer> nums(int[] values) {\n    Node<Integer> first = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        first = new Node<Integer>(values[i], first);\n    }\n    return first;\n}\n\n// שרשרת תווים מהמחרוזת s, תו בכל חוליה (מחרוזת ריקה — null)\npublic static Node<Character> ops(String s) {\n    Node<Character> first = null;\n    for (int i = s.length() - 1; i >= 0; i--) {\n        first = new Node<Character>(s.charAt(i), first);\n    }\n    return first;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Node<Integer> num = nums(new int[] { 3, 5, 2, 3, 7 });   // השרשראות מהציורים\nNode<Character> chr = ops(\"+--+\");\nSystem.out.println(\"סעיף א, בדיקה 1 (len = 1): \" + check(eval(num, chr, 1), 3));\nSystem.out.println(\"סעיף א, בדיקה 2 (len = 3, 3 + 5 - 2): \" + check(eval(num, chr, 3), 6));\nSystem.out.println(\"סעיף א, בדיקה 3 (len = 5, בדיוק מספר החוליות): \" + check(eval(num, chr, 5), 10));\nSystem.out.println(\"סעיף א, בדיקה 4 (len = 8, יותר ממספר החוליות): \" + check(eval(num, chr, 8), 10));\nSystem.out.println(\"סעיף א, בדיקה 5 (השרשראות לא השתנו): \" + check(num + \" \" + chr, \"3 -> 5 -> 2 -> 3 -> 7 -> null + -> - -> - -> + -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 6 (len = 2 והפעולה הראשונה חיסור: 7 - 2): \" + check(eval(nums(new int[] { 7, 2, 4 }), ops(\"-+\"), 2), 5));\nSystem.out.println(\"סעיף א, בדיקה 7 (מספר שלילי: 4 - (-2)): \" + check(eval(nums(new int[] { 4, -2 }), ops(\"-\"), 2), 6));\nSystem.out.println(\"סעיף א, בדיקה 8 (מספר אחד בלבד): \" + check(eval(nums(new int[] { 9 }), ops(\"\"), 3), 9));\nSystem.out.println(\"סעיף ב, בדיקה 1 (len = 3, val = 0: מהמיקום השני): \" + check(match(num, chr, 3, 0), true));\nSystem.out.println(\"סעיף ב, בדיקה 2 (len = 3, val = 10: מהמיקום הרביעי, עד סוף השרשרת): \" + check(match(num, chr, 3, 10), true));\nSystem.out.println(\"סעיף ב, בדיקה 3 (אין רצף כזה): \" + check(match(num, chr, 2, 100), false));\nSystem.out.println(\"סעיף ב, בדיקה 4 (מהמיקום הראשון: כל השרשרת): \" + check(match(num, chr, 5, 10), true));\nSystem.out.println(\"סעיף ב, בדיקה 5 (len = 1: המספר 5 במיקום 2): \" + check(match(num, chr, 1, 5), true));\nSystem.out.println(\"סעיף ב, בדיקה 6 (len = 1: המספר 7 רק במיקום האחרון — שאין בו תו): \" + check(match(num, chr, 1, 7), false));\nSystem.out.println(\"סעיף ב, בדיקה 7 (השרשראות לא השתנו): \" + check(num + \" \" + chr, \"3 -> 5 -> 2 -> 3 -> 7 -> null + -> - -> - -> + -> null\"));\nSystem.out.println(\"סעיף ב, בדיקה 8 (len = 2, val = 7: רק עם התו של המיקום הקודם (5 + 2) היה מתקבל 7): \" + check(match(num, chr, 2, 7), false));",
+    "expectedOutput": "סעיף א, בדיקה 1 (len = 1): נכון\nסעיף א, בדיקה 2 (len = 3, 3 + 5 - 2): נכון\nסעיף א, בדיקה 3 (len = 5, בדיוק מספר החוליות): נכון\nסעיף א, בדיקה 4 (len = 8, יותר ממספר החוליות): נכון\nסעיף א, בדיקה 5 (השרשראות לא השתנו): נכון\nסעיף א, בדיקה 6 (len = 2 והפעולה הראשונה חיסור: 7 - 2): נכון\nסעיף א, בדיקה 7 (מספר שלילי: 4 - (-2)): נכון\nסעיף א, בדיקה 8 (מספר אחד בלבד): נכון\nסעיף ב, בדיקה 1 (len = 3, val = 0: מהמיקום השני): נכון\nסעיף ב, בדיקה 2 (len = 3, val = 10: מהמיקום הרביעי, עד סוף השרשרת): נכון\nסעיף ב, בדיקה 3 (אין רצף כזה): נכון\nסעיף ב, בדיקה 4 (מהמיקום הראשון: כל השרשרת): נכון\nסעיף ב, בדיקה 5 (len = 1: המספר 5 במיקום 2): נכון\nסעיף ב, בדיקה 6 (len = 1: המספר 7 רק במיקום האחרון — שאין בו תו): נכון\nסעיף ב, בדיקה 7 (השרשראות לא השתנו): נכון\nסעיף ב, בדיקה 8 (len = 2, val = 7: רק עם התו של המיקום הקודם (5 + 2) היה מתקבל 7): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונות שתי הפניות לשרשראות חוליות:\nnumHead: הפניה לשרשרת חוליות של מספרים מטיפוס שלם\ncharHead: הפניה לשרשרת חוליות מטיפוס תו (char), שבה מיוצגות פעולות החשבון חיבור וחיסור (התווים '+' ו-'-')\nהערה: מספר החוליות בשרשרת המספרים גדול ב-1 ממספר החוליות בשרשרת התווים.\nשתי השרשראות יחד מייצגות סדרת פעולות חשבון: התו שבמיקום 1 בשרשרת התווים הוא הפעולה שלפני המספר שבמיקום 2 בשרשרת המספרים, התו שבמיקום 2 הוא הפעולה שלפני המספר שבמיקום 3, וכן הלאה עד סוף שתי השרשראות (המיקום 1 — החוליה הראשונה). שים לב: אין פעולת חשבון לפני המספר הראשון בשרשרת המספרים.\nלדוגמה: שתי השרשראות שבציורים מייצגות את סדרת פעולות החשבון:\n3 + 5 - 2 - 3 + 7",
+      "sections": [
+        {
+          "label": "א",
+          "text": "ממש את הפעולה:\npublic static int Eval(Node<int> numHead, Node<char> charHead, int len)\nlen הוא מספר המספרים שרוצים לחשב מתוך שרשרת המספרים (אין פעולת חשבון לפני המספר הראשון, ולכן מספר התווים הוא len - 1). הפעולה מחזירה את תוצאת החישוב של len מספרים ברצף, מתחילת שרשרת המספרים ומתחילת שרשרת התווים. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו.\nהערה: אם len גדול ממספר החוליות בשרשרת המספרים, הפעולה מחזירה את תוצאת החישוב של כל המספרים בשרשרת.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 1 הפעולה תחזיר 3, כי זה המספר הראשון בשרשרת המספרים, ואין פעולת חשבון לבצע\nעבור len = 3 הפעולה תחזיר 6, כי:\n3 + 5 - 2 = 6\nעבור len = 8 הפעולה תחזיר 10, כי בשרשרת המספרים יש פחות מ-8 חוליות, והתוצאה של כל המספרים בשרשרת היא:\n3 + 5 - 2 - 3 + 7 = 10"
+        },
+        {
+          "label": "ב",
+          "text": "ממש את הפעולה:\npublic static bool Match(Node<int> numHead, Node<char> charHead, int len, int val)\nהפעולה מחזירה true אם יש מיקום כלשהו, כך שהחל מהחוליה שבמיקום הזה בשרשרת המספרים ומהחוליה שבאותו מיקום בשרשרת התווים, יש len מספרים ברצף שתוצאת החישוב שלהם היא val. אחרת הפעולה מחזירה false.\nכלומר: אם מתחילים את החישוב מהחוליה השנייה בשרשרת המספרים, גם פעולת החשבון הראשונה היא החוליה השנייה בשרשרת התווים.\nהחישוב יכול להתחיל בכל מיקום שיש בו גם מספר וגם תו — כלומר בכל מספר חוץ מהאחרון.\nאם מחוליה כלשהי יש פחות מ-len מספרים עד סוף השרשרת, החישוב נעשה עד סוף השרשרת. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו. אפשר להשתמש בפעולה שכתבת בסעיף א.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 3 ו-val = 0 הפעולה תחזיר true, כי החל מהחוליה השנייה בשרשרת המספרים ומהחוליה השנייה בשרשרת התווים יש 3 מספרים ברצף שתוצאת החישוב שלהם היא 0:\n5 - 2 - 3 = 0\nעבור len = 3 ו-val = 10 הפעולה תחזיר true, כי החל מהחוליה הרביעית בשתי השרשראות ועד סוף שרשרת המספרים תוצאת החישוב היא 10:\n3 + 7 = 10"
+        }
+      ],
+      "figures": [
+        {
+          "type": "list",
+          "values": [
+            3,
+            5,
+            2,
+            3,
+            7
+          ],
+          "caption": "numHead (המיקומים 1 עד 5)"
+        },
+        {
+          "type": "list",
+          "values": [
+            "+",
+            "-",
+            "-",
+            "+"
+          ],
+          "caption": "charHead (המיקומים 1 עד 4)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "שרשרת מספרים ושרשרת פעולות חשבון",
+      "topic": "list",
+      "mainClass": "ListTargil16",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil16",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "Eval",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "numHead"
+            },
+            {
+              "type": "Node<char>",
+              "name": "charHead"
+            },
+            {
+              "type": "int",
+              "name": "len"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static int Eval(Node<int> numHead, Node<char> charHead, int len)\nlen הוא מספר המספרים שרוצים לחשב מתוך שרשרת המספרים (אין פעולת חשבון לפני המספר הראשון, ולכן מספר התווים הוא len - 1). הפעולה מחזירה את תוצאת החישוב של len מספרים ברצף, מתחילת שרשרת המספרים ומתחילת שרשרת התווים. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו.\nהערה: אם len גדול ממספר החוליות בשרשרת המספרים, הפעולה מחזירה את תוצאת החישוב של כל המספרים בשרשרת.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 1 הפעולה תחזיר 3, כי זה המספר הראשון בשרשרת המספרים, ואין פעולת חשבון לבצע\nעבור len = 3 הפעולה תחזיר 6, כי:\n3 + 5 - 2 = 6\nעבור len = 8 הפעולה תחזיר 10, כי בשרשרת המספרים יש פחות מ-8 חוליות, והתוצאה של כל המספרים בשרשרת היא:\n3 + 5 - 2 - 3 + 7 = 10",
+          "solution": "public static int Eval(Node<int> numHead, Node<char> charHead, int len)\n{\n    int result = numHead.GetValue();   // המספר הראשון — בלי פעולה לפניו\n    Node<int> n = numHead.GetNext();\n    Node<char> c = charHead;      // התו שבמיקום k הוא הפעולה שלפני המספר שבמיקום k + 1\n    int count = 1;\n    while (count < len && n != null) {   // עד len מספרים, או עד סוף השרשרת\n        if (c.GetValue() == '+')\n        {\n            result = result + n.GetValue();\n        }\n        else\n        {\n            result = result - n.GetValue();\n        }\n        n = n.GetNext();\n        c = c.GetNext();\n        count++;\n    }\n    return result;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "ListTargil16",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "Match",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "numHead"
+            },
+            {
+              "type": "Node<char>",
+              "name": "charHead"
+            },
+            {
+              "type": "int",
+              "name": "len"
+            },
+            {
+              "type": "int",
+              "name": "val"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static bool Match(Node<int> numHead, Node<char> charHead, int len, int val)\nהפעולה מחזירה true אם יש מיקום כלשהו, כך שהחל מהחוליה שבמיקום הזה בשרשרת המספרים ומהחוליה שבאותו מיקום בשרשרת התווים, יש len מספרים ברצף שתוצאת החישוב שלהם היא val. אחרת הפעולה מחזירה false.\nכלומר: אם מתחילים את החישוב מהחוליה השנייה בשרשרת המספרים, גם פעולת החשבון הראשונה היא החוליה השנייה בשרשרת התווים.\nהחישוב יכול להתחיל בכל מיקום שיש בו גם מספר וגם תו — כלומר בכל מספר חוץ מהאחרון.\nאם מחוליה כלשהי יש פחות מ-len מספרים עד סוף השרשרת, החישוב נעשה עד סוף השרשרת. הנח ש-len גדול מ-0. אין לשנות את השרשראות שהתקבלו. אפשר להשתמש בפעולה שכתבת בסעיף א.\nדוגמאות, עבור שתי השרשראות שבציורים:\nעבור len = 3 ו-val = 0 הפעולה תחזיר true, כי החל מהחוליה השנייה בשרשרת המספרים ומהחוליה השנייה בשרשרת התווים יש 3 מספרים ברצף שתוצאת החישוב שלהם היא 0:\n5 - 2 - 3 = 0\nעבור len = 3 ו-val = 10 הפעולה תחזיר true, כי החל מהחוליה הרביעית בשתי השרשראות ועד סוף שרשרת המספרים תוצאת החישוב היא 10:\n3 + 7 = 10",
+          "solution": "public static bool Match(Node<int> numHead, Node<char> charHead, int len, int val)\n{\n    Node<int> n = numHead;\n    Node<char> c = charHead;\n    while (c != null) {   // מיקום שיש בו גם מספר וגם תו: כל המספרים חוץ מהאחרון\n        if (Eval(n, c, len) == val) {   // החישוב מתחיל במספר שבמיקום הזה ובתו שבאותו מיקום\n            return true;\n        }\n        n = n.GetNext();\n        c = c.GetNext();\n    }\n    return false;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil16",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    if (got is Node<int>)   // את הרשימה בונים כאן כטקסט — כמו בכל ספרייה (ב-Unit4.dll של בית הספר ToString של חוליה מחזיר רק את הערך)\n    {\n        g = \"\";\n        for (Node<int> p = (Node<int>)got; p != null; p = p.GetNext())\n        {\n            g += p.GetValue() + \" -> \";\n        }\n        g += \"null\";\n    }\n    if (got is Node<char>)\n    {\n        g = \"\";\n        for (Node<char> p = (Node<char>)got; p != null; p = p.GetNext())\n        {\n            g += p.GetValue() + \" -> \";\n        }\n        g += \"null\";\n    }\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// שרשרת מספרים לפי הסדר (הראשון — בחוליה הראשונה)\npublic static Node<int> Nums(int[] values)\n{\n    Node<int> first = null;\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        first = new Node<int>(values[i], first);\n    }\n    return first;\n}\n\n// שרשרת תווים מהמחרוזת s, תו בכל חוליה (מחרוזת ריקה — null)\npublic static Node<char> Ops(string s)\n{\n    Node<char> first = null;\n    for (int i = s.Length - 1; i >= 0; i--)\n    {\n        first = new Node<char>(s[i], first);\n    }\n    return first;\n}\n\n// השרשרות כטקסט, למשל 3 -> 5 -> null\npublic static string ListText(Node<int> lst)\n{\n    string s = \"\";\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        s = s + p.GetValue() + \" -> \";\n    }\n    return s + \"null\";\n}\n\npublic static string CharText(Node<char> lst)\n{\n    string s = \"\";\n    for (Node<char> p = lst; p != null; p = p.GetNext())\n    {\n        s = s + p.GetValue() + \" -> \";\n    }\n    return s + \"null\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Node<int> num = Nums(new int[] { 3, 5, 2, 3, 7 });   // השרשראות מהציורים\nNode<char> chr = Ops(\"+--+\");\nConsole.WriteLine(\"סעיף א, בדיקה 1 (len = 1): \" + Check(Eval(num, chr, 1), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (len = 3, 3 + 5 - 2): \" + Check(Eval(num, chr, 3), 6));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (len = 5, בדיוק מספר החוליות): \" + Check(Eval(num, chr, 5), 10));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (len = 8, יותר ממספר החוליות): \" + Check(Eval(num, chr, 8), 10));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (השרשראות לא השתנו): \" + Check(ListText(num) + \" \" + CharText(chr), \"3 -> 5 -> 2 -> 3 -> 7 -> null + -> - -> - -> + -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (len = 2 והפעולה הראשונה חיסור: 7 - 2): \" + Check(Eval(Nums(new int[] { 7, 2, 4 }), Ops(\"-+\"), 2), 5));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (מספר שלילי: 4 - (-2)): \" + Check(Eval(Nums(new int[] { 4, -2 }), Ops(\"-\"), 2), 6));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (מספר אחד בלבד): \" + Check(Eval(Nums(new int[] { 9 }), Ops(\"\"), 3), 9));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (len = 3, val = 0: מהמיקום השני): \" + Check(Match(num, chr, 3, 0), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (len = 3, val = 10: מהמיקום הרביעי, עד סוף השרשרת): \" + Check(Match(num, chr, 3, 10), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (אין רצף כזה): \" + Check(Match(num, chr, 2, 100), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (מהמיקום הראשון: כל השרשרת): \" + Check(Match(num, chr, 5, 10), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (len = 1: המספר 5 במיקום 2): \" + Check(Match(num, chr, 1, 5), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (len = 1: המספר 7 רק במיקום האחרון — שאין בו תו): \" + Check(Match(num, chr, 1, 7), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 7 (השרשראות לא השתנו): \" + Check(ListText(num) + \" \" + CharText(chr), \"3 -> 5 -> 2 -> 3 -> 7 -> null + -> - -> - -> + -> null\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 8 (len = 2, val = 7: רק עם התו של המיקום הקודם (5 + 2) היה מתקבל 7): \" + Check(Match(num, chr, 2, 7), false));",
+      "expectedOutput": "סעיף א, בדיקה 1 (len = 1): נכון\nסעיף א, בדיקה 2 (len = 3, 3 + 5 - 2): נכון\nסעיף א, בדיקה 3 (len = 5, בדיוק מספר החוליות): נכון\nסעיף א, בדיקה 4 (len = 8, יותר ממספר החוליות): נכון\nסעיף א, בדיקה 5 (השרשראות לא השתנו): נכון\nסעיף א, בדיקה 6 (len = 2 והפעולה הראשונה חיסור: 7 - 2): נכון\nסעיף א, בדיקה 7 (מספר שלילי: 4 - (-2)): נכון\nסעיף א, בדיקה 8 (מספר אחד בלבד): נכון\nסעיף ב, בדיקה 1 (len = 3, val = 0: מהמיקום השני): נכון\nסעיף ב, בדיקה 2 (len = 3, val = 10: מהמיקום הרביעי, עד סוף השרשרת): נכון\nסעיף ב, בדיקה 3 (אין רצף כזה): נכון\nסעיף ב, בדיקה 4 (מהמיקום הראשון: כל השרשרת): נכון\nסעיף ב, בדיקה 5 (len = 1: המספר 5 במיקום 2): נכון\nסעיף ב, בדיקה 6 (len = 1: המספר 7 רק במיקום האחרון — שאין בו תו): נכון\nסעיף ב, בדיקה 7 (השרשראות לא השתנו): נכון\nסעיף ב, בדיקה 8 (len = 2, val = 7: רק עם התו של המיקום הקודם (5 + 2) היה מתקבל 7): נכון"
+    }
+  }
+}
