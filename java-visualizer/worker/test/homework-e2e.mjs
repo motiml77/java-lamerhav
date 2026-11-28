@@ -13,7 +13,7 @@ import http from 'node:http';
 import readline from 'node:readline';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db } from '../src/access/firestore.js';
@@ -75,6 +75,8 @@ const todayDM = () => { const p = israelParts(Date.now()); return `${+p.day}.${+
 // ------------------------------------------------------------------ המאגר — ישירות מקובצי bank/ (לא מהעותק שבשרת)
 const TOPIC = Object.fromEntries(JSON.parse(readFileSync(join(BANK, 'topics.json'), 'utf8')).topics.map(t => [t.id, t.title]));
 const LEVEL = { easy: 'קל', medium: 'בינוני', hard: 'קשה' };
+/** כמה שאלות יש בנושא (לפי הקבצים במאגר — כך שאלה חדשה במאגר לא שוברת את הבדיקה) */
+const topicCount = id => readdirSync(join(BANK, id)).filter(f => f.endsWith('.json')).length;
 function Q(id) {
   const j = JSON.parse(readFileSync(join(BANK, id.split('-')[0], id + '.json'), 'utf8'));
   return { id, title: j.title, topicId: j.topic, topic: TOPIC[j.topic], level: LEVEL[j.level] };
@@ -438,7 +440,7 @@ await step('0. הכנה: התלמידים מתחברים בלקוח האמיתי
   w = await J('win.focus', { on: 'tree' });
   check('החיפוש ריק ובלי פוקוס — הרמז "חיפוש שאלה…" מצויר בתיבה', w.searchText === '' && w.searchHint === 'חיפוש שאלה…' && !w.searchFocused && w.searchInk > 40, { text: w.searchText, hint: w.searchHint, focused: w.searchFocused, ink: w.searchInk, focus: w.focusOwner });
   w = await J('win.toggle', { topic: 'stack' });
-  check('עץ הנושאים: פתיחת "מחסנית" מציגה את השאלות שלו (בלי תגית ש״ב)', w.tree.includes('TOPIC stack open 0/8') && w.tree.filter(x => x.startsWith('Q stack-')).length === 8 && !w.tree.some(x => / hw/.test(x)), w.tree);
+  check('עץ הנושאים: פתיחת "מחסנית" מציגה את השאלות שלו (בלי תגית ש״ב)', w.tree.includes('TOPIC stack open 0/' + topicCount('stack')) && w.tree.filter(x => x.startsWith('Q stack-')).length === topicCount('stack') && !w.tree.some(x => / hw/.test(x)), w.tree);
   w = await J('win.search', { text: 'סוגריים' });
   check('חיפוש "סוגריים" — העץ מסונן (השאלה "סוגריים מאוזנים" בפנים, רוב השאלות לא)', w.tree.includes('Q stack-brackets medium') && w.tree.filter(x => x.startsWith('Q ')).length < 10, w.tree);
   w = await J('win.search', { text: '' });
@@ -563,7 +565,7 @@ await step('3. חלון המאגר (Swing) של יונתן: הכפתור מופ�
   check('לחיצה (5 שאלות) — רשימה: שני שיעורי הבית (החדשים קודם, "עבר המועד"), כל שאלה: שם · נושא · להגשה', w.popup && eq(list, want), list);
   await J('win.shot', { name: 'w2-popup' });
   w = await J('win.pick', { q: 'queue-copy-contains' });
-  check('בחירה ברשימה — השאלה נבחרת בחלון והרשימה נסגרת', w.selected === 'queue-copy-contains' && !w.popup && w.tree.includes('TOPIC queue open 0/11'), w.selected);
+  check('בחירה ברשימה — השאלה נבחרת בחלון והרשימה נסגרת', w.selected === 'queue-copy-contains' && !w.popup && w.tree.includes('TOPIC queue open 0/' + topicCount('queue')), w.selected);
   w = await J('win.search', { text: 'עץ' });
   check('חיפוש עם שיעורי בית: "עץ" מסנן את העץ (נושא עץ בינארי פתוח, עם תגית ש״ב לשאלה של B)', w.tree.some(x => x.startsWith('TOPIC tree open')) && w.tree.includes('Q tree-count-sum easy hw'), w.tree);
   w = await J('win.search', { text: '' });
