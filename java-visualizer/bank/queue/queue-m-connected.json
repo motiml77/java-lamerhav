@@ -1,0 +1,221 @@
+{
+  "id": "queue-m-connected",
+  "topic": "queue",
+  "level": "hard",
+  "title": "תורים מחוברים",
+  "question": {
+    "intro": "שני תורים הם \"M-מחוברים\" אם הערכים של M האיברים האחרונים בתור הראשון זהים (באותו הסדר) לערכים של M האיברים הראשונים בתור השני.\nבשאלה זו נתונה הפעולה size, המחזירה את מספר האיברים בתור בלי לשנות אותו. אפשר להשתמש בה בלי לממש אותה:\npublic static int size(Queue<Integer> q)",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה isMConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם) ומספר שלם m. הפעולה מחזירה true אם התור q1 הוא m-מחובר לתור q2, אחרת היא מחזירה false.\nהנח ש-m גדול מ-0, וקטן מהאורך של כל אחד משני התורים או שווה לו.\nהערות: בסיום הפעולה חובה לשמור על מבנה שני התורים כפי שהתקבלו. אין להשתמש בסעיף זה במערך או בשרשרת חוליות.\nלדוגמה, עבור התורים q1 ו-q2 שבציורים:\nעבור m = 1 הפעולה תחזיר false, כי האיבר האחרון ב-q1 (6) שונה מהאיבר הראשון ב-q2 (2)\nעבור m = 2 הפעולה תחזיר true, כי שני האיברים האחרונים ב-q1 זהים, באותו הסדר, לשני האיברים הראשונים ב-q2\nעבור m = 3 הפעולה תחזיר false, כי שלושת האיברים האחרונים ב-q1 אינם זהים, באותו הסדר, לשלושת האיברים הראשונים ב-q2",
+        "figures": [
+          {
+            "type": "queue",
+            "values": [
+              2,
+              5,
+              4,
+              4,
+              7,
+              2,
+              6
+            ],
+            "caption": "q1 (2 בראש התור, 6 בסופו)"
+          },
+          {
+            "type": "queue",
+            "values": [
+              2,
+              6,
+              7,
+              1,
+              4,
+              2,
+              1,
+              8,
+              1
+            ],
+            "caption": "q2 (2 בראש התור)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה maxConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם). הפעולה מחזירה את ה-m הגדול ביותר (מ-1 ועד האורך של התור הקצר מבין השניים) שבעבורו q1 הוא m-מחובר ל-q2. אם אין m כזה, הפעולה מחזירה 0\nבסיום הפעולה שני התורים צריכים להיות כמו בהתחלה. אפשר להשתמש בפעולה מסעיף א.\nשים לב: ייתכן ש-q1 אינו m-מחובר ל-q2 בעבור m מסוים, אבל הוא m-מחובר בעבור m גדול יותר.\nדוגמאות, עבור התורים שבסעיף א:\nmaxConnect(q1, q2) תחזיר 2: שני האיברים שבסוף q1 זהים לשניים שבתחילת q2, ובעבור m גדול יותר זה לא מתקיים\nmaxConnect(q2, q1) תחזיר 0: בעבור אף m האיברים שבסוף q2 אינם מתאימים לאלה שבתחילת q1"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "תורים מחוברים",
+    "topic": "queue",
+    "mainClass": "QueueTargil13",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "QueueTargil13",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isMConnect",
+        "parameters": [
+          {
+            "type": "Queue<Integer>",
+            "name": "q1"
+          },
+          {
+            "type": "Queue<Integer>",
+            "name": "q2"
+          },
+          {
+            "type": "int",
+            "name": "m"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה isMConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם) ומספר שלם m. הפעולה מחזירה true אם התור q1 הוא m-מחובר לתור q2, אחרת היא מחזירה false.\nהנח ש-m גדול מ-0, וקטן מהאורך של כל אחד משני התורים או שווה לו.\nהערות: בסיום הפעולה חובה לשמור על מבנה שני התורים כפי שהתקבלו. אין להשתמש בסעיף זה במערך או בשרשרת חוליות.\nלדוגמה, עבור התורים q1 ו-q2 שבציורים:\nעבור m = 1 הפעולה תחזיר false, כי האיבר האחרון ב-q1 (6) שונה מהאיבר הראשון ב-q2 (2)\nעבור m = 2 הפעולה תחזיר true, כי שני האיברים האחרונים ב-q1 זהים, באותו הסדר, לשני האיברים הראשונים ב-q2\nעבור m = 3 הפעולה תחזיר false, כי שלושת האיברים האחרונים ב-q1 אינם זהים, באותו הסדר, לשלושת האיברים הראשונים ב-q2",
+        "solution": "public static boolean isMConnect(Queue<Integer> q1, Queue<Integer> q2, int m) {\n    int n1 = size(q1);\n    int n2 = size(q2);\n    // סיבוב של q1 עד m האיברים האחרונים בו\n    for (int i = 0; i < n1 - m; i++) {\n        q1.insert(q1.remove());\n    }\n    // m האיברים האחרונים של q1 מול m האיברים הראשונים של q2 (שני התורים ממשיכים להסתובב)\n    boolean same = true;\n    for (int i = 0; i < m; i++) {\n        int x = q1.remove();\n        int y = q2.remove();\n        if (x != y) {\n            same = false;\n        }\n        q1.insert(x);\n        q2.insert(y);\n    }\n    // q2 סובב רק m צעדים: משלימים לסיבוב שלם, כדי שיחזור להיות כמו בהתחלה\n    for (int i = m; i < n2; i++) {\n        q2.insert(q2.remove());\n    }\n    return same;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "QueueTargil13",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "maxConnect",
+        "parameters": [
+          {
+            "type": "Queue<Integer>",
+            "name": "q1"
+          },
+          {
+            "type": "Queue<Integer>",
+            "name": "q2"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה maxConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם). הפעולה מחזירה את ה-m הגדול ביותר (מ-1 ועד האורך של התור הקצר מבין השניים) שבעבורו q1 הוא m-מחובר ל-q2. אם אין m כזה, הפעולה מחזירה 0\nבסיום הפעולה שני התורים צריכים להיות כמו בהתחלה. אפשר להשתמש בפעולה מסעיף א.\nשים לב: ייתכן ש-q1 אינו m-מחובר ל-q2 בעבור m מסוים, אבל הוא m-מחובר בעבור m גדול יותר.\nדוגמאות, עבור התורים שבסעיף א:\nmaxConnect(q1, q2) תחזיר 2: שני האיברים שבסוף q1 זהים לשניים שבתחילת q2, ובעבור m גדול יותר זה לא מתקיים\nmaxConnect(q2, q1) תחזיר 0: בעבור אף m האיברים שבסוף q2 אינם מתאימים לאלה שבתחילת q1",
+        "solution": "public static int maxConnect(Queue<Integer> q1, Queue<Integer> q2) {\n    int max = Math.min(size(q1), size(q2));\n    // מהגדול לקטן: ה-m הראשון שמתאים הוא הגדול ביותר (אי אפשר לעצור ב-m הראשון שלא מתאים)\n    for (int m = max; m >= 1; m--) {\n        if (isMConnect(q1, q2, m)) {\n            return m;\n        }\n    }\n    return 0;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "QueueTargil13",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// נתונה בשאלה: מספר האיברים בתור q, בלי לשנות את התור\n// (כאן הספירה נעשית לפי הטקסט של התור, למשל [2,5,4], כדי שההרצה הוויזואלית תהיה קצרה)\npublic static int size(Queue<Integer> q) {\n    String s = q.toString();\n    if (s.equals(\"[]\")) {\n        return 0;\n    }\n    return s.split(\",\").length;\n}\n\n// תור עם הערכים לפי הסדר (הראשון — בראש התור)\npublic static Queue<Integer> build(int[] values) {\n    Queue<Integer> q = new Queue<Integer>();\n    for (int i = 0; i < values.length; i++) {\n        q.insert(values[i]);\n    }\n    return q;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Queue<Integer> q1 = build(new int[] { 2, 5, 4, 4, 7, 2, 6 });   // התורים מהציורים\nQueue<Integer> q2 = build(new int[] { 2, 6, 7, 1, 4, 2, 1, 8, 1 });\nSystem.out.println(\"סעיף א, בדיקה 1 (m = 1): \" + check(isMConnect(q1, q2, 1), false));\nSystem.out.println(\"סעיף א, בדיקה 2 (m = 2): \" + check(isMConnect(q1, q2, 2), true));\nSystem.out.println(\"סעיף א, בדיקה 3 (m = 3): \" + check(isMConnect(q1, q2, 3), false));\nSystem.out.println(\"סעיף א, בדיקה 4 (שני התורים לא השתנו): \" + check(q1 + \" \" + q2, \"[2,5,4,4,7,2,6] [2,6,7,1,4,2,1,8,1]\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (תורים שווים, m שווה לאורכם): \" + check(isMConnect(build(new int[] { 1, 2, 3 }), build(new int[] { 1, 2, 3 }), 3), true));\nSystem.out.println(\"סעיף ב, בדיקה 1 (maxConnect(q1, q2)): \" + check(maxConnect(q1, q2), 2));\nSystem.out.println(\"סעיף ב, בדיקה 2 (maxConnect(q2, q1)): \" + check(maxConnect(q2, q1), 0));\nSystem.out.println(\"סעיף ב, בדיקה 3 (שני התורים לא השתנו): \" + check(q1 + \" \" + q2, \"[2,5,4,4,7,2,6] [2,6,7,1,4,2,1,8,1]\"));\nSystem.out.println(\"סעיף ב, בדיקה 4 (m = 2 מתאים, m = 3 לא, ו-m = 4 (האורך של התור הקצר) שוב מתאים): \" + check(maxConnect(build(new int[] { 1, 2, 1, 2 }), build(new int[] { 1, 2, 1, 2, 9 })), 4));\nSystem.out.println(\"סעיף ב, בדיקה 5 (תורים של איבר אחד, שווים): \" + check(maxConnect(build(new int[] { 5 }), build(new int[] { 5 })), 1));",
+    "expectedOutput": "סעיף א, בדיקה 1 (m = 1): נכון\nסעיף א, בדיקה 2 (m = 2): נכון\nסעיף א, בדיקה 3 (m = 3): נכון\nסעיף א, בדיקה 4 (שני התורים לא השתנו): נכון\nסעיף א, בדיקה 5 (תורים שווים, m שווה לאורכם): נכון\nסעיף ב, בדיקה 1 (maxConnect(q1, q2)): נכון\nסעיף ב, בדיקה 2 (maxConnect(q2, q1)): נכון\nסעיף ב, בדיקה 3 (שני התורים לא השתנו): נכון\nסעיף ב, בדיקה 4 (m = 2 מתאים, m = 3 לא, ו-m = 4 (האורך של התור הקצר) שוב מתאים): נכון\nסעיף ב, בדיקה 5 (תורים של איבר אחד, שווים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "שני תורים הם \"M-מחוברים\" אם הערכים של M האיברים האחרונים בתור הראשון זהים (באותו הסדר) לערכים של M האיברים הראשונים בתור השני.\nבשאלה זו נתונה הפעולה Size, המחזירה את מספר האיברים בתור בלי לשנות אותו. אפשר להשתמש בה בלי לממש אותה:\npublic static int Size(Queue<int> q)",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה IsMConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם) ומספר שלם m. הפעולה מחזירה true אם התור q1 הוא m-מחובר לתור q2, אחרת היא מחזירה false.\nהנח ש-m גדול מ-0, וקטן מהאורך של כל אחד משני התורים או שווה לו.\nהערות: בסיום הפעולה חובה לשמור על מבנה שני התורים כפי שהתקבלו. אין להשתמש בסעיף זה במערך או בשרשרת חוליות.\nלדוגמה, עבור התורים q1 ו-q2 שבציורים:\nעבור m = 1 הפעולה תחזיר false, כי האיבר האחרון ב-q1 (6) שונה מהאיבר הראשון ב-q2 (2)\nעבור m = 2 הפעולה תחזיר true, כי שני האיברים האחרונים ב-q1 זהים, באותו הסדר, לשני האיברים הראשונים ב-q2\nעבור m = 3 הפעולה תחזיר false, כי שלושת האיברים האחרונים ב-q1 אינם זהים, באותו הסדר, לשלושת האיברים הראשונים ב-q2",
+          "figures": [
+            {
+              "type": "queue",
+              "values": [
+                2,
+                5,
+                4,
+                4,
+                7,
+                2,
+                6
+              ],
+              "caption": "q1 (2 בראש התור, 6 בסופו)"
+            },
+            {
+              "type": "queue",
+              "values": [
+                2,
+                6,
+                7,
+                1,
+                4,
+                2,
+                1,
+                8,
+                1
+              ],
+              "caption": "q2 (2 בראש התור)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה MaxConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם). הפעולה מחזירה את ה-m הגדול ביותר (מ-1 ועד האורך של התור הקצר מבין השניים) שבעבורו q1 הוא m-מחובר ל-q2. אם אין m כזה, הפעולה מחזירה 0\nבסיום הפעולה שני התורים צריכים להיות כמו בהתחלה. אפשר להשתמש בפעולה מסעיף א.\nשים לב: ייתכן ש-q1 אינו m-מחובר ל-q2 בעבור m מסוים, אבל הוא m-מחובר בעבור m גדול יותר.\nדוגמאות, עבור התורים שבסעיף א:\nMaxConnect(q1, q2) תחזיר 2: שני האיברים שבסוף q1 זהים לשניים שבתחילת q2, ובעבור m גדול יותר זה לא מתקיים\nMaxConnect(q2, q1) תחזיר 0: בעבור אף m האיברים שבסוף q2 אינם מתאימים לאלה שבתחילת q1"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "תורים מחוברים",
+      "topic": "queue",
+      "mainClass": "QueueTargil13",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "QueueTargil13",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsMConnect",
+          "parameters": [
+            {
+              "type": "Queue<int>",
+              "name": "q1"
+            },
+            {
+              "type": "Queue<int>",
+              "name": "q2"
+            },
+            {
+              "type": "int",
+              "name": "m"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה IsMConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם) ומספר שלם m. הפעולה מחזירה true אם התור q1 הוא m-מחובר לתור q2, אחרת היא מחזירה false.\nהנח ש-m גדול מ-0, וקטן מהאורך של כל אחד משני התורים או שווה לו.\nהערות: בסיום הפעולה חובה לשמור על מבנה שני התורים כפי שהתקבלו. אין להשתמש בסעיף זה במערך או בשרשרת חוליות.\nלדוגמה, עבור התורים q1 ו-q2 שבציורים:\nעבור m = 1 הפעולה תחזיר false, כי האיבר האחרון ב-q1 (6) שונה מהאיבר הראשון ב-q2 (2)\nעבור m = 2 הפעולה תחזיר true, כי שני האיברים האחרונים ב-q1 זהים, באותו הסדר, לשני האיברים הראשונים ב-q2\nעבור m = 3 הפעולה תחזיר false, כי שלושת האיברים האחרונים ב-q1 אינם זהים, באותו הסדר, לשלושת האיברים הראשונים ב-q2",
+          "solution": "public static bool IsMConnect(Queue<int> q1, Queue<int> q2, int m)\n{\n    int n1 = Size(q1);\n    int n2 = Size(q2);\n    // סיבוב של q1 עד m האיברים האחרונים בו\n    for (int i = 0; i < n1 - m; i++)\n    {\n        q1.Insert(q1.Remove());\n    }\n    // m האיברים האחרונים של q1 מול m האיברים הראשונים של q2 (שני התורים ממשיכים להסתובב)\n    bool same = true;\n    for (int i = 0; i < m; i++)\n    {\n        int x = q1.Remove();\n        int y = q2.Remove();\n        if (x != y)\n        {\n            same = false;\n        }\n        q1.Insert(x);\n        q2.Insert(y);\n    }\n    // q2 סובב רק m צעדים: משלימים לסיבוב שלם, כדי שיחזור להיות כמו בהתחלה\n    for (int i = m; i < n2; i++)\n    {\n        q2.Insert(q2.Remove());\n    }\n    return same;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "QueueTargil13",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "MaxConnect",
+          "parameters": [
+            {
+              "type": "Queue<int>",
+              "name": "q1"
+            },
+            {
+              "type": "Queue<int>",
+              "name": "q2"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה MaxConnect, המקבלת תור ראשון q1 ותור שני q2 (שניהם מטיפוס שלם). הפעולה מחזירה את ה-m הגדול ביותר (מ-1 ועד האורך של התור הקצר מבין השניים) שבעבורו q1 הוא m-מחובר ל-q2. אם אין m כזה, הפעולה מחזירה 0\nבסיום הפעולה שני התורים צריכים להיות כמו בהתחלה. אפשר להשתמש בפעולה מסעיף א.\nשים לב: ייתכן ש-q1 אינו m-מחובר ל-q2 בעבור m מסוים, אבל הוא m-מחובר בעבור m גדול יותר.\nדוגמאות, עבור התורים שבסעיף א:\nMaxConnect(q1, q2) תחזיר 2: שני האיברים שבסוף q1 זהים לשניים שבתחילת q2, ובעבור m גדול יותר זה לא מתקיים\nMaxConnect(q2, q1) תחזיר 0: בעבור אף m האיברים שבסוף q2 אינם מתאימים לאלה שבתחילת q1",
+          "solution": "public static int MaxConnect(Queue<int> q1, Queue<int> q2)\n{\n    int max = Math.Min(Size(q1), Size(q2));\n    // מהגדול לקטן: ה-m הראשון שמתאים הוא הגדול ביותר (אי אפשר לעצור ב-m הראשון שלא מתאים)\n    for (int m = max; m >= 1; m--)\n    {\n        if (IsMConnect(q1, q2, m))\n        {\n            return m;\n        }\n    }\n    return 0;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "QueueTargil13",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// נתונה בשאלה: מספר האיברים בתור q, בלי לשנות את התור\n// (כאן הספירה נעשית לפי הטקסט של התור, למשל [2,5,4], כדי שההרצה הוויזואלית תהיה קצרה)\npublic static int Size(Queue<int> q)\n{\n    string s = q.ToString();\n    if (s == \"[]\")\n    {\n        return 0;\n    }\n    return s.Split(',').Length;\n}\n\n// תור עם הערכים לפי הסדר (הראשון — בראש התור)\npublic static Queue<int> Build(int[] values)\n{\n    Queue<int> q = new Queue<int>();\n    for (int i = 0; i < values.Length; i++)\n    {\n        q.Insert(values[i]);\n    }\n    return q;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Queue<int> q1 = Build(new int[] { 2, 5, 4, 4, 7, 2, 6 });   // התורים מהציורים\nQueue<int> q2 = Build(new int[] { 2, 6, 7, 1, 4, 2, 1, 8, 1 });\nConsole.WriteLine(\"סעיף א, בדיקה 1 (m = 1): \" + Check(IsMConnect(q1, q2, 1), false));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (m = 2): \" + Check(IsMConnect(q1, q2, 2), true));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (m = 3): \" + Check(IsMConnect(q1, q2, 3), false));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (שני התורים לא השתנו): \" + Check(q1 + \" \" + q2, \"[2,5,4,4,7,2,6] [2,6,7,1,4,2,1,8,1]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (תורים שווים, m שווה לאורכם): \" + Check(IsMConnect(Build(new int[] { 1, 2, 3 }), Build(new int[] { 1, 2, 3 }), 3), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (maxConnect(q1, q2)): \" + Check(MaxConnect(q1, q2), 2));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (maxConnect(q2, q1)): \" + Check(MaxConnect(q2, q1), 0));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (שני התורים לא השתנו): \" + Check(q1 + \" \" + q2, \"[2,5,4,4,7,2,6] [2,6,7,1,4,2,1,8,1]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (m = 2 מתאים, m = 3 לא, ו-m = 4 (האורך של התור הקצר) שוב מתאים): \" + Check(MaxConnect(Build(new int[] { 1, 2, 1, 2 }), Build(new int[] { 1, 2, 1, 2, 9 })), 4));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (תורים של איבר אחד, שווים): \" + Check(MaxConnect(Build(new int[] { 5 }), Build(new int[] { 5 })), 1));",
+      "expectedOutput": "סעיף א, בדיקה 1 (m = 1): נכון\nסעיף א, בדיקה 2 (m = 2): נכון\nסעיף א, בדיקה 3 (m = 3): נכון\nסעיף א, בדיקה 4 (שני התורים לא השתנו): נכון\nסעיף א, בדיקה 5 (תורים שווים, m שווה לאורכם): נכון\nסעיף ב, בדיקה 1 (maxConnect(q1, q2)): נכון\nסעיף ב, בדיקה 2 (maxConnect(q2, q1)): נכון\nסעיף ב, בדיקה 3 (שני התורים לא השתנו): נכון\nסעיף ב, בדיקה 4 (m = 2 מתאים, m = 3 לא, ו-m = 4 (האורך של התור הקצר) שוב מתאים): נכון\nסעיף ב, בדיקה 5 (תורים של איבר אחד, שווים): נכון"
+    }
+  }
+}

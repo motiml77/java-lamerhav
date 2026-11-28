@@ -1,0 +1,209 @@
+{
+  "id": "tree-stacks-inorder",
+  "topic": "tree",
+  "level": "hard",
+  "title": "עץ של מחסניות — מחסנית בסדר תוכי",
+  "question": {
+    "intro": "",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה treeToStack, המקבלת עץ בינארי t לא ריק, שבו כל צומת מכיל מחסנית של מספרים שלמים גדולים מ-0 (BinNode<Stack<Integer>>). הפעולה מחזירה מחסנית של מספרים שלמים.\nעבור כל צומת בעץ t יוכנס איבר אחד למחסנית המוחזרת, באופן הזה:\n• אם במחסנית שבצומת יש איבר אחד — יוכנס ערכו.\n• אם במחסנית שבצומת יש שני איברים — יוכנס סכומם.\n• אם המחסנית שבצומת ריקה — יוכנס 0\n• בכל מקרה אחר — יוכנס הסכום של שלושת האיברים העליונים במחסנית שבצומת.\nהאיברים יוכנסו למחסנית המוחזרת לפי סריקה בסדר תוכי (inorder) של צומתי העץ t: האיבר של הצומת שנסרק ראשון יהיה בתחתית המחסנית המוחזרת, והאיבר של הצומת שנסרק אחרון יהיה בראשה.\nאין צורך לשמור על התוכן המקורי של המחסניות שבצומתי העץ t.\nלדוגמה: עבור העץ t שבציור הראשון, הפעולה תחזיר את המחסנית שבציור השני.",
+        "figures": [
+          {
+            "type": "tree",
+            "inner": "stack",
+            "values": [
+              [
+                7,
+                9,
+                4,
+                8
+              ],
+              null,
+              [
+                2,
+                1,
+                8,
+                1
+              ],
+              null,
+              null,
+              [
+                1,
+                3
+              ],
+              [],
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              [
+                1,
+                4,
+                9,
+                2
+              ]
+            ],
+            "caption": "העץ t: בכל צומת מחסנית, והראש שלה למעלה (בצומת אחד המחסנית ריקה)"
+          },
+          {
+            "type": "stack",
+            "values": [
+              0,
+              15,
+              10,
+              4,
+              21
+            ],
+            "caption": "המחסנית שתוחזר (0 בראש)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "מהי סיבוכיות זמן הריצה של הפעולה שכתבת בסעיף א? נמק את תשובתך.\n(סעיף זה עונים בכתב, בלי קוד.)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "עץ של מחסניות — מחסנית בסדר תוכי",
+    "topic": "tree",
+    "mainClass": "TreeTargil11",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil11",
+        "isStatic": true,
+        "returnType": "Stack<Integer>",
+        "methodName": "treeToStack",
+        "parameters": [
+          {
+            "type": "BinNode<Stack<Integer>>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה treeToStack, המקבלת עץ בינארי t לא ריק, שבו כל צומת מכיל מחסנית של מספרים שלמים גדולים מ-0 (BinNode<Stack<Integer>>). הפעולה מחזירה מחסנית של מספרים שלמים.\nעבור כל צומת בעץ t יוכנס איבר אחד למחסנית המוחזרת, באופן הזה:\n• אם במחסנית שבצומת יש איבר אחד — יוכנס ערכו.\n• אם במחסנית שבצומת יש שני איברים — יוכנס סכומם.\n• אם המחסנית שבצומת ריקה — יוכנס 0\n• בכל מקרה אחר — יוכנס הסכום של שלושת האיברים העליונים במחסנית שבצומת.\nהאיברים יוכנסו למחסנית המוחזרת לפי סריקה בסדר תוכי (inorder) של צומתי העץ t: האיבר של הצומת שנסרק ראשון יהיה בתחתית המחסנית המוחזרת, והאיבר של הצומת שנסרק אחרון יהיה בראשה.\nאין צורך לשמור על התוכן המקורי של המחסניות שבצומתי העץ t.\nלדוגמה: עבור העץ t שבציור הראשון, הפעולה תחזיר את המחסנית שבציור השני.",
+        "solution": "public static Stack<Integer> treeToStack(BinNode<Stack<Integer>> t) {\n    // סעיף ב: סיבוכיות זמן הריצה היא O(n), כאשר n הוא מספר הצמתים בעץ t.\n    // הפעולה מבקרת בכל צומת פעם אחת, ובכל צומת העבודה חסומה בקבוע: לכל היותר שלוש הוצאות מהמחסנית שבצומת והכנסה אחת.\n    // (פתרון שסופר בכל צומת את כל האיברים שבמחסנית תלוי גם במספר האיברים: O(n + m), כאשר m הוא מספר האיברים בכל המחסניות יחד.)\n    Stack<Integer> result = new Stack<Integer>();\n    fill(t, result);\n    return result;\n}\n\n// סריקה תוכית: תת-העץ השמאלי, הצומת עצמו, תת-העץ הימני. הצומת שנסרק אחרון נכנס אחרון, ולכן הוא בראש המחסנית\npublic static void fill(BinNode<Stack<Integer>> t, Stack<Integer> result) {\n    if (t == null) {\n        return;\n    }\n    fill(t.getLeft(), result);\n    result.push(topSum(t.getValue()));\n    fill(t.getRight(), result);\n}\n\n// הסכום של שלושת האיברים העליונים במחסנית s. אם יש בה פחות משלושה — הסכום של כולם, ואם היא ריקה — 0\npublic static int topSum(Stack<Integer> s) {\n    int sum = 0;\n    int count = 0;\n    while (!s.isEmpty() && count < 3) {\n        sum += s.pop();\n        count++;\n    }\n    return sum;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil11",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<Integer> stackOf(int[] values) {\n    Stack<Integer> s = new Stack<Integer>();\n    for (int i = values.length - 1; i >= 0; i--) {\n        s.push(values[i]);\n    }\n    return s;\n}\n\n// צומת שבו מחסנית עם הערכים values (הראשון — בראש המחסנית), עם בן שמאלי left ובן ימני right (או null)\npublic static BinNode<Stack<Integer>> nodeOf(BinNode<Stack<Integer>> left, int[] values, BinNode<Stack<Integer>> right) {\n    return new BinNode<Stack<Integer>>(left, stackOf(values), right);\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Stack<Integer>> d = nodeOf(null, new int[] { 2, 9, 4, 1 }, null);\nBinNode<Stack<Integer>> c = nodeOf(d, new int[0], null);   // מחסנית ריקה\nBinNode<Stack<Integer>> b = nodeOf(null, new int[] { 3, 1 }, null);\nBinNode<Stack<Integer>> a = nodeOf(b, new int[] { 1, 8, 1, 2 }, c);\nBinNode<Stack<Integer>> t = nodeOf(null, new int[] { 8, 4, 9, 7 }, a);   // העץ t מהציור (בכל מערך — הראשון בראש המחסנית)\nSystem.out.println(\"סעיף א, בדיקה 1 (העץ t מהציור): \" + check(treeToStack(t), \"[0,15,10,4,21]\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (צומת אחד, מחסנית ריקה): \" + check(treeToStack(nodeOf(null, new int[0], null)), \"[0]\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (צומת אחד, איבר אחד): \" + check(treeToStack(nodeOf(null, new int[] { 7 }, null)), \"[7]\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (צומת אחד, שני איברים): \" + check(treeToStack(nodeOf(null, new int[] { 4, 9 }, null)), \"[13]\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (צומת אחד, שלושה איברים): \" + check(treeToStack(nodeOf(null, new int[] { 5, 1, 2 }, null)), \"[8]\"));\nSystem.out.println(\"סעיף א, בדיקה 6 (צומת אחד, שישה איברים — רק שלושת העליונים): \" + check(treeToStack(nodeOf(null, new int[] { 3, 2, 1, 10, 20, 30 }, null)), \"[6]\"));\nBinNode<Stack<Integer>> leftChain = nodeOf(nodeOf(nodeOf(null, new int[] { 2, 2, 2, 9 }, null), new int[] { 1, 1 }, null), new int[] { 5 }, null);\nSystem.out.println(\"סעיף א, בדיקה 7 (רק בנים שמאליים): \" + check(treeToStack(leftChain), \"[5,2,6]\"));\nBinNode<Stack<Integer>> rightChain = nodeOf(null, new int[] { 5 }, nodeOf(null, new int[] { 1, 1 }, nodeOf(null, new int[] { 2, 2, 2, 9 }, null)));\nSystem.out.println(\"סעיף א, בדיקה 8 (רק בנים ימניים): \" + check(treeToStack(rightChain), \"[6,2,5]\"));\nBinNode<Stack<Integer>> left = nodeOf(nodeOf(null, new int[] { 1 }, null), new int[] { 2 }, nodeOf(null, new int[] { 3 }, null));\nBinNode<Stack<Integer>> right = nodeOf(nodeOf(null, new int[] { 5 }, null), new int[] { 3, 3 }, nodeOf(null, new int[] { 4, 2, 1, 9 }, null));\nBinNode<Stack<Integer>> full = nodeOf(left, new int[] { 1, 1, 2, 50 }, right);\nSystem.out.println(\"סעיף א, בדיקה 9 (עץ מלא של 7 צמתים): \" + check(treeToStack(full), \"[7,6,5,4,3,2,1]\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (העץ t מהציור): נכון\nסעיף א, בדיקה 2 (צומת אחד, מחסנית ריקה): נכון\nסעיף א, בדיקה 3 (צומת אחד, איבר אחד): נכון\nסעיף א, בדיקה 4 (צומת אחד, שני איברים): נכון\nסעיף א, בדיקה 5 (צומת אחד, שלושה איברים): נכון\nסעיף א, בדיקה 6 (צומת אחד, שישה איברים — רק שלושת העליונים): נכון\nסעיף א, בדיקה 7 (רק בנים שמאליים): נכון\nסעיף א, בדיקה 8 (רק בנים ימניים): נכון\nסעיף א, בדיקה 9 (עץ מלא של 7 צמתים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה TreeToStack, המקבלת עץ בינארי t לא ריק, שבו כל צומת מכיל מחסנית של מספרים שלמים גדולים מ-0 (BinNode<Stack<int>>). הפעולה מחזירה מחסנית של מספרים שלמים.\nעבור כל צומת בעץ t יוכנס איבר אחד למחסנית המוחזרת, באופן הזה:\n• אם במחסנית שבצומת יש איבר אחד — יוכנס ערכו.\n• אם במחסנית שבצומת יש שני איברים — יוכנס סכומם.\n• אם המחסנית שבצומת ריקה — יוכנס 0\n• בכל מקרה אחר — יוכנס הסכום של שלושת האיברים העליונים במחסנית שבצומת.\nהאיברים יוכנסו למחסנית המוחזרת לפי סריקה בסדר תוכי (inorder) של צומתי העץ t: האיבר של הצומת שנסרק ראשון יהיה בתחתית המחסנית המוחזרת, והאיבר של הצומת שנסרק אחרון יהיה בראשה.\nאין צורך לשמור על התוכן המקורי של המחסניות שבצומתי העץ t.\nלדוגמה: עבור העץ t שבציור הראשון, הפעולה תחזיר את המחסנית שבציור השני.",
+          "figures": [
+            {
+              "type": "tree",
+              "inner": "stack",
+              "values": [
+                [
+                  7,
+                  9,
+                  4,
+                  8
+                ],
+                null,
+                [
+                  2,
+                  1,
+                  8,
+                  1
+                ],
+                null,
+                null,
+                [
+                  1,
+                  3
+                ],
+                [],
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                [
+                  1,
+                  4,
+                  9,
+                  2
+                ]
+              ],
+              "caption": "העץ t: בכל צומת מחסנית, והראש שלה למעלה (בצומת אחד המחסנית ריקה)"
+            },
+            {
+              "type": "stack",
+              "values": [
+                0,
+                15,
+                10,
+                4,
+                21
+              ],
+              "caption": "המחסנית שתוחזר (0 בראש)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "מהי סיבוכיות זמן הריצה של הפעולה שכתבת בסעיף א? נמק את תשובתך.\n(סעיף זה עונים בכתב, בלי קוד.)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "עץ של מחסניות — מחסנית בסדר תוכי",
+      "topic": "tree",
+      "mainClass": "TreeTargil11",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil11",
+          "isStatic": true,
+          "returnType": "Stack<int>",
+          "methodName": "TreeToStack",
+          "parameters": [
+            {
+              "type": "BinNode<Stack<int>>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה TreeToStack, המקבלת עץ בינארי t לא ריק, שבו כל צומת מכיל מחסנית של מספרים שלמים גדולים מ-0 (BinNode<Stack<int>>). הפעולה מחזירה מחסנית של מספרים שלמים.\nעבור כל צומת בעץ t יוכנס איבר אחד למחסנית המוחזרת, באופן הזה:\n• אם במחסנית שבצומת יש איבר אחד — יוכנס ערכו.\n• אם במחסנית שבצומת יש שני איברים — יוכנס סכומם.\n• אם המחסנית שבצומת ריקה — יוכנס 0\n• בכל מקרה אחר — יוכנס הסכום של שלושת האיברים העליונים במחסנית שבצומת.\nהאיברים יוכנסו למחסנית המוחזרת לפי סריקה בסדר תוכי (inorder) של צומתי העץ t: האיבר של הצומת שנסרק ראשון יהיה בתחתית המחסנית המוחזרת, והאיבר של הצומת שנסרק אחרון יהיה בראשה.\nאין צורך לשמור על התוכן המקורי של המחסניות שבצומתי העץ t.\nלדוגמה: עבור העץ t שבציור הראשון, הפעולה תחזיר את המחסנית שבציור השני.",
+          "solution": "public static Stack<int> TreeToStack(BinNode<Stack<int>> t)\n{\n    // סעיף ב: סיבוכיות זמן הריצה היא O(n), כאשר n הוא מספר הצמתים בעץ t.\n    // הפעולה מבקרת בכל צומת פעם אחת, ובכל צומת העבודה חסומה בקבוע: לכל היותר שלוש הוצאות מהמחסנית שבצומת והכנסה אחת.\n    // (פתרון שסופר בכל צומת את כל האיברים שבמחסנית תלוי גם במספר האיברים: O(n + m), כאשר m הוא מספר האיברים בכל המחסניות יחד.)\n    Stack<int> result = new Stack<int>();\n    Fill(t, result);\n    return result;\n}\n\n// סריקה תוכית: תת-העץ השמאלי, הצומת עצמו, תת-העץ הימני. הצומת שנסרק אחרון נכנס אחרון, ולכן הוא בראש המחסנית\npublic static void Fill(BinNode<Stack<int>> t, Stack<int> result)\n{\n    if (t == null)\n    {\n        return;\n    }\n    Fill(t.GetLeft(), result);\n    result.Push(TopSum(t.GetValue()));\n    Fill(t.GetRight(), result);\n}\n\n// הסכום של שלושת האיברים העליונים במחסנית s. אם יש בה פחות משלושה — הסכום של כולם, ואם היא ריקה — 0\npublic static int TopSum(Stack<int> s)\n{\n    int sum = 0;\n    int count = 0;\n    while (!s.IsEmpty() && count < 3)\n    {\n        sum += s.Pop();\n        count++;\n    }\n    return sum;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil11",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<int> StackOf(int[] values)\n{\n    Stack<int> s = new Stack<int>();\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        s.Push(values[i]);\n    }\n    return s;\n}\n\n// צומת שבו מחסנית עם הערכים values (הראשון — בראש המחסנית), עם בן שמאלי left ובן ימני right (או null)\npublic static BinNode<Stack<int>> NodeOf(BinNode<Stack<int>> left, int[] values, BinNode<Stack<int>> right)\n{\n    return new BinNode<Stack<int>>(left, StackOf(values), right);\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<Stack<int>> d = NodeOf(null, new int[] { 2, 9, 4, 1 }, null);\nBinNode<Stack<int>> c = NodeOf(d, new int[0], null);   // מחסנית ריקה\nBinNode<Stack<int>> b = NodeOf(null, new int[] { 3, 1 }, null);\nBinNode<Stack<int>> a = NodeOf(b, new int[] { 1, 8, 1, 2 }, c);\nBinNode<Stack<int>> t = NodeOf(null, new int[] { 8, 4, 9, 7 }, a);   // העץ t מהציור (בכל מערך — הראשון בראש המחסנית)\nConsole.WriteLine(\"סעיף א, בדיקה 1 (העץ t מהציור): \" + Check(TreeToStack(t), \"[0,15,10,4,21]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (צומת אחד, מחסנית ריקה): \" + Check(TreeToStack(NodeOf(null, new int[0], null)), \"[0]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (צומת אחד, איבר אחד): \" + Check(TreeToStack(NodeOf(null, new int[] { 7 }, null)), \"[7]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (צומת אחד, שני איברים): \" + Check(TreeToStack(NodeOf(null, new int[] { 4, 9 }, null)), \"[13]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (צומת אחד, שלושה איברים): \" + Check(TreeToStack(NodeOf(null, new int[] { 5, 1, 2 }, null)), \"[8]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (צומת אחד, שישה איברים — רק שלושת העליונים): \" + Check(TreeToStack(NodeOf(null, new int[] { 3, 2, 1, 10, 20, 30 }, null)), \"[6]\"));\nBinNode<Stack<int>> leftChain = NodeOf(NodeOf(NodeOf(null, new int[] { 2, 2, 2, 9 }, null), new int[] { 1, 1 }, null), new int[] { 5 }, null);\nConsole.WriteLine(\"סעיף א, בדיקה 7 (רק בנים שמאליים): \" + Check(TreeToStack(leftChain), \"[5,2,6]\"));\nBinNode<Stack<int>> rightChain = NodeOf(null, new int[] { 5 }, NodeOf(null, new int[] { 1, 1 }, NodeOf(null, new int[] { 2, 2, 2, 9 }, null)));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (רק בנים ימניים): \" + Check(TreeToStack(rightChain), \"[6,2,5]\"));\nBinNode<Stack<int>> left = NodeOf(NodeOf(null, new int[] { 1 }, null), new int[] { 2 }, NodeOf(null, new int[] { 3 }, null));\nBinNode<Stack<int>> right = NodeOf(NodeOf(null, new int[] { 5 }, null), new int[] { 3, 3 }, NodeOf(null, new int[] { 4, 2, 1, 9 }, null));\nBinNode<Stack<int>> full = NodeOf(left, new int[] { 1, 1, 2, 50 }, right);\nConsole.WriteLine(\"סעיף א, בדיקה 9 (עץ מלא של 7 צמתים): \" + Check(TreeToStack(full), \"[7,6,5,4,3,2,1]\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (העץ t מהציור): נכון\nסעיף א, בדיקה 2 (צומת אחד, מחסנית ריקה): נכון\nסעיף א, בדיקה 3 (צומת אחד, איבר אחד): נכון\nסעיף א, בדיקה 4 (צומת אחד, שני איברים): נכון\nסעיף א, בדיקה 5 (צומת אחד, שלושה איברים): נכון\nסעיף א, בדיקה 6 (צומת אחד, שישה איברים — רק שלושת העליונים): נכון\nסעיף א, בדיקה 7 (רק בנים שמאליים): נכון\nסעיף א, בדיקה 8 (רק בנים ימניים): נכון\nסעיף א, בדיקה 9 (עץ מלא של 7 צמתים): נכון"
+    }
+  }
+}

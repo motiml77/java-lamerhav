@@ -1,0 +1,243 @@
+{
+  "id": "classes-card-game",
+  "topic": "classes",
+  "level": "hard",
+  "title": "המשחק \"שחק נא\": קלפים וערמות",
+  "question": {
+    "intro": "המשחק \"שחק נא\" הוא משחק לשחקן אחד בשני שלבים. השחקן מקבל 52 קלפים מעורבבים, שונים זה מזה. על כל קלף יש מספר בין 1 ל-13, וציור של אחת מארבע צורות. הצורות מיוצגות על ידי המספרים 1 עד 4\nבשלב הראשון השחקן מחלק את הקלפים לארבע ערמות לפי הצורה של הקלף, כך שבכל ערמה יש קלפים עם אותה צורה. הקלפים מונחים זה על גבי זה.\nבשלב השני השחקן מגריל מספר בין 1 ל-4 המייצג צורה של קלף. השחקן פונה לערמה שעל כל הקלפים בה נמצאת הצורה שהוגרלה, מרים את הקלף שבראש הערמה ומעביר אותו לערמה חמישית. שלב זה חוזר על עצמו עד שהמשחק מסתיים.\nהמשחק מסתיים כאשר מוגרל מספר של ערמה שאין בה קלפים.\nניצחון הוא מצב שבו סכום המספרים שעל הקלפים בערמה החמישית מתחלק ב-100 ללא שארית. לאחר שהמשחק מסתיים בודקים אם יש ניצחון.\nלצורך מימוש המשחק הוגדרו המחלקות Card, המייצגת קלף אחד, ו-Deck, המייצגת את חמש הערמות הנדרשות במשחק. את המשחק מנהלת הפעולה game (במבחן היא במחלקה Test; כאן — במחלקה Program).\nהמחלקה Card נתונה: יש לה התכונות value (המספר שעל הקלף) ו-shape (הצורה), פעולה בונה Card(int value, int shape), והפעולות getValue ו-getShape.\nכל ערמה היא מחסנית של קלפים, כי הקלפים בה מונחים זה על גבי זה.\nהגרלה של צורה נעשית רק בעזרת הפעולה הסטטית draw הנתונה במחלקה Deck, המחזירה מספר אקראי בין 1 ל-4. בבדיקות שב-main היא מחזירה מספרים שנקבעו מראש, כדי שאפשר יהיה לדעת מה צריך לקרות.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב את כותרת המחלקה Deck ואת התכונות שלה. בקובץ Deck התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Stack<Card>[] piles;\nבמערך piles חמש ערמות: הערמה של הצורה shape נמצאת במקום shape - 1 במערך, והערמה החמישית נמצאת במקום 4\nכתוב במחלקה Deck פעולה בונה, שאינה מקבלת פרמטרים, המגדירה את חמש הערמות להיות ריקות."
+      },
+      {
+        "label": "ב",
+        "text": "כתוב במחלקה Deck פעולה ששמה insert, המקבלת קלף c ומוסיפה אותו לראש הערמה הנכונה לפי השלב הראשון במשחק, כלומר לפי הצורה של הקלף."
+      },
+      {
+        "label": "ג",
+        "text": "כתוב במחלקה Deck פעולה ששמה move, שאינה מקבלת פרמטרים. הפעולה מגרילה מספר המייצג צורה, בעזרת draw (הגרלה אחת בכל הפעלה של move).\nאם ערמת הקלפים של הצורה שהוגרלה ריקה, הפעולה מחזירה false ואינה משנה דבר.\nאחרת הפעולה מעבירה לראש הערמה החמישית את הקלף שבראש הערמה של הצורה שהוגרלה, ומחזירה true."
+      },
+      {
+        "label": "ד",
+        "text": "כתוב במחלקה Deck פעולה ששמה sum, שאינה מקבלת פרמטרים ומחזירה את הסכום הנוכחי של המספרים שעל הקלפים בערמה החמישית.\nבסיום הפעולה הערמה החמישית צריכה להיות כמו בהתחלה."
+      },
+      {
+        "label": "ה",
+        "text": "כתוב פעולה חיצונית ששמה game, המקבלת מערך cards של 52 קלפים שונים המסודרים באופן אקראי. הפעולה מנהלת את המשחק עד סיומו: מחלקת את כל הקלפים לערמות (השלב הראשון), ומעבירה קלפים עד שמוגרלת ערמה ריקה (השלב השני).\nהפעולה מחזירה true אם המשחק הסתיים בניצחון, ואחרת — false.\nהשתמש בפעולות שכתבת בסעיפים הקודמים."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "המשחק \"שחק נא\": קלפים וערמות",
+    "topic": "classes",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Card",
+        "code": "public class Card {\n    private int value;   // המספר שעל הקלף, 1 עד 13\n    private int shape;   // הצורה, 1 עד 4\n\n    public Card(int value, int shape) {\n        this.value = value;\n        this.shape = shape;\n    }\n\n    public int getValue() { return value; }\n    public int getShape() { return shape; }\n\n    public String toString() {\n        return \"(\" + value + \",\" + shape + \")\";\n    }\n}"
+      },
+      {
+        "name": "Deck",
+        "code": "public class Deck {\n    private Stack<Card>[] piles;   // חמש הערמות: במקום shape - 1 הערמה של הצורה shape, במקום 4 הערמה החמישית\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    // הגרלה של צורה: מספר בין 1 ל-4. בבדיקות שב-main ההגרלות נקבעות מראש (setScript)\n    private static int[] script = null;\n    private static int used = 0;\n\n    public static int draw() {\n        used++;\n        if (script != null && used <= script.length) {\n            return script[used - 1];\n        }\n        return (int) (Math.random() * 4) + 1;\n    }\n\n    // לבדיקות: מכאן והלאה draw תחזיר את המספרים שב-s לפי הסדר\n    public static void setScript(int[] s) {\n        script = s;\n        used = 0;\n    }\n\n    // לבדיקות: כמה פעמים הופעלה draw מאז setScript\n    public static int drawCount() {\n        return used;\n    }\n\n    // לבדיקות: הערמה שבמקום i במערך piles כטקסט, מהראש למטה, כל קלף (מספר,צורה) — למשל [(7,1),(3,1)]\n    public String pileText(int i) {\n        if (piles == null || piles[i] == null) {\n            return \"null\";\n        }\n        return piles[i].toString();\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "constructor",
+        "className": "Deck",
+        "isStatic": false,
+        "methodName": "Deck",
+        "parameters": [],
+        "instructions": "כתוב את כותרת המחלקה Deck ואת התכונות שלה. בקובץ Deck התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Stack<Card>[] piles;\nבמערך piles חמש ערמות: הערמה של הצורה shape נמצאת במקום shape - 1 במערך, והערמה החמישית נמצאת במקום 4\nכתוב במחלקה Deck פעולה בונה, שאינה מקבלת פרמטרים, המגדירה את חמש הערמות להיות ריקות.",
+        "solution": "public Deck() {\n    piles = new Stack[5];   // מערך של חמש מחסניות (ב-Java אי אפשר לכתוב new Stack<Card>[5])\n    for (int i = 0; i < piles.length; i++) {\n        piles[i] = new Stack<Card>();\n    }\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Deck",
+        "isStatic": false,
+        "returnType": "void",
+        "methodName": "insert",
+        "parameters": [
+          {
+            "type": "Card",
+            "name": "c"
+          }
+        ],
+        "instructions": "כתוב במחלקה Deck פעולה ששמה insert, המקבלת קלף c ומוסיפה אותו לראש הערמה הנכונה לפי השלב הראשון במשחק, כלומר לפי הצורה של הקלף.",
+        "solution": "public void insert(Card c) {\n    piles[c.getShape() - 1].push(c);   // הצורה 1 במקום 0, ..., הצורה 4 במקום 3\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Deck",
+        "isStatic": false,
+        "returnType": "boolean",
+        "methodName": "move",
+        "parameters": [],
+        "instructions": "כתוב במחלקה Deck פעולה ששמה move, שאינה מקבלת פרמטרים. הפעולה מגרילה מספר המייצג צורה, בעזרת draw (הגרלה אחת בכל הפעלה של move).\nאם ערמת הקלפים של הצורה שהוגרלה ריקה, הפעולה מחזירה false ואינה משנה דבר.\nאחרת הפעולה מעבירה לראש הערמה החמישית את הקלף שבראש הערמה של הצורה שהוגרלה, ומחזירה true.",
+        "solution": "public boolean move() {\n    int shape = draw();   // הגרלה אחת בלבד\n    if (piles[shape - 1].isEmpty()) {\n        return false;\n    }\n    piles[4].push(piles[shape - 1].pop());\n    return true;\n}"
+      },
+      {
+        "label": "ד",
+        "kind": "method",
+        "className": "Deck",
+        "isStatic": false,
+        "returnType": "int",
+        "methodName": "sum",
+        "parameters": [],
+        "instructions": "כתוב במחלקה Deck פעולה ששמה sum, שאינה מקבלת פרמטרים ומחזירה את הסכום הנוכחי של המספרים שעל הקלפים בערמה החמישית.\nבסיום הפעולה הערמה החמישית צריכה להיות כמו בהתחלה.",
+        "solution": "public int sum() {\n    int total = 0;\n    Stack<Card> temp = new Stack<Card>();\n    while (!piles[4].isEmpty()) {\n        Card c = piles[4].pop();\n        total += c.getValue();\n        temp.push(c);\n    }\n    while (!temp.isEmpty()) {   // מחזירים את הקלפים לערמה החמישית, באותו סדר\n        piles[4].push(temp.pop());\n    }\n    return total;\n}"
+      },
+      {
+        "label": "ה",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "game",
+        "parameters": [
+          {
+            "type": "Card[]",
+            "name": "cards"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה game, המקבלת מערך cards של 52 קלפים שונים המסודרים באופן אקראי. הפעולה מנהלת את המשחק עד סיומו: מחלקת את כל הקלפים לערמות (השלב הראשון), ומעבירה קלפים עד שמוגרלת ערמה ריקה (השלב השני).\nהפעולה מחזירה true אם המשחק הסתיים בניצחון, ואחרת — false.\nהשתמש בפעולות שכתבת בסעיפים הקודמים.",
+        "solution": "public static boolean game(Card[] cards) {\n    Deck deck = new Deck();\n    for (int i = 0; i < cards.length; i++) {   // השלב הראשון: כל 52 הקלפים\n        deck.insert(cards[i]);\n    }\n    while (deck.move()) {   // השלב השני: עד שמוגרלת ערמה ריקה\n    }\n    return deck.sum() % 100 == 0;   // הבדיקה רק בסוף המשחק\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// כל חמש הערמות של d כטקסט (במקום 0 עד 4 במערך), מופרדות ב-\" | \"\npublic static String piles(Deck d) {\n    String s = d.pileText(0);\n    for (int i = 1; i < 5; i++) {\n        s = s + \" | \" + d.pileText(i);\n    }\n    return s;\n}\n\n// 52 קלפים שונים בסדר קבוע \"מעורבב\" (תמיד אותו סדר, כדי שאפשר יהיה לדעת מה צריך לקרות במשחק)\npublic static Card[] mixedCards() {\n    Card[] cards = new Card[52];\n    for (int i = 0; i < 52; i++) {\n        cards[i] = new Card(i * 23 % 52 % 13 + 1, i * 23 % 52 / 13 + 1);\n    }\n    return cards;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (חמש ערמות ריקות): \" + check(piles(new Deck()), \"[] | [] | [] | [] | []\"));\nDeck d = new Deck();\nd.insert(new Card(7, 1));\nd.insert(new Card(3, 4));\nd.insert(new Card(12, 1));\nd.insert(new Card(5, 2));\nd.insert(new Card(13, 3));\nd.insert(new Card(4, 4));\nSystem.out.println(\"סעיף ב, בדיקה 1 (הערמה של הצורה 1: האחרון שנכנס בראש): \" + check(d.pileText(0), \"[(12,1),(7,1)]\"));\nSystem.out.println(\"סעיף ב, בדיקה 2 (כל הערמות): \" + check(piles(d), \"[(12,1),(7,1)] | [(5,2)] | [(13,3)] | [(4,4),(3,4)] | []\"));\nDeck.setScript(new int[] { 1, 3, 2, 2 });   // מה ש-draw תחזיר בהגרלות הבאות, לפי הסדר\nSystem.out.println(\"סעיף ג, בדיקה 1 (הוגרלה הצורה 1): \" + check(d.move(), true));\nSystem.out.println(\"סעיף ג, בדיקה 2 (הקלף שבראש הערמה עבר לערמה החמישית): \" + check(piles(d), \"[(7,1)] | [(5,2)] | [(13,3)] | [(4,4),(3,4)] | [(12,1)]\"));\nSystem.out.println(\"סעיף ג, בדיקה 3 (הוגרלה הצורה 3): \" + check(d.move(), true));\nSystem.out.println(\"סעיף ג, בדיקה 4 (הוגרלה הצורה 2): \" + check(d.move(), true));\nSystem.out.println(\"סעיף ג, בדיקה 5 (הוגרלה שוב הצורה 2, והערמה שלה ריקה): \" + check(d.move(), false));\nSystem.out.println(\"סעיף ג, בדיקה 6 (אחרי false שום דבר לא השתנה): \" + check(piles(d), \"[(7,1)] | [] | [] | [(4,4),(3,4)] | [(5,2),(13,3),(12,1)]\"));\nSystem.out.println(\"סעיף ג, בדיקה 7 (הגרלה אחת בכל הפעלה של move): \" + check(Deck.drawCount(), 4));\nSystem.out.println(\"סעיף ד, בדיקה 1 (סכום הערמה החמישית): \" + check(d.sum(), 30));\nSystem.out.println(\"סעיף ד, בדיקה 2 (הערמה החמישית לא השתנתה): \" + check(d.pileText(4), \"[(5,2),(13,3),(12,1)]\"));\nSystem.out.println(\"סעיף ד, בדיקה 3 (ערמה חמישית ריקה): \" + check(new Deck().sum(), 0));\nCard[] cards = mixedCards();   // 52 קלפים שונים בסדר קבוע\nDeck.setScript(new int[] { 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 });\nSystem.out.println(\"סעיף ה, בדיקה 1 (ניצחון: הסכום בסוף 100): \" + check(game(cards), true));\nSystem.out.println(\"סעיף ה, בדיקה 2 (המשחק נעצר בהגרלה של הערמה הריקה: 16 הגרלות): \" + check(Deck.drawCount(), 16));",
+    "expectedOutput": "סעיף א, בדיקה 1 (חמש ערמות ריקות): נכון\nסעיף ב, בדיקה 1 (הערמה של הצורה 1: האחרון שנכנס בראש): נכון\nסעיף ב, בדיקה 2 (כל הערמות): נכון\nסעיף ג, בדיקה 1 (הוגרלה הצורה 1): נכון\nסעיף ג, בדיקה 2 (הקלף שבראש הערמה עבר לערמה החמישית): נכון\nסעיף ג, בדיקה 3 (הוגרלה הצורה 3): נכון\nסעיף ג, בדיקה 4 (הוגרלה הצורה 2): נכון\nסעיף ג, בדיקה 5 (הוגרלה שוב הצורה 2, והערמה שלה ריקה): נכון\nסעיף ג, בדיקה 6 (אחרי false שום דבר לא השתנה): נכון\nסעיף ג, בדיקה 7 (הגרלה אחת בכל הפעלה של move): נכון\nסעיף ד, בדיקה 1 (סכום הערמה החמישית): נכון\nסעיף ד, בדיקה 2 (הערמה החמישית לא השתנתה): נכון\nסעיף ד, בדיקה 3 (ערמה חמישית ריקה): נכון\nסעיף ה, בדיקה 1 (ניצחון: הסכום בסוף 100): נכון\nסעיף ה, בדיקה 2 (המשחק נעצר בהגרלה של הערמה הריקה: 16 הגרלות): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "המשחק \"שחק נא\" הוא משחק לשחקן אחד בשני שלבים. השחקן מקבל 52 קלפים מעורבבים, שונים זה מזה. על כל קלף יש מספר בין 1 ל-13, וציור של אחת מארבע צורות. הצורות מיוצגות על ידי המספרים 1 עד 4\nבשלב הראשון השחקן מחלק את הקלפים לארבע ערמות לפי הצורה של הקלף, כך שבכל ערמה יש קלפים עם אותה צורה. הקלפים מונחים זה על גבי זה.\nבשלב השני השחקן מגריל מספר בין 1 ל-4 המייצג צורה של קלף. השחקן פונה לערמה שעל כל הקלפים בה נמצאת הצורה שהוגרלה, מרים את הקלף שבראש הערמה ומעביר אותו לערמה חמישית. שלב זה חוזר על עצמו עד שהמשחק מסתיים.\nהמשחק מסתיים כאשר מוגרל מספר של ערמה שאין בה קלפים.\nניצחון הוא מצב שבו סכום המספרים שעל הקלפים בערמה החמישית מתחלק ב-100 ללא שארית. לאחר שהמשחק מסתיים בודקים אם יש ניצחון.\nלצורך מימוש המשחק הוגדרו המחלקות Card, המייצגת קלף אחד, ו-Deck, המייצגת את חמש הערמות הנדרשות במשחק. את המשחק מנהלת הפעולה Game (במבחן היא במחלקה Test; כאן — במחלקה Program).\nהמחלקה Card נתונה: יש לה התכונות value (המספר שעל הקלף) ו-shape (הצורה), פעולה בונה Card(int value, int shape), והפעולות GetValue ו-GetShape.\nכל ערמה היא מחסנית של קלפים, כי הקלפים בה מונחים זה על גבי זה.\nהגרלה של צורה נעשית רק בעזרת הפעולה הסטטית Draw הנתונה במחלקה Deck, המחזירה מספר אקראי בין 1 ל-4. בבדיקות שב-main היא מחזירה מספרים שנקבעו מראש, כדי שאפשר יהיה לדעת מה צריך לקרות.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב את כותרת המחלקה Deck ואת התכונות שלה. בקובץ Deck התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Stack<Card>[] Piles;\nבמערך Piles חמש ערמות: הערמה של הצורה shape נמצאת במקום shape - 1 במערך, והערמה החמישית נמצאת במקום 4\nכתוב במחלקה Deck פעולה בונה, שאינה מקבלת פרמטרים, המגדירה את חמש הערמות להיות ריקות."
+        },
+        {
+          "label": "ב",
+          "text": "כתוב במחלקה Deck פעולה ששמה Insert, המקבלת קלף c ומוסיפה אותו לראש הערמה הנכונה לפי השלב הראשון במשחק, כלומר לפי הצורה של הקלף."
+        },
+        {
+          "label": "ג",
+          "text": "כתוב במחלקה Deck פעולה ששמה Move, שאינה מקבלת פרמטרים. הפעולה מגרילה מספר המייצג צורה, בעזרת Draw (הגרלה אחת בכל הפעלה של Move).\nאם ערמת הקלפים של הצורה שהוגרלה ריקה, הפעולה מחזירה false ואינה משנה דבר.\nאחרת הפעולה מעבירה לראש הערמה החמישית את הקלף שבראש הערמה של הצורה שהוגרלה, ומחזירה true."
+        },
+        {
+          "label": "ד",
+          "text": "כתוב במחלקה Deck פעולה ששמה Sum, שאינה מקבלת פרמטרים ומחזירה את הסכום הנוכחי של המספרים שעל הקלפים בערמה החמישית.\nבסיום הפעולה הערמה החמישית צריכה להיות כמו בהתחלה."
+        },
+        {
+          "label": "ה",
+          "text": "כתוב פעולה חיצונית ששמה Game, המקבלת מערך cards של 52 קלפים שונים המסודרים באופן אקראי. הפעולה מנהלת את המשחק עד סיומו: מחלקת את כל הקלפים לערמות (השלב הראשון), ומעבירה קלפים עד שמוגרלת ערמה ריקה (השלב השני).\nהפעולה מחזירה true אם המשחק הסתיים בניצחון, ואחרת — false.\nהשתמש בפעולות שכתבת בסעיפים הקודמים."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "המשחק \"שחק נא\": קלפים וערמות",
+      "topic": "classes",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Card",
+          "code": "public class Card\n{\n    private int value;   // המספר שעל הקלף, 1 עד 13\n    private int shape;   // הצורה, 1 עד 4\n\n    public Card(int value, int shape)\n    {\n        this.value = value;\n        this.shape = shape;\n    }\n\n    public int GetValue() { return value; }\n    public int GetShape() { return shape; }\n\n    public override string ToString()\n    {\n        return \"(\" + value + \",\" + shape + \")\";\n    }\n}"
+        },
+        {
+          "name": "Deck",
+          "code": "public class Deck\n{\n    private Stack<Card>[] piles;   // חמש הערמות: במקום shape - 1 הערמה של הצורה shape, במקום 4 הערמה החמישית\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    // הגרלה של צורה: מספר בין 1 ל-4. בבדיקות שב-Main ההגרלות נקבעות מראש (SetScript)\n    private static int[] script = null;\n    private static int used = 0;\n    private static Random rnd = new Random();\n\n    public static int Draw()\n    {\n        used++;\n        if (script != null && used <= script.Length)\n        {\n            return script[used - 1];\n        }\n        return rnd.Next(1, 5);\n    }\n\n    // לבדיקות: מכאן והלאה Draw תחזיר את המספרים שב-s לפי הסדר\n    public static void SetScript(int[] s)\n    {\n        script = s;\n        used = 0;\n    }\n\n    // לבדיקות: כמה פעמים הופעלה Draw מאז SetScript\n    public static int DrawCount()\n    {\n        return used;\n    }\n\n    // לבדיקות: הערמה שבמקום i במערך piles כטקסט, מהראש למטה, כל קלף (מספר,צורה) — למשל [(7,1),(3,1)]\n    public string PileText(int i)\n    {\n        if (piles == null || piles[i] == null)\n        {\n            return \"null\";\n        }\n        return piles[i].ToString();\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "constructor",
+          "className": "Deck",
+          "isStatic": false,
+          "methodName": "Deck",
+          "parameters": [],
+          "instructions": "כתוב את כותרת המחלקה Deck ואת התכונות שלה. בקובץ Deck התכונה כבר כתובה כדי שהקוד יתקמפל — השווה אותה לתשובה שלך:\nprivate Stack<Card>[] Piles;\nבמערך Piles חמש ערמות: הערמה של הצורה shape נמצאת במקום shape - 1 במערך, והערמה החמישית נמצאת במקום 4\nכתוב במחלקה Deck פעולה בונה, שאינה מקבלת פרמטרים, המגדירה את חמש הערמות להיות ריקות.",
+          "solution": "public Deck()\n{\n    piles = new Stack<Card>[5];\n    for (int i = 0; i < piles.Length; i++)\n    {\n        piles[i] = new Stack<Card>();\n    }\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Deck",
+          "isStatic": false,
+          "returnType": "void",
+          "methodName": "Insert",
+          "parameters": [
+            {
+              "type": "Card",
+              "name": "c"
+            }
+          ],
+          "instructions": "כתוב במחלקה Deck פעולה ששמה Insert, המקבלת קלף c ומוסיפה אותו לראש הערמה הנכונה לפי השלב הראשון במשחק, כלומר לפי הצורה של הקלף.",
+          "solution": "public void Insert(Card c)\n{\n    piles[c.GetShape() - 1].Push(c);   // הצורה 1 במקום 0, ..., הצורה 4 במקום 3\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Deck",
+          "isStatic": false,
+          "returnType": "bool",
+          "methodName": "Move",
+          "parameters": [],
+          "instructions": "כתוב במחלקה Deck פעולה ששמה Move, שאינה מקבלת פרמטרים. הפעולה מגרילה מספר המייצג צורה, בעזרת Draw (הגרלה אחת בכל הפעלה של Move).\nאם ערמת הקלפים של הצורה שהוגרלה ריקה, הפעולה מחזירה false ואינה משנה דבר.\nאחרת הפעולה מעבירה לראש הערמה החמישית את הקלף שבראש הערמה של הצורה שהוגרלה, ומחזירה true.",
+          "solution": "public bool Move()\n{\n    int shape = Draw();   // הגרלה אחת בלבד\n    if (piles[shape - 1].IsEmpty())\n    {\n        return false;\n    }\n    piles[4].Push(piles[shape - 1].Pop());\n    return true;\n}"
+        },
+        {
+          "label": "ד",
+          "kind": "method",
+          "className": "Deck",
+          "isStatic": false,
+          "returnType": "int",
+          "methodName": "Sum",
+          "parameters": [],
+          "instructions": "כתוב במחלקה Deck פעולה ששמה Sum, שאינה מקבלת פרמטרים ומחזירה את הסכום הנוכחי של המספרים שעל הקלפים בערמה החמישית.\nבסיום הפעולה הערמה החמישית צריכה להיות כמו בהתחלה.",
+          "solution": "public int Sum()\n{\n    int total = 0;\n    Stack<Card> temp = new Stack<Card>();\n    while (!piles[4].IsEmpty())\n    {\n        Card c = piles[4].Pop();\n        total += c.GetValue();\n        temp.Push(c);\n    }\n    while (!temp.IsEmpty()) {   // מחזירים את הקלפים לערמה החמישית, באותו סדר\n        piles[4].Push(temp.Pop());\n    }\n    return total;\n}"
+        },
+        {
+          "label": "ה",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "Game",
+          "parameters": [
+            {
+              "type": "Card[]",
+              "name": "cards"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Game, המקבלת מערך cards של 52 קלפים שונים המסודרים באופן אקראי. הפעולה מנהלת את המשחק עד סיומו: מחלקת את כל הקלפים לערמות (השלב הראשון), ומעבירה קלפים עד שמוגרלת ערמה ריקה (השלב השני).\nהפעולה מחזירה true אם המשחק הסתיים בניצחון, ואחרת — false.\nהשתמש בפעולות שכתבת בסעיפים הקודמים.",
+          "solution": "public static bool Game(Card[] cards)\n{\n    Deck deck = new Deck();\n    for (int i = 0; i < cards.Length; i++) {   // השלב הראשון: כל 52 הקלפים\n        deck.Insert(cards[i]);\n    }\n    while (deck.Move()) {   // השלב השני: עד שמוגרלת ערמה ריקה\n    }\n    return deck.Sum() % 100 == 0;   // הבדיקה רק בסוף המשחק\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// כל חמש הערמות של d כטקסט (במקום 0 עד 4 במערך), מופרדות ב-\" | \"\npublic static string Piles(Deck d)\n{\n    string s = d.PileText(0);\n    for (int i = 1; i < 5; i++)\n    {\n        s = s + \" | \" + d.PileText(i);\n    }\n    return s;\n}\n\n// 52 קלפים שונים בסדר קבוע \"מעורבב\" (תמיד אותו סדר, כדי שאפשר יהיה לדעת מה צריך לקרות במשחק)\npublic static Card[] MixedCards()\n{\n    Card[] cards = new Card[52];\n    for (int i = 0; i < 52; i++)\n    {\n        cards[i] = new Card(i * 23 % 52 % 13 + 1, i * 23 % 52 / 13 + 1);\n    }\n    return cards;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (חמש ערמות ריקות): \" + Check(Piles(new Deck()), \"[] | [] | [] | [] | []\"));\nDeck d = new Deck();\nd.Insert(new Card(7, 1));\nd.Insert(new Card(3, 4));\nd.Insert(new Card(12, 1));\nd.Insert(new Card(5, 2));\nd.Insert(new Card(13, 3));\nd.Insert(new Card(4, 4));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הערמה של הצורה 1: האחרון שנכנס בראש): \" + Check(d.PileText(0), \"[(12,1),(7,1)]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (כל הערמות): \" + Check(Piles(d), \"[(12,1),(7,1)] | [(5,2)] | [(13,3)] | [(4,4),(3,4)] | []\"));\nDeck.SetScript(new int[] { 1, 3, 2, 2 });   // מה ש-draw תחזיר בהגרלות הבאות, לפי הסדר\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (הוגרלה הצורה 1): \" + Check(d.Move(), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (הקלף שבראש הערמה עבר לערמה החמישית): \" + Check(Piles(d), \"[(7,1)] | [(5,2)] | [(13,3)] | [(4,4),(3,4)] | [(12,1)]\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (הוגרלה הצורה 3): \" + Check(d.Move(), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (הוגרלה הצורה 2): \" + Check(d.Move(), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 5 (הוגרלה שוב הצורה 2, והערמה שלה ריקה): \" + Check(d.Move(), false));\nConsole.WriteLine(\"סעיף ג, בדיקה 6 (אחרי false שום דבר לא השתנה): \" + Check(Piles(d), \"[(7,1)] | [] | [] | [(4,4),(3,4)] | [(5,2),(13,3),(12,1)]\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 7 (הגרלה אחת בכל הפעלה של move): \" + Check(Deck.DrawCount(), 4));\nConsole.WriteLine(\"סעיף ד, בדיקה 1 (סכום הערמה החמישית): \" + Check(d.Sum(), 30));\nConsole.WriteLine(\"סעיף ד, בדיקה 2 (הערמה החמישית לא השתנתה): \" + Check(d.PileText(4), \"[(5,2),(13,3),(12,1)]\"));\nConsole.WriteLine(\"סעיף ד, בדיקה 3 (ערמה חמישית ריקה): \" + Check(new Deck().Sum(), 0));\nCard[] cards = MixedCards();   // 52 קלפים שונים בסדר קבוע\nDeck.SetScript(new int[] { 2, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 });\nConsole.WriteLine(\"סעיף ה, בדיקה 1 (ניצחון: הסכום בסוף 100): \" + Check(Game(cards), true));\nConsole.WriteLine(\"סעיף ה, בדיקה 2 (המשחק נעצר בהגרלה של הערמה הריקה: 16 הגרלות): \" + Check(Deck.DrawCount(), 16));",
+      "expectedOutput": "סעיף א, בדיקה 1 (חמש ערמות ריקות): נכון\nסעיף ב, בדיקה 1 (הערמה של הצורה 1: האחרון שנכנס בראש): נכון\nסעיף ב, בדיקה 2 (כל הערמות): נכון\nסעיף ג, בדיקה 1 (הוגרלה הצורה 1): נכון\nסעיף ג, בדיקה 2 (הקלף שבראש הערמה עבר לערמה החמישית): נכון\nסעיף ג, בדיקה 3 (הוגרלה הצורה 3): נכון\nסעיף ג, בדיקה 4 (הוגרלה הצורה 2): נכון\nסעיף ג, בדיקה 5 (הוגרלה שוב הצורה 2, והערמה שלה ריקה): נכון\nסעיף ג, בדיקה 6 (אחרי false שום דבר לא השתנה): נכון\nסעיף ג, בדיקה 7 (הגרלה אחת בכל הפעלה של move): נכון\nסעיף ד, בדיקה 1 (סכום הערמה החמישית): נכון\nסעיף ד, בדיקה 2 (הערמה החמישית לא השתנתה): נכון\nסעיף ד, בדיקה 3 (ערמה חמישית ריקה): נכון\nסעיף ה, בדיקה 1 (ניצחון: הסכום בסוף 100): נכון\nסעיף ה, בדיקה 2 (המשחק נעצר בהגרלה של הערמה הריקה: 16 הגרלות): נכון"
+    }
+  }
+}

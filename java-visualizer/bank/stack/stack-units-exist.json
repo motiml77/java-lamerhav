@@ -1,0 +1,217 @@
+{
+  "id": "stack-units-exist",
+  "topic": "stack",
+  "level": "hard",
+  "title": "ספרת האחדות והספרה המשמעותית במחסנית",
+  "question": {
+    "intro": "",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה isExist, המקבלת מספר num מטיפוס שלם בין 0 ל-9 (כולל), ומחסנית stk מטיפוס שלם. הפעולה מחזירה true אם יש במחסנית מספר שספרת האחדות שלו שווה למספר num, אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים.\nהערה: חובה לשמור על מבנה המחסנית עם סיום הפעולה. בסעיף זה אין להשתמש בפעולה clone.\nלדוגמה: עבור num = 8 והמחסנית stk שבציור הפעולה תחזיר true, כי במחסנית יש את המספר 568, שספרת האחדות שלו היא 8",
+        "figures": [
+          {
+            "type": "stack",
+            "values": [
+              162,
+              251,
+              568,
+              77
+            ],
+            "caption": "המחסנית stk (162 בראש)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "לשם פתרון סעיף זה בלבד תוכל להשתמש בפעולה clone, הנתונה בתרגיל, בלי לממש אותה:\npublic static Stack<Integer> clone(Stack<Integer> s)\nהפעולה מקבלת מחסנית מטיפוס שלם ומחזירה העתק מדויק שלה, בלי לשנות את המחסנית המקורית.\nנגדיר: הספרה המשמעותית במספר היא הספרה השמאלית ביותר שלו.\nלדוגמה: הספרה 3 היא הספרה המשמעותית במספר 32, והספרה 5 היא הספרה המשמעותית במספר 541. במספר חד-ספרתי — הספרה עצמה (גם במספר 0)\nכתוב פעולה חיצונית ששמה allExist, המקבלת מחסנית stk שאינה ריקה, מטיפוס שלם. הפעולה מחזירה true אם כל הספרות המשמעותיות של המספרים שבמחסנית מופיעות כספרת האחדות של מספרים כלשהם במחסנית (גם של אותו מספר), אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים. בסיום הפעולה המחסנית stk צריכה להיות כמו בהתחלה.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור המחסנית שבציור הראשון הפעולה תחזיר true\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5, 7\nכולן מופיעות כספרת אחדות של מספרים במחסנית.\nדוגמה נוספת: עבור המחסנית שבציור השני הפעולה תחזיר false\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5\nהספרה 2 אינה ספרת האחדות של אף מספר במחסנית.",
+        "figures": [
+          {
+            "type": "stack",
+            "values": [
+              122,
+              251,
+              565,
+              12334,
+              28,
+              7
+            ],
+            "caption": "המחסנית בדוגמה הראשונה (122 בראש)"
+          },
+          {
+            "type": "stack",
+            "values": [
+              1223,
+              245,
+              521,
+              12334
+            ],
+            "caption": "המחסנית בדוגמה השנייה (1223 בראש)"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "ספרת האחדות והספרה המשמעותית במחסנית",
+    "topic": "stack",
+    "mainClass": "StackTargil10",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "StackTargil10",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isExist",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          },
+          {
+            "type": "Stack<Integer>",
+            "name": "stk"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה isExist, המקבלת מספר num מטיפוס שלם בין 0 ל-9 (כולל), ומחסנית stk מטיפוס שלם. הפעולה מחזירה true אם יש במחסנית מספר שספרת האחדות שלו שווה למספר num, אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים.\nהערה: חובה לשמור על מבנה המחסנית עם סיום הפעולה. בסעיף זה אין להשתמש בפעולה clone.\nלדוגמה: עבור num = 8 והמחסנית stk שבציור הפעולה תחזיר true, כי במחסנית יש את המספר 568, שספרת האחדות שלו היא 8",
+        "solution": "public static boolean isExist(int num, Stack<Integer> stk) {\n    Stack<Integer> temp = new Stack<Integer>();\n    boolean found = false;\n    while (!stk.isEmpty()) {\n        int x = stk.pop();\n        if (x % 10 == num) {   // ספרת האחדות\n            found = true;\n        }\n        temp.push(x);\n    }\n    while (!temp.isEmpty()) {   // מחזירים את המחסנית למצבה ההתחלתי\n        stk.push(temp.pop());\n    }\n    return found;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "StackTargil10",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "allExist",
+        "parameters": [
+          {
+            "type": "Stack<Integer>",
+            "name": "stk"
+          }
+        ],
+        "instructions": "לשם פתרון סעיף זה בלבד תוכל להשתמש בפעולה clone, הנתונה בתרגיל, בלי לממש אותה:\npublic static Stack<Integer> clone(Stack<Integer> s)\nהפעולה מקבלת מחסנית מטיפוס שלם ומחזירה העתק מדויק שלה, בלי לשנות את המחסנית המקורית.\nנגדיר: הספרה המשמעותית במספר היא הספרה השמאלית ביותר שלו.\nלדוגמה: הספרה 3 היא הספרה המשמעותית במספר 32, והספרה 5 היא הספרה המשמעותית במספר 541. במספר חד-ספרתי — הספרה עצמה (גם במספר 0)\nכתוב פעולה חיצונית ששמה allExist, המקבלת מחסנית stk שאינה ריקה, מטיפוס שלם. הפעולה מחזירה true אם כל הספרות המשמעותיות של המספרים שבמחסנית מופיעות כספרת האחדות של מספרים כלשהם במחסנית (גם של אותו מספר), אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים. בסיום הפעולה המחסנית stk צריכה להיות כמו בהתחלה.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור המחסנית שבציור הראשון הפעולה תחזיר true\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5, 7\nכולן מופיעות כספרת אחדות של מספרים במחסנית.\nדוגמה נוספת: עבור המחסנית שבציור השני הפעולה תחזיר false\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5\nהספרה 2 אינה ספרת האחדות של אף מספר במחסנית.",
+        "solution": "public static boolean allExist(Stack<Integer> stk) {\n    Stack<Integer> copy = clone(stk);   // עוברים על ההעתק; stk לא משתנה\n    while (!copy.isEmpty()) {\n        int x = copy.pop();\n        if (!isExist(firstDigit(x), stk)) {   // isExist שומרת על stk\n            return false;\n        }\n    }\n    return true;\n}\n\n// הספרה המשמעותית (השמאלית ביותר) של x שאינו שלילי\npublic static int firstDigit(int x) {\n    while (x >= 10) {\n        x = x / 10;\n    }\n    return x;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "StackTargil10",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// נתונה לסעיף ב: העתק מדויק של המחסנית s, בלי לשנות את s\npublic static Stack<Integer> clone(Stack<Integer> s) {\n    Stack<Integer> temp = new Stack<Integer>();\n    Stack<Integer> copy = new Stack<Integer>();\n    while (!s.isEmpty()) {\n        temp.push(s.pop());\n    }\n    while (!temp.isEmpty()) {\n        int x = temp.pop();\n        s.push(x);\n        copy.push(x);\n    }\n    return copy;\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<Integer> build(int[] values) {\n    Stack<Integer> s = new Stack<Integer>();\n    for (int i = values.length - 1; i >= 0; i--) {\n        s.push(values[i]);\n    }\n    return s;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Stack<Integer> stk = build(new int[] { 162, 251, 568, 77 });   // המחסנית מהציור: 162 בראש\nSystem.out.println(\"סעיף א, בדיקה 1 (הדוגמה: 8): \" + check(isExist(8, stk), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (המחסנית לא השתנתה): \" + check(stk, \"[162,251,568,77]\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (אין מספר שספרת האחדות שלו 3): \" + check(isExist(3, stk), false));\nSystem.out.println(\"סעיף א, בדיקה 4 (המספר המתאים רק בתחתית): \" + check(isExist(7, stk), true));\nSystem.out.println(\"סעיף א, בדיקה 5 (num = 0 והמספר 10 במחסנית): \" + check(isExist(0, build(new int[] { 25, 10, 33 })), true));\nSystem.out.println(\"סעיף א, בדיקה 6 (num = 0 והמספר 0 במחסנית): \" + check(isExist(0, build(new int[] { 0 })), true));\nSystem.out.println(\"סעיף א, בדיקה 7 (ספרת העשרות לא נחשבת): \" + check(isExist(5, build(new int[] { 51, 152, 4 })), false));\nStack<Integer> ex1 = build(new int[] { 122, 251, 565, 12334, 28, 7 });   // הציור הראשון: 122 בראש\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה הראשונה): \" + check(allExist(ex1), true));\nSystem.out.println(\"סעיף ב, בדיקה 2 (המחסנית לא השתנתה): \" + check(ex1, \"[122,251,565,12334,28,7]\"));\nSystem.out.println(\"סעיף ב, בדיקה 3 (הדוגמה השנייה): \" + check(allExist(build(new int[] { 1223, 245, 521, 12334 })), false));\nSystem.out.println(\"סעיף ב, בדיקה 4 (מספר חד-ספרתי אחד): \" + check(allExist(build(new int[] { 7 })), true));\nSystem.out.println(\"סעיף ב, בדיקה 5 (המספר 12 לבד): \" + check(allExist(build(new int[] { 12 })), false));\nSystem.out.println(\"סעיף ב, בדיקה 6 (המספר 0 לבד): \" + check(allExist(build(new int[] { 0 })), true));\nSystem.out.println(\"סעיף ב, בדיקה 7 (הספרה 2 מופיעה רק כספרת עשרות (21)): \" + check(allExist(build(new int[] { 13, 21, 31 })), false));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה: 8): נכון\nסעיף א, בדיקה 2 (המחסנית לא השתנתה): נכון\nסעיף א, בדיקה 3 (אין מספר שספרת האחדות שלו 3): נכון\nסעיף א, בדיקה 4 (המספר המתאים רק בתחתית): נכון\nסעיף א, בדיקה 5 (num = 0 והמספר 10 במחסנית): נכון\nסעיף א, בדיקה 6 (num = 0 והמספר 0 במחסנית): נכון\nסעיף א, בדיקה 7 (ספרת העשרות לא נחשבת): נכון\nסעיף ב, בדיקה 1 (הדוגמה הראשונה): נכון\nסעיף ב, בדיקה 2 (המחסנית לא השתנתה): נכון\nסעיף ב, בדיקה 3 (הדוגמה השנייה): נכון\nסעיף ב, בדיקה 4 (מספר חד-ספרתי אחד): נכון\nסעיף ב, בדיקה 5 (המספר 12 לבד): נכון\nסעיף ב, בדיקה 6 (המספר 0 לבד): נכון\nסעיף ב, בדיקה 7 (הספרה 2 מופיעה רק כספרת עשרות (21)): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה IsExist, המקבלת מספר num מטיפוס שלם בין 0 ל-9 (כולל), ומחסנית stk מטיפוס שלם. הפעולה מחזירה true אם יש במחסנית מספר שספרת האחדות שלו שווה למספר num, אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים.\nהערה: חובה לשמור על מבנה המחסנית עם סיום הפעולה. בסעיף זה אין להשתמש בפעולה Clone.\nלדוגמה: עבור num = 8 והמחסנית stk שבציור הפעולה תחזיר true, כי במחסנית יש את המספר 568, שספרת האחדות שלו היא 8",
+          "figures": [
+            {
+              "type": "stack",
+              "values": [
+                162,
+                251,
+                568,
+                77
+              ],
+              "caption": "המחסנית stk (162 בראש)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "לשם פתרון סעיף זה בלבד תוכל להשתמש בפעולה Clone, הנתונה בתרגיל, בלי לממש אותה:\npublic static Stack<int> Clone(Stack<int> s)\nהפעולה מקבלת מחסנית מטיפוס שלם ומחזירה העתק מדויק שלה, בלי לשנות את המחסנית המקורית.\nנגדיר: הספרה המשמעותית במספר היא הספרה השמאלית ביותר שלו.\nלדוגמה: הספרה 3 היא הספרה המשמעותית במספר 32, והספרה 5 היא הספרה המשמעותית במספר 541. במספר חד-ספרתי — הספרה עצמה (גם במספר 0)\nכתוב פעולה חיצונית ששמה AllExist, המקבלת מחסנית stk שאינה ריקה, מטיפוס שלם. הפעולה מחזירה true אם כל הספרות המשמעותיות של המספרים שבמחסנית מופיעות כספרת האחדות של מספרים כלשהם במחסנית (גם של אותו מספר), אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים. בסיום הפעולה המחסנית stk צריכה להיות כמו בהתחלה.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור המחסנית שבציור הראשון הפעולה תחזיר true\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5, 7\nכולן מופיעות כספרת אחדות של מספרים במחסנית.\nדוגמה נוספת: עבור המחסנית שבציור השני הפעולה תחזיר false\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5\nהספרה 2 אינה ספרת האחדות של אף מספר במחסנית.",
+          "figures": [
+            {
+              "type": "stack",
+              "values": [
+                122,
+                251,
+                565,
+                12334,
+                28,
+                7
+              ],
+              "caption": "המחסנית בדוגמה הראשונה (122 בראש)"
+            },
+            {
+              "type": "stack",
+              "values": [
+                1223,
+                245,
+                521,
+                12334
+              ],
+              "caption": "המחסנית בדוגמה השנייה (1223 בראש)"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "ספרת האחדות והספרה המשמעותית במחסנית",
+      "topic": "stack",
+      "mainClass": "StackTargil10",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "StackTargil10",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsExist",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            },
+            {
+              "type": "Stack<int>",
+              "name": "stk"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה IsExist, המקבלת מספר num מטיפוס שלם בין 0 ל-9 (כולל), ומחסנית stk מטיפוס שלם. הפעולה מחזירה true אם יש במחסנית מספר שספרת האחדות שלו שווה למספר num, אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים.\nהערה: חובה לשמור על מבנה המחסנית עם סיום הפעולה. בסעיף זה אין להשתמש בפעולה Clone.\nלדוגמה: עבור num = 8 והמחסנית stk שבציור הפעולה תחזיר true, כי במחסנית יש את המספר 568, שספרת האחדות שלו היא 8",
+          "solution": "public static bool IsExist(int num, Stack<int> stk)\n{\n    Stack<int> temp = new Stack<int>();\n    bool found = false;\n    while (!stk.IsEmpty())\n    {\n        int x = stk.Pop();\n        if (x % 10 == num) {   // ספרת האחדות\n            found = true;\n        }\n        temp.Push(x);\n    }\n    while (!temp.IsEmpty()) {   // מחזירים את המחסנית למצבה ההתחלתי\n        stk.Push(temp.Pop());\n    }\n    return found;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "StackTargil10",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "AllExist",
+          "parameters": [
+            {
+              "type": "Stack<int>",
+              "name": "stk"
+            }
+          ],
+          "instructions": "לשם פתרון סעיף זה בלבד תוכל להשתמש בפעולה Clone, הנתונה בתרגיל, בלי לממש אותה:\npublic static Stack<int> Clone(Stack<int> s)\nהפעולה מקבלת מחסנית מטיפוס שלם ומחזירה העתק מדויק שלה, בלי לשנות את המחסנית המקורית.\nנגדיר: הספרה המשמעותית במספר היא הספרה השמאלית ביותר שלו.\nלדוגמה: הספרה 3 היא הספרה המשמעותית במספר 32, והספרה 5 היא הספרה המשמעותית במספר 541. במספר חד-ספרתי — הספרה עצמה (גם במספר 0)\nכתוב פעולה חיצונית ששמה AllExist, המקבלת מחסנית stk שאינה ריקה, מטיפוס שלם. הפעולה מחזירה true אם כל הספרות המשמעותיות של המספרים שבמחסנית מופיעות כספרת האחדות של מספרים כלשהם במחסנית (גם של אותו מספר), אחרת היא מחזירה false.\nהנח שהמספרים במחסנית stk אינם שליליים. בסיום הפעולה המחסנית stk צריכה להיות כמו בהתחלה.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור המחסנית שבציור הראשון הפעולה תחזיר true\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5, 7\nכולן מופיעות כספרת אחדות של מספרים במחסנית.\nדוגמה נוספת: עבור המחסנית שבציור השני הפעולה תחזיר false\nהספרות המשמעותיות של המספרים במחסנית: 1, 2, 5\nהספרה 2 אינה ספרת האחדות של אף מספר במחסנית.",
+          "solution": "public static bool AllExist(Stack<int> stk)\n{\n    Stack<int> copy = Clone(stk);   // עוברים על ההעתק; stk לא משתנה\n    while (!copy.IsEmpty())\n    {\n        int x = copy.Pop();\n        if (!IsExist(FirstDigit(x), stk)) {   // isExist שומרת על stk\n            return false;\n        }\n    }\n    return true;\n}\n\n// הספרה המשמעותית (השמאלית ביותר) של x שאינו שלילי\npublic static int FirstDigit(int x)\n{\n    while (x >= 10)\n    {\n        x = x / 10;\n    }\n    return x;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "StackTargil10",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// נתונה לסעיף ב: העתק מדויק של המחסנית s, בלי לשנות את s\npublic static Stack<int> Clone(Stack<int> s)\n{\n    Stack<int> temp = new Stack<int>();\n    Stack<int> copy = new Stack<int>();\n    while (!s.IsEmpty())\n    {\n        temp.Push(s.Pop());\n    }\n    while (!temp.IsEmpty())\n    {\n        int x = temp.Pop();\n        s.Push(x);\n        copy.Push(x);\n    }\n    return copy;\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<int> Build(int[] values)\n{\n    Stack<int> s = new Stack<int>();\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        s.Push(values[i]);\n    }\n    return s;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Stack<int> stk = Build(new int[] { 162, 251, 568, 77 });   // המחסנית מהציור: 162 בראש\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה: 8): \" + Check(IsExist(8, stk), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (המחסנית לא השתנתה): \" + Check(stk, \"[162,251,568,77]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (אין מספר שספרת האחדות שלו 3): \" + Check(IsExist(3, stk), false));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (המספר המתאים רק בתחתית): \" + Check(IsExist(7, stk), true));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (num = 0 והמספר 10 במחסנית): \" + Check(IsExist(0, Build(new int[] { 25, 10, 33 })), true));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (num = 0 והמספר 0 במחסנית): \" + Check(IsExist(0, Build(new int[] { 0 })), true));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (ספרת העשרות לא נחשבת): \" + Check(IsExist(5, Build(new int[] { 51, 152, 4 })), false));\nStack<int> ex1 = Build(new int[] { 122, 251, 565, 12334, 28, 7 });   // הציור הראשון: 122 בראש\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה הראשונה): \" + Check(AllExist(ex1), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (המחסנית לא השתנתה): \" + Check(ex1, \"[122,251,565,12334,28,7]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (הדוגמה השנייה): \" + Check(AllExist(Build(new int[] { 1223, 245, 521, 12334 })), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (מספר חד-ספרתי אחד): \" + Check(AllExist(Build(new int[] { 7 })), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (המספר 12 לבד): \" + Check(AllExist(Build(new int[] { 12 })), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (המספר 0 לבד): \" + Check(AllExist(Build(new int[] { 0 })), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 7 (הספרה 2 מופיעה רק כספרת עשרות (21)): \" + Check(AllExist(Build(new int[] { 13, 21, 31 })), false));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה: 8): נכון\nסעיף א, בדיקה 2 (המחסנית לא השתנתה): נכון\nסעיף א, בדיקה 3 (אין מספר שספרת האחדות שלו 3): נכון\nסעיף א, בדיקה 4 (המספר המתאים רק בתחתית): נכון\nסעיף א, בדיקה 5 (num = 0 והמספר 10 במחסנית): נכון\nסעיף א, בדיקה 6 (num = 0 והמספר 0 במחסנית): נכון\nסעיף א, בדיקה 7 (ספרת העשרות לא נחשבת): נכון\nסעיף ב, בדיקה 1 (הדוגמה הראשונה): נכון\nסעיף ב, בדיקה 2 (המחסנית לא השתנתה): נכון\nסעיף ב, בדיקה 3 (הדוגמה השנייה): נכון\nסעיף ב, בדיקה 4 (מספר חד-ספרתי אחד): נכון\nסעיף ב, בדיקה 5 (המספר 12 לבד): נכון\nסעיף ב, בדיקה 6 (המספר 0 לבד): נכון\nסעיף ב, בדיקה 7 (הספרה 2 מופיעה רק כספרת עשרות (21)): נכון"
+    }
+  }
+}

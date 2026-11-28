@@ -1,0 +1,173 @@
+{
+  "id": "list-digit-count",
+  "topic": "list",
+  "level": "medium",
+  "title": "שרשרת ספרות ומספר הופעות",
+  "question": {
+    "intro": "נתונה המחלקה DigitCount, ולה שתי תכונות:\ndigit: ערך של ספרה (0 עד 9), מטיפוס שלם\ncount: מספר ההופעות של הספרה, מטיפוס שלם\nהנח שיש פעולות get ו-set לתכונות המחלקה, ופעולה בונה DigitCount(int digit, int count).\nבציורים כל איבר מטיפוס DigitCount מוצג כך: (digit,count)",
+    "sections": [
+      {
+        "label": "א",
+        "text": "ממש את הפעולה:\npublic static Node<DigitCount> buildList(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה שרשרת חוליות מטיפוס DigitCount: לכל ספרה שמופיעה במספר num יש בשרשרת איבר אחד, ובו הספרה ומספר ההופעות שלה במספר num.\nהשרשרת ממוינת לפי ערך הספרות בסדר יורד (מהספרה הגדולה לקטנה), כל ספרה מופיעה בה פעם אחת בלבד, ורק הספרות שמופיעות במספר num נמצאות בה.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר את השרשרת שבציור.\nהסבר: בשרשרת יש חוליה לכל ספרה שמופיעה במספר, עם מספר ההופעות שלה, מהספרה הגדולה לקטנה.",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              "(9,2)",
+              "(8,1)",
+              "(3,2)",
+              "(2,1)",
+              "(0,1)"
+            ],
+            "caption": "השרשרת שהפעולה תחזיר: בכל חוליה (digit,count)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "ממש את הפעולה:\npublic static int buildMaxNum(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה את המספר הגדול ביותר שאפשר ליצור מהספרות של num (כל ספרה — כמספר ההופעות שלה ב-num). הנח שהמספר המוחזר נכנס במשתנה מטיפוס int.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר 9983320\nהסבר: זה המספר הגדול ביותר שמתקבל משינוי סדר הספרות של num."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "שרשרת ספרות ומספר הופעות",
+    "topic": "list",
+    "mainClass": "ListTargil17",
+    "imports": [],
+    "classes": [
+      {
+        "name": "DigitCount",
+        "code": "public class DigitCount {\n    private int digit;   // ערך הספרה (0 עד 9)\n    private int count;   // מספר ההופעות של הספרה\n\n    public DigitCount(int digit, int count) {\n        this.digit = digit;\n        this.count = count;\n    }\n\n    public int getDigit() { return digit; }\n    public void setDigit(int digit) { this.digit = digit; }\n    public int getCount() { return count; }\n    public void setCount(int count) { this.count = count; }\n\n    public String toString() {\n        return \"(\" + digit + \",\" + count + \")\";\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil17",
+        "isStatic": true,
+        "returnType": "Node<DigitCount>",
+        "methodName": "buildList",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static Node<DigitCount> buildList(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה שרשרת חוליות מטיפוס DigitCount: לכל ספרה שמופיעה במספר num יש בשרשרת איבר אחד, ובו הספרה ומספר ההופעות שלה במספר num.\nהשרשרת ממוינת לפי ערך הספרות בסדר יורד (מהספרה הגדולה לקטנה), כל ספרה מופיעה בה פעם אחת בלבד, ורק הספרות שמופיעות במספר num נמצאות בה.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר את השרשרת שבציור.\nהסבר: בשרשרת יש חוליה לכל ספרה שמופיעה במספר, עם מספר ההופעות שלה, מהספרה הגדולה לקטנה.",
+        "solution": "public static Node<DigitCount> buildList(int num) {\n    int[] count = new int[10];   // count[d] — כמה פעמים הספרה d מופיעה ב-num\n    while (num > 0) {            // עד הספרה השמאלית, כולל (גם אפסים נספרים)\n        count[num % 10]++;\n        num = num / 10;\n    }\n    Node<DigitCount> first = null;\n    for (int d = 0; d <= 9; d++) {   // מהקטנה לגדולה, וכל חוליה נכנסת לתחילת השרשרת — כך הגדולה ראשונה\n        if (count[d] > 0) {\n            first = new Node<DigitCount>(new DigitCount(d, count[d]), first);\n        }\n    }\n    return first;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "ListTargil17",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "buildMaxNum",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static int buildMaxNum(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה את המספר הגדול ביותר שאפשר ליצור מהספרות של num (כל ספרה — כמספר ההופעות שלה ב-num). הנח שהמספר המוחזר נכנס במשתנה מטיפוס int.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר 9983320\nהסבר: זה המספר הגדול ביותר שמתקבל משינוי סדר הספרות של num.",
+        "solution": "public static int buildMaxNum(int num) {\n    int result = 0;\n    for (Node<DigitCount> p = buildList(num); p != null; p = p.getNext()) {   // מהספרה הגדולה לקטנה\n        for (int i = 0; i < p.getValue().getCount(); i++) {\n            result = result * 10 + p.getValue().getDigit();\n        }\n    }\n    return result;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil17",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (הדוגמה: 3389920): \" + check(buildList(3389920), \"(9,2) -> (8,1) -> (3,2) -> (2,1) -> (0,1) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (הדוגמה: 9389302): \" + check(buildList(9389302), \"(9,2) -> (8,1) -> (3,2) -> (2,1) -> (0,1) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (ספרה אחת): \" + check(buildList(7), \"(7,1) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (כל הספרות שוות): \" + check(buildList(5555), \"(5,4) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (אפסים): \" + check(buildList(100), \"(1,1) -> (0,2) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 6 (כל עשר הספרות): \" + check(buildList(1234567890), \"(9,1) -> (8,1) -> (7,1) -> (6,1) -> (5,1) -> (4,1) -> (3,1) -> (2,1) -> (1,1) -> (0,1) -> null\"));\nSystem.out.println(\"סעיף ב, בדיקה 1 (3389920): \" + check(buildMaxNum(3389920), 9983320));\nSystem.out.println(\"סעיף ב, בדיקה 2 (9389302): \" + check(buildMaxNum(9389302), 9983320));\nSystem.out.println(\"סעיף ב, בדיקה 3 (100): \" + check(buildMaxNum(100), 100));\nSystem.out.println(\"סעיף ב, בדיקה 4 (120): \" + check(buildMaxNum(120), 210));\nSystem.out.println(\"סעיף ב, בדיקה 5 (5): \" + check(buildMaxNum(5), 5));\nSystem.out.println(\"סעיף ב, בדיקה 6 (1000): \" + check(buildMaxNum(1000), 1000));\nSystem.out.println(\"סעיף ב, בדיקה 7 (90817): \" + check(buildMaxNum(90817), 98710));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה: 3389920): נכון\nסעיף א, בדיקה 2 (הדוגמה: 9389302): נכון\nסעיף א, בדיקה 3 (ספרה אחת): נכון\nסעיף א, בדיקה 4 (כל הספרות שוות): נכון\nסעיף א, בדיקה 5 (אפסים): נכון\nסעיף א, בדיקה 6 (כל עשר הספרות): נכון\nסעיף ב, בדיקה 1 (3389920): נכון\nסעיף ב, בדיקה 2 (9389302): נכון\nסעיף ב, בדיקה 3 (100): נכון\nסעיף ב, בדיקה 4 (120): נכון\nסעיף ב, בדיקה 5 (5): נכון\nסעיף ב, בדיקה 6 (1000): נכון\nסעיף ב, בדיקה 7 (90817): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונה המחלקה DigitCount, ולה שתי תכונות:\ndigit: ערך של ספרה (0 עד 9), מטיפוס שלם\ncount: מספר ההופעות של הספרה, מטיפוס שלם\nהנח שיש פעולות Get ו-Set לתכונות המחלקה, ופעולה בונה DigitCount(int digit, int count).\nבציורים כל איבר מטיפוס DigitCount מוצג כך: (digit,count)",
+      "sections": [
+        {
+          "label": "א",
+          "text": "ממש את הפעולה:\npublic static Node<DigitCount> BuildList(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה שרשרת חוליות מטיפוס DigitCount: לכל ספרה שמופיעה במספר num יש בשרשרת איבר אחד, ובו הספרה ומספר ההופעות שלה במספר num.\nהשרשרת ממוינת לפי ערך הספרות בסדר יורד (מהספרה הגדולה לקטנה), כל ספרה מופיעה בה פעם אחת בלבד, ורק הספרות שמופיעות במספר num נמצאות בה.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר את השרשרת שבציור.\nהסבר: בשרשרת יש חוליה לכל ספרה שמופיעה במספר, עם מספר ההופעות שלה, מהספרה הגדולה לקטנה.",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                "(9,2)",
+                "(8,1)",
+                "(3,2)",
+                "(2,1)",
+                "(0,1)"
+              ],
+              "caption": "השרשרת שהפעולה תחזיר: בכל חוליה (digit,count)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "ממש את הפעולה:\npublic static int BuildMaxNum(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה את המספר הגדול ביותר שאפשר ליצור מהספרות של num (כל ספרה — כמספר ההופעות שלה ב-num). הנח שהמספר המוחזר נכנס במשתנה מטיפוס int.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר 9983320\nהסבר: זה המספר הגדול ביותר שמתקבל משינוי סדר הספרות של num."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "שרשרת ספרות ומספר הופעות",
+      "topic": "list",
+      "mainClass": "ListTargil17",
+      "imports": [],
+      "classes": [
+        {
+          "name": "DigitCount",
+          "code": "public class DigitCount\n{\n    private int digit;   // ערך הספרה (0 עד 9)\n    private int count;   // מספר ההופעות של הספרה\n\n    public DigitCount(int digit, int count)\n    {\n        this.digit = digit;\n        this.count = count;\n    }\n\n    public int GetDigit() { return digit; }\n    public void SetDigit(int digit) { this.digit = digit; }\n    public int GetCount() { return count; }\n    public void SetCount(int count) { this.count = count; }\n\n    public override string ToString()\n    {\n        return \"(\" + digit + \",\" + count + \")\";\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil17",
+          "isStatic": true,
+          "returnType": "Node<DigitCount>",
+          "methodName": "BuildList",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static Node<DigitCount> BuildList(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה שרשרת חוליות מטיפוס DigitCount: לכל ספרה שמופיעה במספר num יש בשרשרת איבר אחד, ובו הספרה ומספר ההופעות שלה במספר num.\nהשרשרת ממוינת לפי ערך הספרות בסדר יורד (מהספרה הגדולה לקטנה), כל ספרה מופיעה בה פעם אחת בלבד, ורק הספרות שמופיעות במספר num נמצאות בה.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר את השרשרת שבציור.\nהסבר: בשרשרת יש חוליה לכל ספרה שמופיעה במספר, עם מספר ההופעות שלה, מהספרה הגדולה לקטנה.",
+          "solution": "public static Node<DigitCount> BuildList(int num)\n{\n    int[] count = new int[10];   // count[d] — כמה פעמים הספרה d מופיעה ב-num\n    while (num > 0) {            // עד הספרה השמאלית, כולל (גם אפסים נספרים)\n        count[num % 10]++;\n        num = num / 10;\n    }\n    Node<DigitCount> first = null;\n    for (int d = 0; d <= 9; d++) {   // מהקטנה לגדולה, וכל חוליה נכנסת לתחילת השרשרת — כך הגדולה ראשונה\n        if (count[d] > 0)\n        {\n            first = new Node<DigitCount>(new DigitCount(d, count[d]), first);\n        }\n    }\n    return first;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "ListTargil17",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "BuildMaxNum",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static int BuildMaxNum(int num)\nהפעולה מקבלת מספר שלם num הגדול מ-0, ומחזירה את המספר הגדול ביותר שאפשר ליצור מהספרות של num (כל ספרה — כמספר ההופעות שלה ב-num). הנח שהמספר המוחזר נכנס במשתנה מטיפוס int.\nאפשר להשתמש בפעולה שכתבת בסעיף א.\nלדוגמה: עבור num = 3389920 וגם עבור num = 9389302 הפעולה תחזיר 9983320\nהסבר: זה המספר הגדול ביותר שמתקבל משינוי סדר הספרות של num.",
+          "solution": "public static int BuildMaxNum(int num)\n{\n    int result = 0;\n    for (Node<DigitCount> p = BuildList(num); p != null; p = p.GetNext()) {   // מהספרה הגדולה לקטנה\n        for (int i = 0; i < p.GetValue().GetCount(); i++)\n        {\n            result = result * 10 + p.GetValue().GetDigit();\n        }\n    }\n    return result;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil17",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    if (got is Node<DigitCount>)   // את הרשימה בונים כאן כטקסט — כמו בכל ספרייה (ב-Unit4.dll של בית הספר ToString של חוליה מחזיר רק את הערך)\n    {\n        g = \"\";\n        for (Node<DigitCount> p = (Node<DigitCount>)got; p != null; p = p.GetNext())\n        {\n            g += p.GetValue() + \" -> \";\n        }\n        g += \"null\";\n    }\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה: 3389920): \" + Check(BuildList(3389920), \"(9,2) -> (8,1) -> (3,2) -> (2,1) -> (0,1) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (הדוגמה: 9389302): \" + Check(BuildList(9389302), \"(9,2) -> (8,1) -> (3,2) -> (2,1) -> (0,1) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (ספרה אחת): \" + Check(BuildList(7), \"(7,1) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (כל הספרות שוות): \" + Check(BuildList(5555), \"(5,4) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (אפסים): \" + Check(BuildList(100), \"(1,1) -> (0,2) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (כל עשר הספרות): \" + Check(BuildList(1234567890), \"(9,1) -> (8,1) -> (7,1) -> (6,1) -> (5,1) -> (4,1) -> (3,1) -> (2,1) -> (1,1) -> (0,1) -> null\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (3389920): \" + Check(BuildMaxNum(3389920), 9983320));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (9389302): \" + Check(BuildMaxNum(9389302), 9983320));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (100): \" + Check(BuildMaxNum(100), 100));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (120): \" + Check(BuildMaxNum(120), 210));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (5): \" + Check(BuildMaxNum(5), 5));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (1000): \" + Check(BuildMaxNum(1000), 1000));\nConsole.WriteLine(\"סעיף ב, בדיקה 7 (90817): \" + Check(BuildMaxNum(90817), 98710));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה: 3389920): נכון\nסעיף א, בדיקה 2 (הדוגמה: 9389302): נכון\nסעיף א, בדיקה 3 (ספרה אחת): נכון\nסעיף א, בדיקה 4 (כל הספרות שוות): נכון\nסעיף א, בדיקה 5 (אפסים): נכון\nסעיף א, בדיקה 6 (כל עשר הספרות): נכון\nסעיף ב, בדיקה 1 (3389920): נכון\nסעיף ב, בדיקה 2 (9389302): נכון\nסעיף ב, בדיקה 3 (100): נכון\nסעיף ב, בדיקה 4 (120): נכון\nסעיף ב, בדיקה 5 (5): נכון\nסעיף ב, בדיקה 6 (1000): נכון\nסעיף ב, בדיקה 7 (90817): נכון"
+    }
+  }
+}

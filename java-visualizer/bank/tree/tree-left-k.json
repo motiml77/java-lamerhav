@@ -1,0 +1,177 @@
+{
+  "id": "tree-left-k",
+  "topic": "tree",
+  "level": "hard",
+  "title": "עץ K-שמאלי",
+  "question": {
+    "intro": "\"עץ K-שמאלי\" הוא עץ בינארי שבו כל מסלול משורש העץ לעלה כלשהו עובר לכל היותר ב-K קשתות שפונות שמאלה (כלומר לכל היותר K מעברים לבן שמאלי).\nשים לב: בעץ K-שמאלי ייתכן שאין אף מסלול שעובר בדיוק ב-K קשתות שמאלה (ייתכן שבכל המסלולים יש פחות קשתות שמאלה מ-K).\nלדוגמה, העץ שבציור:\nהוא אינו עץ 1-שמאלי, כי יש בו מסלול שעובר ביותר מקשת שמאלית אחת: המסלול מ-R דרך B ו-C אל E עובר בשתי קשתות שמאלה (מ-B ל-C ומ-C ל-E)\nהוא עץ 2-שמאלי, כי אין בו מסלול שעובר ביותר משתי קשתות שמאלה (ובאותה מידה הוא גם עץ 3-שמאלי, עץ 4-שמאלי וכן הלאה)\nבמבחן הסעיף הראשון היה ציור של עץ, והשני — הפעולה. כאן הסדר הפוך: את העץ שבונים בסעיף ב בודקים בעזרת הפעולה שכותבים בסעיף א.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה isLeftK, המקבלת עץ בינארי root של מספרים שלמים שאינו ריק, ומספר k שאינו שלילי. הפעולה מחזירה true אם העץ הוא עץ k-שמאלי, ואחרת היא מחזירה false.\n(בשאלה המקורית: סעיף ב.)"
+      },
+      {
+        "label": "ב",
+        "text": "במבחן: סרטט עץ 1-שמאלי (כלומר שבכל מסלול בו יש לכל היותר קשת שמאלית אחת) שיש בו 8 צמתים ולכל היותר 4 רמות.\nכאן: כתוב פעולה חיצונית ששמה buildTree, שאינה מקבלת פרמטרים, ובונה ומחזירה עץ כזה: עץ בינארי של מספרים שלמים, 1-שמאלי, עם 8 צמתים בדיוק ולכל היותר 4 רמות (השורש — רמה אחת).\nהערכים שבצמתים אינם חשובים.\n(בשאלה המקורית: סעיף א.)"
+      }
+    ],
+    "figures": [
+      {
+        "type": "tree",
+        "values": [
+          "R",
+          "A",
+          "B",
+          null,
+          "A1",
+          "C",
+          "D",
+          null,
+          null,
+          null,
+          null,
+          "E",
+          "F"
+        ],
+        "caption": "העץ שבדוגמה (באותיות — שמות הצמתים)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "עץ K-שמאלי",
+    "topic": "tree",
+    "mainClass": "TreeTargil13",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil13",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isLeftK",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "root"
+          },
+          {
+            "type": "int",
+            "name": "k"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה isLeftK, המקבלת עץ בינארי root של מספרים שלמים שאינו ריק, ומספר k שאינו שלילי. הפעולה מחזירה true אם העץ הוא עץ k-שמאלי, ואחרת היא מחזירה false.\n(בשאלה המקורית: סעיף ב.)",
+        "solution": "public static boolean isLeftK(BinNode<Integer> root, int k) {\n    // k — כמה קשתות שמאלה עוד מותר לעבור מכאן ועד העלה\n    boolean ok = true;\n    if (root.hasLeft()) {\n        ok = k > 0 && isLeftK(root.getLeft(), k - 1);   // קשת שמאלה: נשארה אחת פחות\n    }\n    if (ok && root.hasRight()) {\n        ok = isLeftK(root.getRight(), k);                // קשת ימינה: לא נספרת\n    }\n    return ok;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil13",
+        "isStatic": true,
+        "returnType": "BinNode<Integer>",
+        "methodName": "buildTree",
+        "parameters": [],
+        "instructions": "במבחן: סרטט עץ 1-שמאלי (כלומר שבכל מסלול בו יש לכל היותר קשת שמאלית אחת) שיש בו 8 צמתים ולכל היותר 4 רמות.\nכאן: כתוב פעולה חיצונית ששמה buildTree, שאינה מקבלת פרמטרים, ובונה ומחזירה עץ כזה: עץ בינארי של מספרים שלמים, 1-שמאלי, עם 8 צמתים בדיוק ולכל היותר 4 רמות (השורש — רמה אחת).\nהערכים שבצמתים אינם חשובים.\n(בשאלה המקורית: סעיף א.)",
+        "solution": "public static BinNode<Integer> buildTree() {\n    // \"שדרה\" של ארבעה צמתים ימינה (4 רמות), ולשני הראשונים בה בן שמאלי שיש לו בן ימני:\n    // בכל מסלול יש לכל היותר קשת שמאלית אחת. 4 + 2 + 2 = 8 צמתים\n    BinNode<Integer> r3 = new BinNode<Integer>(4);\n    BinNode<Integer> r2 = new BinNode<Integer>(null, 3, r3);\n    BinNode<Integer> l1 = new BinNode<Integer>(null, 7, new BinNode<Integer>(8));\n    BinNode<Integer> r1 = new BinNode<Integer>(l1, 2, r2);\n    BinNode<Integer> l0 = new BinNode<Integer>(null, 5, new BinNode<Integer>(6));\n    return new BinNode<Integer>(l0, 1, r1);\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil13",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// לבדיקות: מספר הצמתים בעץ t\npublic static int count(BinNode<Integer> t) {\n    if (t == null) {\n        return 0;\n    }\n    return 1 + count(t.getLeft()) + count(t.getRight());\n}\n\n// לבדיקות: מספר הרמות בעץ t (עץ של צומת אחד — רמה אחת)\npublic static int levels(BinNode<Integer> t) {\n    if (t == null) {\n        return 0;\n    }\n    return 1 + Math.max(levels(t.getLeft()), levels(t.getRight()));\n}\n\n// צומת עם בן שמאלי left ובן ימני right (או null)\npublic static BinNode<Integer> makeNode(BinNode<Integer> left, BinNode<Integer> right) {\n    return new BinNode<Integer>(left, 0, right);\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> ex = makeNode(makeNode(null, makeNode(null, null)), makeNode(makeNode(makeNode(null, null), makeNode(null, null)), makeNode(null, null)));   // העץ שבציור (הערכים אינם חשובים)\nSystem.out.println(\"סעיף א, בדיקה 1 (העץ שבציור, k = 1): \" + check(isLeftK(ex, 1), false));\nSystem.out.println(\"סעיף א, בדיקה 2 (העץ שבציור, k = 2): \" + check(isLeftK(ex, 2), true));\nSystem.out.println(\"סעיף א, בדיקה 3 (העץ שבציור, k = 5): \" + check(isLeftK(ex, 5), true));\nBinNode<Integer> rightChain = makeNode(null, makeNode(null, makeNode(null, makeNode(null, null))));\nSystem.out.println(\"סעיף א, בדיקה 4 (k = 0, רק בנים ימניים): \" + check(isLeftK(rightChain, 0), true));\nSystem.out.println(\"סעיף א, בדיקה 5 (k = 0, עץ עם קשת שמאלית אחת): \" + check(isLeftK(makeNode(makeNode(null, null), makeNode(null, null)), 0), false));\nSystem.out.println(\"סעיף א, בדיקה 6 (צומת אחד, k = 0): \" + check(isLeftK(makeNode(null, null), 0), true));\nBinNode<Integer> leftChain = makeNode(makeNode(makeNode(makeNode(null, null), null), null), null);   // 4 צמתים, 3 קשתות שמאלה\nSystem.out.println(\"סעיף א, בדיקה 7 (שרשרת שמאלית של 4 צמתים, k = 2): \" + check(isLeftK(leftChain, 2), false));\nSystem.out.println(\"סעיף א, בדיקה 8 (שרשרת שמאלית של 4 צמתים, k = 3): \" + check(isLeftK(leftChain, 3), true));\nBinNode<Integer> spread = makeNode(makeNode(null, null), makeNode(makeNode(null, null), makeNode(makeNode(null, null), makeNode(null, null))));   // ארבע קשתות שמאלה בעץ, אבל בכל מסלול לכל היותר אחת\nSystem.out.println(\"סעיף א, בדיקה 9 (הרבה קשתות שמאלה בעץ, לכל היותר אחת בכל מסלול, k = 1): \" + check(isLeftK(spread, 1), true));\nBinNode<Integer> t = buildTree();\nSystem.out.println(\"סעיף ב, בדיקה 1 (בעץ 8 צמתים): \" + check(count(t), 8));\nSystem.out.println(\"סעיף ב, בדיקה 2 (בעץ לכל היותר 4 רמות): \" + check(levels(t) <= 4, true));\nSystem.out.println(\"סעיף ב, בדיקה 3 (העץ 1-שמאלי (לפי הפעולה מסעיף א)): \" + check(isLeftK(t, 1), true));",
+    "expectedOutput": "סעיף א, בדיקה 1 (העץ שבציור, k = 1): נכון\nסעיף א, בדיקה 2 (העץ שבציור, k = 2): נכון\nסעיף א, בדיקה 3 (העץ שבציור, k = 5): נכון\nסעיף א, בדיקה 4 (k = 0, רק בנים ימניים): נכון\nסעיף א, בדיקה 5 (k = 0, עץ עם קשת שמאלית אחת): נכון\nסעיף א, בדיקה 6 (צומת אחד, k = 0): נכון\nסעיף א, בדיקה 7 (שרשרת שמאלית של 4 צמתים, k = 2): נכון\nסעיף א, בדיקה 8 (שרשרת שמאלית של 4 צמתים, k = 3): נכון\nסעיף א, בדיקה 9 (הרבה קשתות שמאלה בעץ, לכל היותר אחת בכל מסלול, k = 1): נכון\nסעיף ב, בדיקה 1 (בעץ 8 צמתים): נכון\nסעיף ב, בדיקה 2 (בעץ לכל היותר 4 רמות): נכון\nסעיף ב, בדיקה 3 (העץ 1-שמאלי (לפי הפעולה מסעיף א)): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "\"עץ K-שמאלי\" הוא עץ בינארי שבו כל מסלול משורש העץ לעלה כלשהו עובר לכל היותר ב-K קשתות שפונות שמאלה (כלומר לכל היותר K מעברים לבן שמאלי).\nשים לב: בעץ K-שמאלי ייתכן שאין אף מסלול שעובר בדיוק ב-K קשתות שמאלה (ייתכן שבכל המסלולים יש פחות קשתות שמאלה מ-K).\nלדוגמה, העץ שבציור:\nהוא אינו עץ 1-שמאלי, כי יש בו מסלול שעובר ביותר מקשת שמאלית אחת: המסלול מ-R דרך B ו-C אל E עובר בשתי קשתות שמאלה (מ-B ל-C ומ-C ל-E)\nהוא עץ 2-שמאלי, כי אין בו מסלול שעובר ביותר משתי קשתות שמאלה (ובאותה מידה הוא גם עץ 3-שמאלי, עץ 4-שמאלי וכן הלאה)\nבמבחן הסעיף הראשון היה ציור של עץ, והשני — הפעולה. כאן הסדר הפוך: את העץ שבונים בסעיף ב בודקים בעזרת הפעולה שכותבים בסעיף א.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה IsLeftK, המקבלת עץ בינארי root של מספרים שלמים שאינו ריק, ומספר k שאינו שלילי. הפעולה מחזירה true אם העץ הוא עץ k-שמאלי, ואחרת היא מחזירה false.\n(בשאלה המקורית: סעיף ב.)"
+        },
+        {
+          "label": "ב",
+          "text": "במבחן: סרטט עץ 1-שמאלי (כלומר שבכל מסלול בו יש לכל היותר קשת שמאלית אחת) שיש בו 8 צמתים ולכל היותר 4 רמות.\nכאן: כתוב פעולה חיצונית ששמה BuildTree, שאינה מקבלת פרמטרים, ובונה ומחזירה עץ כזה: עץ בינארי של מספרים שלמים, 1-שמאלי, עם 8 צמתים בדיוק ולכל היותר 4 רמות (השורש — רמה אחת).\nהערכים שבצמתים אינם חשובים.\n(בשאלה המקורית: סעיף א.)"
+        }
+      ],
+      "figures": [
+        {
+          "type": "tree",
+          "values": [
+            "R",
+            "A",
+            "B",
+            null,
+            "A1",
+            "C",
+            "D",
+            null,
+            null,
+            null,
+            null,
+            "E",
+            "F"
+          ],
+          "caption": "העץ שבדוגמה (באותיות — שמות הצמתים)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "עץ K-שמאלי",
+      "topic": "tree",
+      "mainClass": "TreeTargil13",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil13",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsLeftK",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "root"
+            },
+            {
+              "type": "int",
+              "name": "k"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה IsLeftK, המקבלת עץ בינארי root של מספרים שלמים שאינו ריק, ומספר k שאינו שלילי. הפעולה מחזירה true אם העץ הוא עץ k-שמאלי, ואחרת היא מחזירה false.\n(בשאלה המקורית: סעיף ב.)",
+          "solution": "public static bool IsLeftK(BinNode<int> root, int k)\n{\n    // k — כמה קשתות שמאלה עוד מותר לעבור מכאן ועד העלה\n    bool ok = true;\n    if (root.HasLeft())\n    {\n        ok = k > 0 && IsLeftK(root.GetLeft(), k - 1);   // קשת שמאלה: נשארה אחת פחות\n    }\n    if (ok && root.HasRight())\n    {\n        ok = IsLeftK(root.GetRight(), k);                // קשת ימינה: לא נספרת\n    }\n    return ok;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil13",
+          "isStatic": true,
+          "returnType": "BinNode<int>",
+          "methodName": "BuildTree",
+          "parameters": [],
+          "instructions": "במבחן: סרטט עץ 1-שמאלי (כלומר שבכל מסלול בו יש לכל היותר קשת שמאלית אחת) שיש בו 8 צמתים ולכל היותר 4 רמות.\nכאן: כתוב פעולה חיצונית ששמה BuildTree, שאינה מקבלת פרמטרים, ובונה ומחזירה עץ כזה: עץ בינארי של מספרים שלמים, 1-שמאלי, עם 8 צמתים בדיוק ולכל היותר 4 רמות (השורש — רמה אחת).\nהערכים שבצמתים אינם חשובים.\n(בשאלה המקורית: סעיף א.)",
+          "solution": "public static BinNode<int> BuildTree()\n{\n    // \"שדרה\" של ארבעה צמתים ימינה (4 רמות), ולשני הראשונים בה בן שמאלי שיש לו בן ימני:\n    // בכל מסלול יש לכל היותר קשת שמאלית אחת. 4 + 2 + 2 = 8 צמתים\n    BinNode<int> r3 = new BinNode<int>(4);\n    BinNode<int> r2 = new BinNode<int>(null, 3, r3);\n    BinNode<int> l1 = new BinNode<int>(null, 7, new BinNode<int>(8));\n    BinNode<int> r1 = new BinNode<int>(l1, 2, r2);\n    BinNode<int> l0 = new BinNode<int>(null, 5, new BinNode<int>(6));\n    return new BinNode<int>(l0, 1, r1);\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil13",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// לבדיקות: מספר הצמתים בעץ t\npublic static int Count(BinNode<int> t)\n{\n    if (t == null)\n    {\n        return 0;\n    }\n    return 1 + Count(t.GetLeft()) + Count(t.GetRight());\n}\n\n// לבדיקות: מספר הרמות בעץ t (עץ של צומת אחד — רמה אחת)\npublic static int Levels(BinNode<int> t)\n{\n    if (t == null)\n    {\n        return 0;\n    }\n    return 1 + Math.Max(Levels(t.GetLeft()), Levels(t.GetRight()));\n}\n\n// צומת עם בן שמאלי left ובן ימני right (או null)\npublic static BinNode<int> MakeNode(BinNode<int> left, BinNode<int> right)\n{\n    return new BinNode<int>(left, 0, right);\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> ex = MakeNode(MakeNode(null, MakeNode(null, null)), MakeNode(MakeNode(MakeNode(null, null), MakeNode(null, null)), MakeNode(null, null)));   // העץ שבציור (הערכים אינם חשובים)\nConsole.WriteLine(\"סעיף א, בדיקה 1 (העץ שבציור, k = 1): \" + Check(IsLeftK(ex, 1), false));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (העץ שבציור, k = 2): \" + Check(IsLeftK(ex, 2), true));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (העץ שבציור, k = 5): \" + Check(IsLeftK(ex, 5), true));\nBinNode<int> rightChain = MakeNode(null, MakeNode(null, MakeNode(null, MakeNode(null, null))));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (k = 0, רק בנים ימניים): \" + Check(IsLeftK(rightChain, 0), true));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (k = 0, עץ עם קשת שמאלית אחת): \" + Check(IsLeftK(MakeNode(MakeNode(null, null), MakeNode(null, null)), 0), false));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (צומת אחד, k = 0): \" + Check(IsLeftK(MakeNode(null, null), 0), true));\nBinNode<int> leftChain = MakeNode(MakeNode(MakeNode(MakeNode(null, null), null), null), null);   // 4 צמתים, 3 קשתות שמאלה\nConsole.WriteLine(\"סעיף א, בדיקה 7 (שרשרת שמאלית של 4 צמתים, k = 2): \" + Check(IsLeftK(leftChain, 2), false));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (שרשרת שמאלית של 4 צמתים, k = 3): \" + Check(IsLeftK(leftChain, 3), true));\nBinNode<int> spread = MakeNode(MakeNode(null, null), MakeNode(MakeNode(null, null), MakeNode(MakeNode(null, null), MakeNode(null, null))));   // ארבע קשתות שמאלה בעץ, אבל בכל מסלול לכל היותר אחת\nConsole.WriteLine(\"סעיף א, בדיקה 9 (הרבה קשתות שמאלה בעץ, לכל היותר אחת בכל מסלול, k = 1): \" + Check(IsLeftK(spread, 1), true));\nBinNode<int> t = BuildTree();\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (בעץ 8 צמתים): \" + Check(Count(t), 8));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (בעץ לכל היותר 4 רמות): \" + Check(Levels(t) <= 4, true));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (העץ 1-שמאלי (לפי הפעולה מסעיף א)): \" + Check(IsLeftK(t, 1), true));",
+      "expectedOutput": "סעיף א, בדיקה 1 (העץ שבציור, k = 1): נכון\nסעיף א, בדיקה 2 (העץ שבציור, k = 2): נכון\nסעיף א, בדיקה 3 (העץ שבציור, k = 5): נכון\nסעיף א, בדיקה 4 (k = 0, רק בנים ימניים): נכון\nסעיף א, בדיקה 5 (k = 0, עץ עם קשת שמאלית אחת): נכון\nסעיף א, בדיקה 6 (צומת אחד, k = 0): נכון\nסעיף א, בדיקה 7 (שרשרת שמאלית של 4 צמתים, k = 2): נכון\nסעיף א, בדיקה 8 (שרשרת שמאלית של 4 צמתים, k = 3): נכון\nסעיף א, בדיקה 9 (הרבה קשתות שמאלה בעץ, לכל היותר אחת בכל מסלול, k = 1): נכון\nסעיף ב, בדיקה 1 (בעץ 8 צמתים): נכון\nסעיף ב, בדיקה 2 (בעץ לכל היותר 4 רמות): נכון\nסעיף ב, בדיקה 3 (העץ 1-שמאלי (לפי הפעולה מסעיף א)): נכון"
+    }
+  }
+}

@@ -1,0 +1,235 @@
+{
+  "id": "classes-lessons-day",
+  "topic": "classes",
+  "level": "medium",
+  "title": "שיעורים ביום לימודים",
+  "question": {
+    "intro": "נתונה המחלקה Lesson (שיעור), ולה ארבע תכונות:\nid: קוד המקצוע הנלמד, מטיפוס שלם\nhh: השעה שבה השיעור מתחיל (בין 8 ל-17), מטיפוס שלם\nmm: הדקה שבה השיעור מתחיל (בין 0 ל-59), מטיפוס שלם\nduration: משך השיעור בדקות, מטיפוס שלם\nהנח שיש פעולות get ו-set לתכונות המחלקה, ופעולה בונה Lesson(int id, int hh, int mm, int duration).\nהערה: שיעור באותו מקצוע (id) יכול להתקיים כמה פעמים באותו יום לימודים.\nנתון מערך שיעורים מלא arr מטיפוס Lesson של יום לימודים. המערך אינו ממוין.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב במחלקה Lesson פעולה פנימית ששמה isLater, המקבלת שיעור אחר other (מטיפוס Lesson). הפעולה מחזירה true אם השיעור הנוכחי מתחיל מאוחר יותר מהשעה שבה מתחיל השיעור other, ואחרת היא מחזירה false.\nלדוגמה: שיעור שמתחיל ב-10:05 מתחיל מאוחר יותר משיעור שמתחיל ב-9:50"
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה חיצונית ששמה last, המקבלת את המערך arr ומדפיסה את קוד המקצוע (id) של השיעור שהתחיל אחרון ביום הלימודים.\nהנח שיש רק שיעור אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף א.\n(בשאלה המקורית: סעיף א(2).)"
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה חיצונית ששמה sumDuration, המקבלת את המערך arr וקוד של מקצוע id. הפעולה מחזירה את מספר הדקות בסך הכול של כל השיעורים במקצוע id באותו יום לימודים.\nלדוגמה: אם שיעור במקצוע id נמשך 40 דקות, ובאותו היום שיעור נוסף באותו מקצוע נמשך 70 דקות, הפעולה תחזיר 110\n(בשאלה המקורית: סעיף ב(1).)"
+      },
+      {
+        "label": "ד",
+        "text": "כתוב פעולה חיצונית ששמה longest, המקבלת את המערך arr. הפעולה מחזירה את קוד המקצוע (id) שמספר הדקות בסך הכול של כל שיעוריו באותו יום הוא הגדול ביותר.\nהנח שיש רק מקצוע אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף ג.\n(בשאלה המקורית: סעיף ב(2).)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "שיעורים ביום לימודים",
+    "topic": "classes",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Lesson",
+        "code": "public class Lesson {\n    private int id;         // קוד המקצוע\n    private int hh;         // השעה שבה השיעור מתחיל\n    private int mm;         // הדקה שבה השיעור מתחיל\n    private int duration;   // משך השיעור בדקות\n\n    public Lesson(int id, int hh, int mm, int duration) {\n        this.id = id;\n        this.hh = hh;\n        this.mm = mm;\n        this.duration = duration;\n    }\n\n    public int getId() { return id; }\n    public void setId(int id) { this.id = id; }\n    public int getHh() { return hh; }\n    public void setHh(int hh) { this.hh = hh; }\n    public int getMm() { return mm; }\n    public void setMm(int mm) { this.mm = mm; }\n    public int getDuration() { return duration; }\n    public void setDuration(int duration) { this.duration = duration; }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Lesson",
+        "isStatic": false,
+        "returnType": "boolean",
+        "methodName": "isLater",
+        "parameters": [
+          {
+            "type": "Lesson",
+            "name": "other"
+          }
+        ],
+        "instructions": "כתוב במחלקה Lesson פעולה פנימית ששמה isLater, המקבלת שיעור אחר other (מטיפוס Lesson). הפעולה מחזירה true אם השיעור הנוכחי מתחיל מאוחר יותר מהשעה שבה מתחיל השיעור other, ואחרת היא מחזירה false.\nלדוגמה: שיעור שמתחיל ב-10:05 מתחיל מאוחר יותר משיעור שמתחיל ב-9:50",
+        "solution": "public boolean isLater(Lesson other) {\n    if (hh != other.getHh()) {\n        return hh > other.getHh();   // שעה אחרת: השעה קובעת\n    }\n    return mm > other.getMm();       // אותה שעה: הדקה קובעת (שווים — לא מאוחר יותר)\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "last",
+        "parameters": [
+          {
+            "type": "Lesson[]",
+            "name": "arr"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה last, המקבלת את המערך arr ומדפיסה את קוד המקצוע (id) של השיעור שהתחיל אחרון ביום הלימודים.\nהנח שיש רק שיעור אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף א.\n(בשאלה המקורית: סעיף א(2).)",
+        "solution": "public static void last(Lesson[] arr) {\n    Lesson latest = arr[0];\n    for (int i = 1; i < arr.length; i++) {\n        if (arr[i].isLater(latest)) {\n            latest = arr[i];\n        }\n    }\n    System.out.println(latest.getId());\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "sumDuration",
+        "parameters": [
+          {
+            "type": "Lesson[]",
+            "name": "arr"
+          },
+          {
+            "type": "int",
+            "name": "id"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה sumDuration, המקבלת את המערך arr וקוד של מקצוע id. הפעולה מחזירה את מספר הדקות בסך הכול של כל השיעורים במקצוע id באותו יום לימודים.\nלדוגמה: אם שיעור במקצוע id נמשך 40 דקות, ובאותו היום שיעור נוסף באותו מקצוע נמשך 70 דקות, הפעולה תחזיר 110\n(בשאלה המקורית: סעיף ב(1).)",
+        "solution": "public static int sumDuration(Lesson[] arr, int id) {\n    int sum = 0;\n    for (int i = 0; i < arr.length; i++) {\n        if (arr[i].getId() == id) {\n            sum = sum + arr[i].getDuration();\n        }\n    }\n    return sum;\n}"
+      },
+      {
+        "label": "ד",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "longest",
+        "parameters": [
+          {
+            "type": "Lesson[]",
+            "name": "arr"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה longest, המקבלת את המערך arr. הפעולה מחזירה את קוד המקצוע (id) שמספר הדקות בסך הכול של כל שיעוריו באותו יום הוא הגדול ביותר.\nהנח שיש רק מקצוע אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף ג.\n(בשאלה המקורית: סעיף ב(2).)",
+        "solution": "public static int longest(Lesson[] arr) {\n    int best = arr[0].getId();\n    int bestSum = sumDuration(arr, best);\n    for (int i = 1; i < arr.length; i++) {\n        int s = sumDuration(arr, arr[i].getId());\n        if (s > bestSum) {\n            bestSum = s;\n            best = arr[i].getId();\n        }\n    }\n    return best;   // קוד המקצוע, לא מספר הדקות\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (שעה מאוחרת יותר): \" + check(new Lesson(1, 10, 0, 45).isLater(new Lesson(2, 9, 30, 45)), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (אותה שעה, דקה מאוחרת יותר): \" + check(new Lesson(1, 9, 40, 45).isLater(new Lesson(2, 9, 15, 45)), true));\nSystem.out.println(\"סעיף א, בדיקה 3 (אותה שעה בדיוק): \" + check(new Lesson(1, 11, 20, 45).isLater(new Lesson(2, 11, 20, 90)), false));\nSystem.out.println(\"סעיף א, בדיקה 4 (9:50 לא מאוחר מ-10:05): \" + check(new Lesson(1, 9, 50, 45).isLater(new Lesson(2, 10, 5, 45)), false));\nSystem.out.println(\"סעיף א, בדיקה 5 (10:05 מאוחר מ-9:50): \" + check(new Lesson(1, 10, 5, 45).isLater(new Lesson(2, 9, 50, 45)), true));\nSystem.out.println(\"סעיף א, בדיקה 6 (17:00 מאוחר מ-8:59): \" + check(new Lesson(1, 17, 0, 45).isLater(new Lesson(2, 8, 59, 45)), true));\nLesson[] day1 = { new Lesson(11, 8, 0, 45), new Lesson(12, 9, 50, 45), new Lesson(13, 15, 10, 90), new Lesson(11, 10, 5, 40), new Lesson(14, 12, 30, 45) };\nSystem.out.println(\"סעיף ב, בדיקה 1: השיעור האחרון באמצע המערך (15:10), צריך להדפיס 13:\");\nlast(day1);\nLesson[] day2 = { new Lesson(21, 16, 45, 45), new Lesson(22, 8, 30, 45), new Lesson(23, 16, 40, 60) };\nSystem.out.println(\"סעיף ב, בדיקה 2: השיעור האחרון בתא 0 (16:45 — ולא 16:40), צריך להדפיס 21:\");\nlast(day2);\nLesson[] day3 = { new Lesson(31, 13, 55, 45), new Lesson(32, 9, 0, 45), new Lesson(33, 12, 59, 45), new Lesson(34, 14, 0, 45) };\nSystem.out.println(\"סעיף ב, בדיקה 3: השיעור האחרון בתא האחרון (14:00), צריך להדפיס 34:\");\nlast(day3);\nSystem.out.println(\"סעיף ב: סוף הבדיקות של הסעיף\");\nLesson[] day4 = { new Lesson(5, 8, 0, 40), new Lesson(7, 9, 0, 100), new Lesson(5, 10, 0, 70), new Lesson(6, 11, 0, 30), new Lesson(6, 12, 0, 30), new Lesson(6, 13, 0, 30) };\nSystem.out.println(\"סעיף ג, בדיקה 1 (הדוגמה: 40 ועוד 70): \" + check(sumDuration(day4, 5), 110));\nSystem.out.println(\"סעיף ג, בדיקה 2 (מקצוע עם שיעור אחד): \" + check(sumDuration(day4, 7), 100));\nSystem.out.println(\"סעיף ג, בדיקה 3 (מקצוע שאין לו שיעורים ביום): \" + check(sumDuration(day4, 9), 0));\nSystem.out.println(\"סעיף ד, בדיקה 1 (הרבה שיעורים קצרים: 110 דקות במקצוע 5 מול שיעור ארוך אחד של 100): \" + check(longest(day4), 5));\nLesson[] day5 = { new Lesson(1, 8, 0, 90), new Lesson(2, 9, 30, 45), new Lesson(3, 10, 15, 45), new Lesson(2, 11, 0, 30), new Lesson(4, 12, 0, 95) };\nSystem.out.println(\"סעיף ד, בדיקה 2 (המקצוע המנצח בסוף המערך (95 דקות)): \" + check(longest(day5), 4));\nLesson[] day6 = { new Lesson(8, 8, 0, 50), new Lesson(9, 9, 0, 45), new Lesson(9, 10, 0, 45), new Lesson(8, 11, 0, 30) };\nSystem.out.println(\"סעיף ד, בדיקה 3 (90 דקות במקצוע 9 מול 80 במקצוע 8): \" + check(longest(day6), 9));\nSystem.out.println(\"סעיף ד: סוף הבדיקות\");",
+    "expectedOutput": "סעיף א, בדיקה 1 (שעה מאוחרת יותר): נכון\nסעיף א, בדיקה 2 (אותה שעה, דקה מאוחרת יותר): נכון\nסעיף א, בדיקה 3 (אותה שעה בדיוק): נכון\nסעיף א, בדיקה 4 (9:50 לא מאוחר מ-10:05): נכון\nסעיף א, בדיקה 5 (10:05 מאוחר מ-9:50): נכון\nסעיף א, בדיקה 6 (17:00 מאוחר מ-8:59): נכון\nסעיף ב, בדיקה 1: השיעור האחרון באמצע המערך (15:10), צריך להדפיס 13:\n13\nסעיף ב, בדיקה 2: השיעור האחרון בתא 0 (16:45 — ולא 16:40), צריך להדפיס 21:\n21\nסעיף ב, בדיקה 3: השיעור האחרון בתא האחרון (14:00), צריך להדפיס 34:\n34\nסעיף ב: סוף הבדיקות של הסעיף\nסעיף ג, בדיקה 1 (הדוגמה: 40 ועוד 70): נכון\nסעיף ג, בדיקה 2 (מקצוע עם שיעור אחד): נכון\nסעיף ג, בדיקה 3 (מקצוע שאין לו שיעורים ביום): נכון\nסעיף ד, בדיקה 1 (הרבה שיעורים קצרים: 110 דקות במקצוע 5 מול שיעור ארוך אחד של 100): נכון\nסעיף ד, בדיקה 2 (המקצוע המנצח בסוף המערך (95 דקות)): נכון\nסעיף ד, בדיקה 3 (90 דקות במקצוע 9 מול 80 במקצוע 8): נכון\nסעיף ד: סוף הבדיקות"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונה המחלקה Lesson (שיעור), ולה ארבע תכונות:\nid: קוד המקצוע הנלמד, מטיפוס שלם\nhh: השעה שבה השיעור מתחיל (בין 8 ל-17), מטיפוס שלם\nmm: הדקה שבה השיעור מתחיל (בין 0 ל-59), מטיפוס שלם\nduration: משך השיעור בדקות, מטיפוס שלם\nהנח שיש פעולות Get ו-Set לתכונות המחלקה, ופעולה בונה Lesson(int id, int hh, int mm, int duration).\nהערה: שיעור באותו מקצוע (id) יכול להתקיים כמה פעמים באותו יום לימודים.\nנתון מערך שיעורים מלא arr מטיפוס Lesson של יום לימודים. המערך אינו ממוין.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב במחלקה Lesson פעולה פנימית ששמה IsLater, המקבלת שיעור אחר other (מטיפוס Lesson). הפעולה מחזירה true אם השיעור הנוכחי מתחיל מאוחר יותר מהשעה שבה מתחיל השיעור other, ואחרת היא מחזירה false.\nלדוגמה: שיעור שמתחיל ב-10:05 מתחיל מאוחר יותר משיעור שמתחיל ב-9:50"
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה חיצונית ששמה Last, המקבלת את המערך arr ומדפיסה את קוד המקצוע (id) של השיעור שהתחיל אחרון ביום הלימודים.\nהנח שיש רק שיעור אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף א.\n(בשאלה המקורית: סעיף א(2).)"
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה חיצונית ששמה SumDuration, המקבלת את המערך arr וקוד של מקצוע id. הפעולה מחזירה את מספר הדקות בסך הכול של כל השיעורים במקצוע id באותו יום לימודים.\nלדוגמה: אם שיעור במקצוע id נמשך 40 דקות, ובאותו היום שיעור נוסף באותו מקצוע נמשך 70 דקות, הפעולה תחזיר 110\n(בשאלה המקורית: סעיף ב(1).)"
+        },
+        {
+          "label": "ד",
+          "text": "כתוב פעולה חיצונית ששמה Longest, המקבלת את המערך arr. הפעולה מחזירה את קוד המקצוע (id) שמספר הדקות בסך הכול של כל שיעוריו באותו יום הוא הגדול ביותר.\nהנח שיש רק מקצוע אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף ג.\n(בשאלה המקורית: סעיף ב(2).)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "שיעורים ביום לימודים",
+      "topic": "classes",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Lesson",
+          "code": "public class Lesson\n{\n    private int id;         // קוד המקצוע\n    private int hh;         // השעה שבה השיעור מתחיל\n    private int mm;         // הדקה שבה השיעור מתחיל\n    private int duration;   // משך השיעור בדקות\n\n    public Lesson(int id, int hh, int mm, int duration)\n    {\n        this.id = id;\n        this.hh = hh;\n        this.mm = mm;\n        this.duration = duration;\n    }\n\n    public int GetId() { return id; }\n    public void SetId(int id) { this.id = id; }\n    public int GetHh() { return hh; }\n    public void SetHh(int hh) { this.hh = hh; }\n    public int GetMm() { return mm; }\n    public void SetMm(int mm) { this.mm = mm; }\n    public int GetDuration() { return duration; }\n    public void SetDuration(int duration) { this.duration = duration; }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Lesson",
+          "isStatic": false,
+          "returnType": "bool",
+          "methodName": "IsLater",
+          "parameters": [
+            {
+              "type": "Lesson",
+              "name": "other"
+            }
+          ],
+          "instructions": "כתוב במחלקה Lesson פעולה פנימית ששמה IsLater, המקבלת שיעור אחר other (מטיפוס Lesson). הפעולה מחזירה true אם השיעור הנוכחי מתחיל מאוחר יותר מהשעה שבה מתחיל השיעור other, ואחרת היא מחזירה false.\nלדוגמה: שיעור שמתחיל ב-10:05 מתחיל מאוחר יותר משיעור שמתחיל ב-9:50",
+          "solution": "public bool IsLater(Lesson other)\n{\n    if (hh != other.GetHh())\n    {\n        return hh > other.GetHh();   // שעה אחרת: השעה קובעת\n    }\n    return mm > other.GetMm();       // אותה שעה: הדקה קובעת (שווים — לא מאוחר יותר)\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "Last",
+          "parameters": [
+            {
+              "type": "Lesson[]",
+              "name": "arr"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Last, המקבלת את המערך arr ומדפיסה את קוד המקצוע (id) של השיעור שהתחיל אחרון ביום הלימודים.\nהנח שיש רק שיעור אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף א.\n(בשאלה המקורית: סעיף א(2).)",
+          "solution": "public static void Last(Lesson[] arr)\n{\n    Lesson latest = arr[0];\n    for (int i = 1; i < arr.Length; i++)\n    {\n        if (arr[i].IsLater(latest))\n        {\n            latest = arr[i];\n        }\n    }\n    Console.WriteLine(latest.GetId());\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "SumDuration",
+          "parameters": [
+            {
+              "type": "Lesson[]",
+              "name": "arr"
+            },
+            {
+              "type": "int",
+              "name": "id"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה SumDuration, המקבלת את המערך arr וקוד של מקצוע id. הפעולה מחזירה את מספר הדקות בסך הכול של כל השיעורים במקצוע id באותו יום לימודים.\nלדוגמה: אם שיעור במקצוע id נמשך 40 דקות, ובאותו היום שיעור נוסף באותו מקצוע נמשך 70 דקות, הפעולה תחזיר 110\n(בשאלה המקורית: סעיף ב(1).)",
+          "solution": "public static int SumDuration(Lesson[] arr, int id)\n{\n    int sum = 0;\n    for (int i = 0; i < arr.Length; i++)\n    {\n        if (arr[i].GetId() == id)\n        {\n            sum = sum + arr[i].GetDuration();\n        }\n    }\n    return sum;\n}"
+        },
+        {
+          "label": "ד",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "Longest",
+          "parameters": [
+            {
+              "type": "Lesson[]",
+              "name": "arr"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Longest, המקבלת את המערך arr. הפעולה מחזירה את קוד המקצוע (id) שמספר הדקות בסך הכול של כל שיעוריו באותו יום הוא הגדול ביותר.\nהנח שיש רק מקצוע אחד שמקיים תנאי זה.\nהערה: חובה להיעזר בפעולה שכתבת בסעיף ג.\n(בשאלה המקורית: סעיף ב(2).)",
+          "solution": "public static int Longest(Lesson[] arr)\n{\n    int best = arr[0].GetId();\n    int bestSum = SumDuration(arr, best);\n    for (int i = 1; i < arr.Length; i++)\n    {\n        int s = SumDuration(arr, arr[i].GetId());\n        if (s > bestSum)\n        {\n            bestSum = s;\n            best = arr[i].GetId();\n        }\n    }\n    return best;   // קוד המקצוע, לא מספר הדקות\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (שעה מאוחרת יותר): \" + Check(new Lesson(1, 10, 0, 45).IsLater(new Lesson(2, 9, 30, 45)), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (אותה שעה, דקה מאוחרת יותר): \" + Check(new Lesson(1, 9, 40, 45).IsLater(new Lesson(2, 9, 15, 45)), true));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (אותה שעה בדיוק): \" + Check(new Lesson(1, 11, 20, 45).IsLater(new Lesson(2, 11, 20, 90)), false));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (9:50 לא מאוחר מ-10:05): \" + Check(new Lesson(1, 9, 50, 45).IsLater(new Lesson(2, 10, 5, 45)), false));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (10:05 מאוחר מ-9:50): \" + Check(new Lesson(1, 10, 5, 45).IsLater(new Lesson(2, 9, 50, 45)), true));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (17:00 מאוחר מ-8:59): \" + Check(new Lesson(1, 17, 0, 45).IsLater(new Lesson(2, 8, 59, 45)), true));\nLesson[] day1 = { new Lesson(11, 8, 0, 45), new Lesson(12, 9, 50, 45), new Lesson(13, 15, 10, 90), new Lesson(11, 10, 5, 40), new Lesson(14, 12, 30, 45) };\nConsole.WriteLine(\"סעיף ב, בדיקה 1: השיעור האחרון באמצע המערך (15:10), צריך להדפיס 13:\");\nLast(day1);\nLesson[] day2 = { new Lesson(21, 16, 45, 45), new Lesson(22, 8, 30, 45), new Lesson(23, 16, 40, 60) };\nConsole.WriteLine(\"סעיף ב, בדיקה 2: השיעור האחרון בתא 0 (16:45 — ולא 16:40), צריך להדפיס 21:\");\nLast(day2);\nLesson[] day3 = { new Lesson(31, 13, 55, 45), new Lesson(32, 9, 0, 45), new Lesson(33, 12, 59, 45), new Lesson(34, 14, 0, 45) };\nConsole.WriteLine(\"סעיף ב, בדיקה 3: השיעור האחרון בתא האחרון (14:00), צריך להדפיס 34:\");\nLast(day3);\nConsole.WriteLine(\"סעיף ב: סוף הבדיקות של הסעיף\");\nLesson[] day4 = { new Lesson(5, 8, 0, 40), new Lesson(7, 9, 0, 100), new Lesson(5, 10, 0, 70), new Lesson(6, 11, 0, 30), new Lesson(6, 12, 0, 30), new Lesson(6, 13, 0, 30) };\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (הדוגמה: 40 ועוד 70): \" + Check(SumDuration(day4, 5), 110));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (מקצוע עם שיעור אחד): \" + Check(SumDuration(day4, 7), 100));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (מקצוע שאין לו שיעורים ביום): \" + Check(SumDuration(day4, 9), 0));\nConsole.WriteLine(\"סעיף ד, בדיקה 1 (הרבה שיעורים קצרים: 110 דקות במקצוע 5 מול שיעור ארוך אחד של 100): \" + Check(Longest(day4), 5));\nLesson[] day5 = { new Lesson(1, 8, 0, 90), new Lesson(2, 9, 30, 45), new Lesson(3, 10, 15, 45), new Lesson(2, 11, 0, 30), new Lesson(4, 12, 0, 95) };\nConsole.WriteLine(\"סעיף ד, בדיקה 2 (המקצוע המנצח בסוף המערך (95 דקות)): \" + Check(Longest(day5), 4));\nLesson[] day6 = { new Lesson(8, 8, 0, 50), new Lesson(9, 9, 0, 45), new Lesson(9, 10, 0, 45), new Lesson(8, 11, 0, 30) };\nConsole.WriteLine(\"סעיף ד, בדיקה 3 (90 דקות במקצוע 9 מול 80 במקצוע 8): \" + Check(Longest(day6), 9));\nConsole.WriteLine(\"סעיף ד: סוף הבדיקות\");",
+      "expectedOutput": "סעיף א, בדיקה 1 (שעה מאוחרת יותר): נכון\nסעיף א, בדיקה 2 (אותה שעה, דקה מאוחרת יותר): נכון\nסעיף א, בדיקה 3 (אותה שעה בדיוק): נכון\nסעיף א, בדיקה 4 (9:50 לא מאוחר מ-10:05): נכון\nסעיף א, בדיקה 5 (10:05 מאוחר מ-9:50): נכון\nסעיף א, בדיקה 6 (17:00 מאוחר מ-8:59): נכון\nסעיף ב, בדיקה 1: השיעור האחרון באמצע המערך (15:10), צריך להדפיס 13:\n13\nסעיף ב, בדיקה 2: השיעור האחרון בתא 0 (16:45 — ולא 16:40), צריך להדפיס 21:\n21\nסעיף ב, בדיקה 3: השיעור האחרון בתא האחרון (14:00), צריך להדפיס 34:\n34\nסעיף ב: סוף הבדיקות של הסעיף\nסעיף ג, בדיקה 1 (הדוגמה: 40 ועוד 70): נכון\nסעיף ג, בדיקה 2 (מקצוע עם שיעור אחד): נכון\nסעיף ג, בדיקה 3 (מקצוע שאין לו שיעורים ביום): נכון\nסעיף ד, בדיקה 1 (הרבה שיעורים קצרים: 110 דקות במקצוע 5 מול שיעור ארוך אחד של 100): נכון\nסעיף ד, בדיקה 2 (המקצוע המנצח בסוף המערך (95 דקות)): נכון\nסעיף ד, בדיקה 3 (90 דקות במקצוע 9 מול 80 במקצוע 8): נכון\nסעיף ד: סוף הבדיקות"
+    }
+  }
+}

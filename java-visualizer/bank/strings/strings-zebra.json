@@ -1,0 +1,137 @@
+{
+  "id": "strings-zebra",
+  "topic": "strings",
+  "level": "hard",
+  "title": "פלינדרום ומחרוזת זברה",
+  "question": {
+    "intro": "",
+    "sections": [
+      {
+        "label": "א",
+        "text": "מחרוזת היא פלינדרום אם היא נקראת אותו הדבר משמאל לימין ומימין לשמאל.\nכתוב פעולה חיצונית ששמה isPalindrom, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם המחרוזת היא פלינדרום, אחרת היא מחזירה false.\nאות גדולה ואות קטנה הן תווים שונים (למשל \"A\" ו-\"a\"), וגם רווח וספרה הם תווים כמו כל תו אחר.\nלדוגמה:\nעבור str = \"21c12\" הפעולה תחזיר true\nעבור str = \"a\" הפעולה תחזיר true\nעבור str = \"345aa\" הפעולה תחזיר false\nעבור str = \"abab\" הפעולה תחזיר false"
+      },
+      {
+        "label": "ב",
+        "text": "מחרוזת נקראת \"מחרוזת זברה\" אם מתקיימים בה שלושת התנאים האלה:\n1. המחרוזת היא פלינדרום.\n2. המחרוזת מורכבת בדיוק משני תווים שונים.\n3. כל תו במחרוזת שונה מהתו הסמוך לו (כלומר אין שני תווים זהים צמודים).\nלדוגמה:\nהמחרוזת \"12121\" היא זברה: היא פלינדרום, יש בה בדיוק שני תווים שונים, וכל תו שונה מהתו הסמוך לו\nגם המחרוזות \"a1a1a\" ו-\"hihihih\" הן זברה\nהמחרוזת \"abab\" אינה זברה, כי היא לא פלינדרום\nהמחרוזת \"7\" אינה זברה, כי יש בה רק תו אחד\nהמחרוזת \"aabaa\" אינה זברה, כי יש בה תווים סמוכים זהים\nכתוב פעולה חיצונית ששמה isZebra, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם היא מחרוזת זברה, אחרת היא מחזירה false.\nהערה: חובה להשתמש בפעולה שכתבת בסעיף א."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "פלינדרום ומחרוזת זברה",
+    "topic": "strings",
+    "mainClass": "Strings8",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Strings8",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isPalindrom",
+        "parameters": [
+          {
+            "type": "String",
+            "name": "str"
+          }
+        ],
+        "instructions": "מחרוזת היא פלינדרום אם היא נקראת אותו הדבר משמאל לימין ומימין לשמאל.\nכתוב פעולה חיצונית ששמה isPalindrom, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם המחרוזת היא פלינדרום, אחרת היא מחזירה false.\nאות גדולה ואות קטנה הן תווים שונים (למשל \"A\" ו-\"a\"), וגם רווח וספרה הם תווים כמו כל תו אחר.\nלדוגמה:\nעבור str = \"21c12\" הפעולה תחזיר true\nעבור str = \"a\" הפעולה תחזיר true\nעבור str = \"345aa\" הפעולה תחזיר false\nעבור str = \"abab\" הפעולה תחזיר false",
+        "solution": "public static boolean isPalindrom(String str) {\n    int i = 0;\n    int j = str.length() - 1;\n    while (i < j) {   // משני הקצוות פנימה, עד שנפגשים\n        if (str.charAt(i) != str.charAt(j)) {\n            return false;\n        }\n        i++;\n        j--;\n    }\n    return true;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Strings8",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isZebra",
+        "parameters": [
+          {
+            "type": "String",
+            "name": "str"
+          }
+        ],
+        "instructions": "מחרוזת נקראת \"מחרוזת זברה\" אם מתקיימים בה שלושת התנאים האלה:\n1. המחרוזת היא פלינדרום.\n2. המחרוזת מורכבת בדיוק משני תווים שונים.\n3. כל תו במחרוזת שונה מהתו הסמוך לו (כלומר אין שני תווים זהים צמודים).\nלדוגמה:\nהמחרוזת \"12121\" היא זברה: היא פלינדרום, יש בה בדיוק שני תווים שונים, וכל תו שונה מהתו הסמוך לו\nגם המחרוזות \"a1a1a\" ו-\"hihihih\" הן זברה\nהמחרוזת \"abab\" אינה זברה, כי היא לא פלינדרום\nהמחרוזת \"7\" אינה זברה, כי יש בה רק תו אחד\nהמחרוזת \"aabaa\" אינה זברה, כי יש בה תווים סמוכים זהים\nכתוב פעולה חיצונית ששמה isZebra, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם היא מחרוזת זברה, אחרת היא מחזירה false.\nהערה: חובה להשתמש בפעולה שכתבת בסעיף א.",
+        "solution": "public static boolean isZebra(String str) {\n    if (str.length() < 2 || !isPalindrom(str)) {   // תנאי 1 (ותו אחד בלבד — לא זברה)\n        return false;\n    }\n    char a = str.charAt(0);\n    char b = str.charAt(1);\n    if (a == b) {\n        return false;\n    }\n    for (int i = 1; i < str.length(); i++) {\n        char c = str.charAt(i);\n        if (c != a && c != b) {\n            return false;   // תנאי 2: יש תו שלישי\n        }\n        if (c == str.charAt(i - 1)) {\n            return false;   // תנאי 3: שני תווים זהים צמודים\n        }\n    }\n    return true;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Strings8",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (21c12): \" + check(isPalindrom(\"21c12\"), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (a): \" + check(isPalindrom(\"a\"), true));\nSystem.out.println(\"סעיף א, בדיקה 3 (345aa): \" + check(isPalindrom(\"345aa\"), false));\nSystem.out.println(\"סעיף א, בדיקה 4 (abab): \" + check(isPalindrom(\"abab\"), false));\nSystem.out.println(\"סעיף א, בדיקה 5 (abba, אורך זוגי): \" + check(isPalindrom(\"abba\"), true));\nSystem.out.println(\"סעיף א, בדיקה 6 (aa): \" + check(isPalindrom(\"aa\"), true));\nSystem.out.println(\"סעיף א, בדיקה 7 (1 2 1, רווחים וספרות): \" + check(isPalindrom(\"1 2 1\"), true));\nSystem.out.println(\"סעיף א, בדיקה 8 (Aa, אות גדולה וקטנה שונות): \" + check(isPalindrom(\"Aa\"), false));\nSystem.out.println(\"סעיף א, בדיקה 9 (abca, רק הזוג האמצעי שונה): \" + check(isPalindrom(\"abca\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 1 (12121): \" + check(isZebra(\"12121\"), true));\nSystem.out.println(\"סעיף ב, בדיקה 2 (a1a1a): \" + check(isZebra(\"a1a1a\"), true));\nSystem.out.println(\"סעיף ב, בדיקה 3 (hihihih): \" + check(isZebra(\"hihihih\"), true));\nSystem.out.println(\"סעיף ב, בדיקה 4 (abab, לא פלינדרום): \" + check(isZebra(\"abab\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 5 (7, תו אחד): \" + check(isZebra(\"7\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 6 (aabaa, תווים סמוכים זהים): \" + check(isZebra(\"aabaa\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 7 (aba): \" + check(isZebra(\"aba\"), true));\nSystem.out.println(\"סעיף ב, בדיקה 8 (ab, לא פלינדרום): \" + check(isZebra(\"ab\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 9 (abcba, שלושה תווים שונים): \" + check(isZebra(\"abcba\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 10 (abaaba, תווים סמוכים זהים באמצע): \" + check(isZebra(\"abaaba\"), false));\nSystem.out.println(\"סעיף ב, בדיקה 11 (1212121): \" + check(isZebra(\"1212121\"), true));",
+    "expectedOutput": "סעיף א, בדיקה 1 (21c12): נכון\nסעיף א, בדיקה 2 (a): נכון\nסעיף א, בדיקה 3 (345aa): נכון\nסעיף א, בדיקה 4 (abab): נכון\nסעיף א, בדיקה 5 (abba, אורך זוגי): נכון\nסעיף א, בדיקה 6 (aa): נכון\nסעיף א, בדיקה 7 (1 2 1, רווחים וספרות): נכון\nסעיף א, בדיקה 8 (Aa, אות גדולה וקטנה שונות): נכון\nסעיף א, בדיקה 9 (abca, רק הזוג האמצעי שונה): נכון\nסעיף ב, בדיקה 1 (12121): נכון\nסעיף ב, בדיקה 2 (a1a1a): נכון\nסעיף ב, בדיקה 3 (hihihih): נכון\nסעיף ב, בדיקה 4 (abab, לא פלינדרום): נכון\nסעיף ב, בדיקה 5 (7, תו אחד): נכון\nסעיף ב, בדיקה 6 (aabaa, תווים סמוכים זהים): נכון\nסעיף ב, בדיקה 7 (aba): נכון\nסעיף ב, בדיקה 8 (ab, לא פלינדרום): נכון\nסעיף ב, בדיקה 9 (abcba, שלושה תווים שונים): נכון\nסעיף ב, בדיקה 10 (abaaba, תווים סמוכים זהים באמצע): נכון\nסעיף ב, בדיקה 11 (1212121): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "",
+      "sections": [
+        {
+          "label": "א",
+          "text": "מחרוזת היא פלינדרום אם היא נקראת אותו הדבר משמאל לימין ומימין לשמאל.\nכתוב פעולה חיצונית ששמה IsPalindrom, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם המחרוזת היא פלינדרום, אחרת היא מחזירה false.\nאות גדולה ואות קטנה הן תווים שונים (למשל \"A\" ו-\"a\"), וגם רווח וספרה הם תווים כמו כל תו אחר.\nלדוגמה:\nעבור str = \"21c12\" הפעולה תחזיר true\nעבור str = \"a\" הפעולה תחזיר true\nעבור str = \"345aa\" הפעולה תחזיר false\nעבור str = \"abab\" הפעולה תחזיר false"
+        },
+        {
+          "label": "ב",
+          "text": "מחרוזת נקראת \"מחרוזת זברה\" אם מתקיימים בה שלושת התנאים האלה:\n1. המחרוזת היא פלינדרום.\n2. המחרוזת מורכבת בדיוק משני תווים שונים.\n3. כל תו במחרוזת שונה מהתו הסמוך לו (כלומר אין שני תווים זהים צמודים).\nלדוגמה:\nהמחרוזת \"12121\" היא זברה: היא פלינדרום, יש בה בדיוק שני תווים שונים, וכל תו שונה מהתו הסמוך לו\nגם המחרוזות \"a1a1a\" ו-\"hihihih\" הן זברה\nהמחרוזת \"abab\" אינה זברה, כי היא לא פלינדרום\nהמחרוזת \"7\" אינה זברה, כי יש בה רק תו אחד\nהמחרוזת \"aabaa\" אינה זברה, כי יש בה תווים סמוכים זהים\nכתוב פעולה חיצונית ששמה IsZebra, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם היא מחרוזת זברה, אחרת היא מחזירה false.\nהערה: חובה להשתמש בפעולה שכתבת בסעיף א."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "פלינדרום ומחרוזת זברה",
+      "topic": "strings",
+      "mainClass": "Strings8",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Strings8",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsPalindrom",
+          "parameters": [
+            {
+              "type": "string",
+              "name": "str"
+            }
+          ],
+          "instructions": "מחרוזת היא פלינדרום אם היא נקראת אותו הדבר משמאל לימין ומימין לשמאל.\nכתוב פעולה חיצונית ששמה IsPalindrom, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם המחרוזת היא פלינדרום, אחרת היא מחזירה false.\nאות גדולה ואות קטנה הן תווים שונים (למשל \"A\" ו-\"a\"), וגם רווח וספרה הם תווים כמו כל תו אחר.\nלדוגמה:\nעבור str = \"21c12\" הפעולה תחזיר true\nעבור str = \"a\" הפעולה תחזיר true\nעבור str = \"345aa\" הפעולה תחזיר false\nעבור str = \"abab\" הפעולה תחזיר false",
+          "solution": "public static bool IsPalindrom(string str)\n{\n    int i = 0;\n    int j = str.Length - 1;\n    while (i < j) {   // משני הקצוות פנימה, עד שנפגשים\n        if (str[i] != str[j])\n        {\n            return false;\n        }\n        i++;\n        j--;\n    }\n    return true;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Strings8",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsZebra",
+          "parameters": [
+            {
+              "type": "string",
+              "name": "str"
+            }
+          ],
+          "instructions": "מחרוזת נקראת \"מחרוזת זברה\" אם מתקיימים בה שלושת התנאים האלה:\n1. המחרוזת היא פלינדרום.\n2. המחרוזת מורכבת בדיוק משני תווים שונים.\n3. כל תו במחרוזת שונה מהתו הסמוך לו (כלומר אין שני תווים זהים צמודים).\nלדוגמה:\nהמחרוזת \"12121\" היא זברה: היא פלינדרום, יש בה בדיוק שני תווים שונים, וכל תו שונה מהתו הסמוך לו\nגם המחרוזות \"a1a1a\" ו-\"hihihih\" הן זברה\nהמחרוזת \"abab\" אינה זברה, כי היא לא פלינדרום\nהמחרוזת \"7\" אינה זברה, כי יש בה רק תו אחד\nהמחרוזת \"aabaa\" אינה זברה, כי יש בה תווים סמוכים זהים\nכתוב פעולה חיצונית ששמה IsZebra, המקבלת מחרוזת str שאינה ריקה. הפעולה מחזירה true אם היא מחרוזת זברה, אחרת היא מחזירה false.\nהערה: חובה להשתמש בפעולה שכתבת בסעיף א.",
+          "solution": "public static bool IsZebra(string str)\n{\n    if (str.Length < 2 || !IsPalindrom(str)) {   // תנאי 1 (ותו אחד בלבד — לא זברה)\n        return false;\n    }\n    char a = str[0];\n    char b = str[1];\n    if (a == b)\n    {\n        return false;\n    }\n    for (int i = 1; i < str.Length; i++)\n    {\n        char c = str[i];\n        if (c != a && c != b)\n        {\n            return false;   // תנאי 2: יש תו שלישי\n        }\n        if (c == str[i - 1])\n        {\n            return false;   // תנאי 3: שני תווים זהים צמודים\n        }\n    }\n    return true;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Strings8",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (21c12): \" + Check(IsPalindrom(\"21c12\"), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (a): \" + Check(IsPalindrom(\"a\"), true));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (345aa): \" + Check(IsPalindrom(\"345aa\"), false));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (abab): \" + Check(IsPalindrom(\"abab\"), false));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (abba, אורך זוגי): \" + Check(IsPalindrom(\"abba\"), true));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (aa): \" + Check(IsPalindrom(\"aa\"), true));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (1 2 1, רווחים וספרות): \" + Check(IsPalindrom(\"1 2 1\"), true));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (Aa, אות גדולה וקטנה שונות): \" + Check(IsPalindrom(\"Aa\"), false));\nConsole.WriteLine(\"סעיף א, בדיקה 9 (abca, רק הזוג האמצעי שונה): \" + Check(IsPalindrom(\"abca\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (12121): \" + Check(IsZebra(\"12121\"), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (a1a1a): \" + Check(IsZebra(\"a1a1a\"), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (hihihih): \" + Check(IsZebra(\"hihihih\"), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (abab, לא פלינדרום): \" + Check(IsZebra(\"abab\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (7, תו אחד): \" + Check(IsZebra(\"7\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (aabaa, תווים סמוכים זהים): \" + Check(IsZebra(\"aabaa\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 7 (aba): \" + Check(IsZebra(\"aba\"), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 8 (ab, לא פלינדרום): \" + Check(IsZebra(\"ab\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 9 (abcba, שלושה תווים שונים): \" + Check(IsZebra(\"abcba\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 10 (abaaba, תווים סמוכים זהים באמצע): \" + Check(IsZebra(\"abaaba\"), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 11 (1212121): \" + Check(IsZebra(\"1212121\"), true));",
+      "expectedOutput": "סעיף א, בדיקה 1 (21c12): נכון\nסעיף א, בדיקה 2 (a): נכון\nסעיף א, בדיקה 3 (345aa): נכון\nסעיף א, בדיקה 4 (abab): נכון\nסעיף א, בדיקה 5 (abba, אורך זוגי): נכון\nסעיף א, בדיקה 6 (aa): נכון\nסעיף א, בדיקה 7 (1 2 1, רווחים וספרות): נכון\nסעיף א, בדיקה 8 (Aa, אות גדולה וקטנה שונות): נכון\nסעיף א, בדיקה 9 (abca, רק הזוג האמצעי שונה): נכון\nסעיף ב, בדיקה 1 (12121): נכון\nסעיף ב, בדיקה 2 (a1a1a): נכון\nסעיף ב, בדיקה 3 (hihihih): נכון\nסעיף ב, בדיקה 4 (abab, לא פלינדרום): נכון\nסעיף ב, בדיקה 5 (7, תו אחד): נכון\nסעיף ב, בדיקה 6 (aabaa, תווים סמוכים זהים): נכון\nסעיף ב, בדיקה 7 (aba): נכון\nסעיף ב, בדיקה 8 (ab, לא פלינדרום): נכון\nסעיף ב, בדיקה 9 (abcba, שלושה תווים שונים): נכון\nסעיף ב, בדיקה 10 (abaaba, תווים סמוכים זהים באמצע): נכון\nסעיף ב, בדיקה 11 (1212121): נכון"
+    }
+  }
+}

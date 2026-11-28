@@ -1,0 +1,131 @@
+{
+  "id": "arrays-longest-increase",
+  "topic": "arrays",
+  "level": "medium",
+  "title": "רצף העלייה הארוך ביותר בטמפרטורות",
+  "question": {
+    "intro": "",
+    "sections": [
+      {
+        "label": "א",
+        "text": "ממש את הפעולה:\npublic static int longestIncrease(int[] arr)\nהפעולה מקבלת מערך arr של טמפרטורות בתקופה מסוימת, לפי סדר הימים (היום הראשון בתא 0, השני בתא 1 וכן הלאה). ידוע שהטמפרטורות בכל שני ימים סמוכים שונות.\nהפעולה מחזירה את האורך של רצף העלייה הארוך ביותר — רצף של ימים סמוכים שבו הטמפרטורה עולה מיום ליום. האורך הוא מספר הימים ברצף, ויום אחד לבדו הוא רצף באורך 1\nהנח שבמערך יש לפחות 3 תאים.\nלדוגמה: עבור המערך שבציור הפעולה תחזיר 4\nהסבר:\nרצף העלייה הראשון, באורך 3: 20, 22, 25\nרצף העלייה השני, באורך 1: 24\nרצף העלייה השלישי, באורך 4: 23, 26, 27, 28\nרצף העלייה הרביעי, באורך 1: 25",
+        "figures": [
+          {
+            "type": "array",
+            "values": [
+              20,
+              22,
+              25,
+              24,
+              23,
+              26,
+              27,
+              28,
+              25
+            ],
+            "caption": "המערך arr"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "רצף העלייה הארוך ביותר בטמפרטורות",
+    "topic": "arrays",
+    "mainClass": "ArraysTargil16",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ArraysTargil16",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "longestIncrease",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static int longestIncrease(int[] arr)\nהפעולה מקבלת מערך arr של טמפרטורות בתקופה מסוימת, לפי סדר הימים (היום הראשון בתא 0, השני בתא 1 וכן הלאה). ידוע שהטמפרטורות בכל שני ימים סמוכים שונות.\nהפעולה מחזירה את האורך של רצף העלייה הארוך ביותר — רצף של ימים סמוכים שבו הטמפרטורה עולה מיום ליום. האורך הוא מספר הימים ברצף, ויום אחד לבדו הוא רצף באורך 1\nהנח שבמערך יש לפחות 3 תאים.\nלדוגמה: עבור המערך שבציור הפעולה תחזיר 4\nהסבר:\nרצף העלייה הראשון, באורך 3: 20, 22, 25\nרצף העלייה השני, באורך 1: 24\nרצף העלייה השלישי, באורך 4: 23, 26, 27, 28\nרצף העלייה הרביעי, באורך 1: 25",
+        "solution": "public static int longestIncrease(int[] arr) {\n    int max = 1;\n    int len = 1;   // אורך הרצף הנוכחי, בימים (יום אחד — 1)\n    for (int i = 1; i < arr.length; i++) {\n        if (arr[i] > arr[i - 1]) {\n            len++;\n        } else {\n            len = 1;   // רצף חדש מתחיל ביום i\n        }\n        if (len > max) {   // בודקים בכל צעד — כך גם הרצף האחרון נבדק\n            max = len;\n        }\n    }\n    return max;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ArraysTargil16",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(longestIncrease(new int[] { 20, 22, 25, 24, 23, 26, 27, 28, 25 }), 4));\nSystem.out.println(\"סעיף א, בדיקה 2 (כל המערך בעלייה): \" + check(longestIncrease(new int[] { 3, 5, 8, 12, 20 }), 5));\nSystem.out.println(\"סעיף א, בדיקה 3 (כל המערך בירידה): \" + check(longestIncrease(new int[] { 30, 25, 21, 18 }), 1));\nSystem.out.println(\"סעיף א, בדיקה 4 (הרצף הארוך בסוף): \" + check(longestIncrease(new int[] { 9, 5, 6, 2, 3, 4, 7 }), 4));\nSystem.out.println(\"סעיף א, בדיקה 5 (הרצף הארוך בהתחלה): \" + check(longestIncrease(new int[] { 1, 2, 3, 4, 0, 5, 1 }), 4));\nSystem.out.println(\"סעיף א, בדיקה 6 (שני רצפים ארוכים באותו אורך): \" + check(longestIncrease(new int[] { 10, 12, 14, 9, 11, 13, 8 }), 3));\nSystem.out.println(\"סעיף א, בדיקה 7 (טמפרטורות שליליות): \" + check(longestIncrease(new int[] { -5, -3, -4, -2, -1, 0, -6 }), 4));\nSystem.out.println(\"סעיף א, בדיקה 8 (בדיוק 3 תאים): \" + check(longestIncrease(new int[] { 7, 4, 9 }), 2));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (כל המערך בעלייה): נכון\nסעיף א, בדיקה 3 (כל המערך בירידה): נכון\nסעיף א, בדיקה 4 (הרצף הארוך בסוף): נכון\nסעיף א, בדיקה 5 (הרצף הארוך בהתחלה): נכון\nסעיף א, בדיקה 6 (שני רצפים ארוכים באותו אורך): נכון\nסעיף א, בדיקה 7 (טמפרטורות שליליות): נכון\nסעיף א, בדיקה 8 (בדיוק 3 תאים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "",
+      "sections": [
+        {
+          "label": "א",
+          "text": "ממש את הפעולה:\npublic static int LongestIncrease(int[] arr)\nהפעולה מקבלת מערך arr של טמפרטורות בתקופה מסוימת, לפי סדר הימים (היום הראשון בתא 0, השני בתא 1 וכן הלאה). ידוע שהטמפרטורות בכל שני ימים סמוכים שונות.\nהפעולה מחזירה את האורך של רצף העלייה הארוך ביותר — רצף של ימים סמוכים שבו הטמפרטורה עולה מיום ליום. האורך הוא מספר הימים ברצף, ויום אחד לבדו הוא רצף באורך 1\nהנח שבמערך יש לפחות 3 תאים.\nלדוגמה: עבור המערך שבציור הפעולה תחזיר 4\nהסבר:\nרצף העלייה הראשון, באורך 3: 20, 22, 25\nרצף העלייה השני, באורך 1: 24\nרצף העלייה השלישי, באורך 4: 23, 26, 27, 28\nרצף העלייה הרביעי, באורך 1: 25",
+          "figures": [
+            {
+              "type": "array",
+              "values": [
+                20,
+                22,
+                25,
+                24,
+                23,
+                26,
+                27,
+                28,
+                25
+              ],
+              "caption": "המערך arr"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "רצף העלייה הארוך ביותר בטמפרטורות",
+      "topic": "arrays",
+      "mainClass": "ArraysTargil16",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ArraysTargil16",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "LongestIncrease",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static int LongestIncrease(int[] arr)\nהפעולה מקבלת מערך arr של טמפרטורות בתקופה מסוימת, לפי סדר הימים (היום הראשון בתא 0, השני בתא 1 וכן הלאה). ידוע שהטמפרטורות בכל שני ימים סמוכים שונות.\nהפעולה מחזירה את האורך של רצף העלייה הארוך ביותר — רצף של ימים סמוכים שבו הטמפרטורה עולה מיום ליום. האורך הוא מספר הימים ברצף, ויום אחד לבדו הוא רצף באורך 1\nהנח שבמערך יש לפחות 3 תאים.\nלדוגמה: עבור המערך שבציור הפעולה תחזיר 4\nהסבר:\nרצף העלייה הראשון, באורך 3: 20, 22, 25\nרצף העלייה השני, באורך 1: 24\nרצף העלייה השלישי, באורך 4: 23, 26, 27, 28\nרצף העלייה הרביעי, באורך 1: 25",
+          "solution": "public static int LongestIncrease(int[] arr)\n{\n    int max = 1;\n    int len = 1;   // אורך הרצף הנוכחי, בימים (יום אחד — 1)\n    for (int i = 1; i < arr.Length; i++)\n    {\n        if (arr[i] > arr[i - 1])\n        {\n            len++;\n        }\n        else\n        {\n            len = 1;   // רצף חדש מתחיל ביום i\n        }\n        if (len > max) {   // בודקים בכל צעד — כך גם הרצף האחרון נבדק\n            max = len;\n        }\n    }\n    return max;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ArraysTargil16",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(LongestIncrease(new int[] { 20, 22, 25, 24, 23, 26, 27, 28, 25 }), 4));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (כל המערך בעלייה): \" + Check(LongestIncrease(new int[] { 3, 5, 8, 12, 20 }), 5));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (כל המערך בירידה): \" + Check(LongestIncrease(new int[] { 30, 25, 21, 18 }), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (הרצף הארוך בסוף): \" + Check(LongestIncrease(new int[] { 9, 5, 6, 2, 3, 4, 7 }), 4));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (הרצף הארוך בהתחלה): \" + Check(LongestIncrease(new int[] { 1, 2, 3, 4, 0, 5, 1 }), 4));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (שני רצפים ארוכים באותו אורך): \" + Check(LongestIncrease(new int[] { 10, 12, 14, 9, 11, 13, 8 }), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (טמפרטורות שליליות): \" + Check(LongestIncrease(new int[] { -5, -3, -4, -2, -1, 0, -6 }), 4));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (בדיוק 3 תאים): \" + Check(LongestIncrease(new int[] { 7, 4, 9 }), 2));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (כל המערך בעלייה): נכון\nסעיף א, בדיקה 3 (כל המערך בירידה): נכון\nסעיף א, בדיקה 4 (הרצף הארוך בסוף): נכון\nסעיף א, בדיקה 5 (הרצף הארוך בהתחלה): נכון\nסעיף א, בדיקה 6 (שני רצפים ארוכים באותו אורך): נכון\nסעיף א, בדיקה 7 (טמפרטורות שליליות): נכון\nסעיף א, בדיקה 8 (בדיוק 3 תאים): נכון"
+    }
+  }
+}
