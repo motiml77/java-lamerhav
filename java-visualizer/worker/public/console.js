@@ -541,7 +541,12 @@ function composer() {
   box.append(h('div', { class: 'hw-topics', role: 'tablist', 'aria-label': 'נושא' }, topics.map(t => {
     const n = ed.items.filter(id => bank[id] && bank[id].topic === t.id).length;
     return h('button', { type: 'button', role: 'tab', class: 'hw-topic', 'aria-selected': String(t.id === tp), 'data-topic': t.id,
-      onclick: () => { ed.topic = t.id; remember('topic', t.id); redraw(); } }, t.title, n ? h('span', { class: 'hw-tn' }, String(n)) : null);
+      onclick: () => {
+        ed.topic = t.id; remember('topic', t.id);
+        // הטופס נבנה מחדש: הפוקוס חוזר לנושא שנבחר (במקלדת — ממשיכים ב-Tab לשאלות שלו, לא מתחילים מראש הדף)
+        const again = redraw().querySelector(`.hw-topic[data-topic="${CSS.escape(t.id)}"]`);
+        if (again) again.focus();
+      } }, t.title, n ? h('span', { class: 'hw-tn' }, String(n)) : null);
   })));
   // השאלות של הנושא: לפי רמה ואז לפי השם
   const full = ed.items.length >= HW_MAX_ITEMS;
@@ -565,7 +570,13 @@ function composer() {
   // הנבחרות
   box.append(h('div', { class: 'hw-picked', id: 'hw-picked' }, ed.items.length
     ? [h('span', { class: 'small muted' }, `נבחרו (${ed.items.length} מתוך ${HW_MAX_ITEMS} לכל היותר):`), ed.items.map(id => h('span', { class: 'hw-chip', 'data-id': id }, qTitle(id),
-      h('button', { type: 'button', class: 'hw-x', 'aria-label': 'הסרה: ' + qTitle(id), onclick: () => { ed.items = ed.items.filter(x => x !== id); redraw(); } }, '×')))]
+      h('button', { type: 'button', class: 'hw-x', 'aria-label': 'הסרה: ' + qTitle(id), onclick: () => {
+        const at = ed.items.indexOf(id);
+        ed.items = ed.items.filter(x => x !== id);
+        // הפוקוס — על ההסרה של התגית שבאה במקומה (או האחרונה); בלי תגיות — על הנושא שנבחר
+        const n = redraw(), xs = n.querySelectorAll('.hw-x'), next = xs[Math.min(at, xs.length - 1)] || n.querySelector('.hw-topic[aria-selected="true"]');
+        if (next) next.focus();
+      } }, '×')))]
     : h('span', { class: 'small muted' }, 'עוד לא נבחרו שאלות. בוחרים נושא ולוחצים על שאלה כדי להוסיף אותה (עד 10).')));
   // שליחה
   const n = ed.items.length, word = n === 1 ? 'שאלה אחת' : n + ' שאלות';
