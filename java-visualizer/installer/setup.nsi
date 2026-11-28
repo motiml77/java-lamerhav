@@ -85,6 +85,12 @@ Var UPDATING      ; 1 — עדכון אוטומטי (/UPDATE): בסוף מופי
 Var INCOMPLETE    ; 1 — עדכון אוטומטי שלא הושלם (Eclipse / Visual Studio נפתחו בינתיים, קובץ נעול): build.txt לא מתעדכן,
                   ;     update.ps1 שומר את ההתקנה שהורדה ומתקין אותה שוב כשהכול נסגר (update-incomplete.txt — למה)
 Var ECLIPSE_BUSY  ; 1 — Eclipse פתוח בעדכון האוטומטי: לא נוגעים בקבצים שלו (dropins, המטמון) — הם נעולים
+Var INCOMPLETE_WHY ; למה העדכון לא הושלם (באנגלית, מופרד ב-"; ") — השורה השנייה ב-update-incomplete.txt, בשביל היומן והאבחון
+; העדכון האוטומטי "לא הושלם" — עם הסיבה
+!macro NOT_COMPLETE WHY
+  StrCpy $INCOMPLETE "1"
+  StrCpy $INCOMPLETE_WHY "$INCOMPLETE_WHY${WHY}; "
+!macroend
 
 ; אחוזי ההתקנה בעדכון אוטומטי (/UPDATE): שורה אחת "install 40" בקובץ ‎%TEMP%\dsviz-progress.txt‎ — החלון הקטן בפינה (notify.ps1)
 ; קורא אותו ומראה אחוזים. ההתקנה השקטה לא מראה כלום בעצמה, ולכן כל שלב מדווח כשהוא מתחיל (האחוזים — לפי כמה זמן כל שלב לוקח).
@@ -133,7 +139,7 @@ Function TryEclipseBeside
     ClearErrors
     CopyFiles /SILENT "$INSTDIR\${PLUGIN}" "$0\dropins\il.lamerhav.dsviz_${VERSION}.v${BUILDNO}.jar"
     ${If} ${Errors}
-      StrCpy $INCOMPLETE "1"
+      !insertmacro NOT_COMPLETE "Eclipse open: could not write $0\dropins"
       DetailPrint "Eclipse: לא הצלחתי לכתוב ל-$0\dropins"
     ${Else}
       DetailPrint "Eclipse: הגרסה החדשה נכתבה ב-$0\dropins (תיטען בהפעלה הבאה)"
@@ -163,7 +169,7 @@ Function TryEclipse
     CopyFiles /SILENT "$INSTDIR\${PLUGIN}" "$0\dropins"
     ${If} ${Errors}
       ${If} $UPDATING == "1"
-        StrCpy $INCOMPLETE "1"   ; קובץ נעול / אין הרשאה — לא מסמנים את הגרסה החדשה כמותקנת
+        !insertmacro NOT_COMPLETE "Eclipse: could not copy the plugin to $0\dropins"   ; קובץ נעול / אין הרשאה — לא מסמנים את הגרסה החדשה כמותקנת
       ${EndIf}
       DetailPrint "Eclipse: אין הרשאה לכתוב ל-$0\dropins — יש להריץ את ההתקנה כמנהל (לחיצה ימנית ← הפעל כמנהל)"
       MessageBox MB_OK|MB_ICONEXCLAMATION "ה-Eclipse שנמצא ב:$\r$\n$0$\r$\n$\r$\nנמצא בתיקייה מוגנת, ולכן אי אפשר להתקין בו בלי הרשאות מנהל.$\r$\n$\r$\nסגרו את ההתקנה, ולחצו על הקובץ DSViz-Setup.exe לחיצה ימנית ← 'הפעל כמנהל'." /SD IDOK
@@ -343,7 +349,7 @@ Function EnsureVisualStudioClosed
       Sleep 10000
       Goto check
     vs_busy:
-      StrCpy $INCOMPLETE "1"
+      !insertmacro NOT_COMPLETE "Visual Studio open (devenv.exe)"
       DetailPrint "Visual Studio פתוח — העדכון יושלם בסגירה הבאה"
       Goto done
     ${EndIf}
@@ -790,8 +796,9 @@ Function .onInstSuccess
   !insertmacro PROG 100
   ${If} $INCOMPLETE == "1"
     ; עדכון שלא הושלם: build.txt נשאר הישן — update.ps1 יתקין שוב (את אותו קובץ שהורד) כש-Eclipse / Visual Studio ייסגרו
+    ; שורה 1: הבנייה שלא הושלמה; שורה 2: למה (UTF-16 — גם נתיב בעברית נקרא נכון)
     FileOpen $0 "$INSTDIR\update-incomplete.txt" w
-    FileWrite $0 "${BUILDNO}"
+    FileWriteUTF16LE /BOM $0 "${BUILDNO}$\r$\n$INCOMPLETE_WHY$\r$\n"
     FileClose $0
     Return
   ${EndIf}
@@ -1011,7 +1018,7 @@ Section "-bank"
     Pop $0
     ${If} $0 == "2"
     ${AndIf} $UPDATING == "1"
-      StrCpy $INCOMPLETE "1"   ; המאגר לא נכנס ל-Eclipse (קובץ נעול)
+      !insertmacro NOT_COMPLETE "bank: could not write to an Eclipse dropins folder"   ; המאגר לא נכנס ל-Eclipse (קובץ נעול)
     ${EndIf}
     ; קיצורי המאגר בתפריט התחלה (בשביל Rider; ב-Visual Studio — הכפתורים בסרגל). בהתקנה חדשה ה-jar מגיע רק כאן (אחרי חלק ה-C#),
     ; לכן יוצרים אותם גם כאן. javaw דרך הצומת באנגלית (automata.ps1 -JavaPath) — שם משתמש בעברית
@@ -1037,7 +1044,7 @@ Section "-bank"
     Pop $0
     ${If} $0 == "2"
     ${AndIf} $UPDATING == "1"
-      StrCpy $INCOMPLETE "1"
+      !insertmacro NOT_COMPLETE "bank: could not write to an Eclipse dropins folder"
     ${EndIf}
     Push $0
   ${EndIf}

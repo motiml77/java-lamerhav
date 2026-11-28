@@ -41,10 +41,39 @@ function Download([string]$url, [string]$to) {
     }
     throw "לא ירד: $url"
 }
+# אבחון: מה רץ במחשב בזמן התקנה — כל 3 שניות, רק שינויים (תהליך שהופיע / נעלם), עם הזמן מתחילת ההתקנה. אלה התהליכים שההתקנה
+# מחכה להם או מתנגשת בהם: Visual Studio (devenv — "פתוח" ⇒ העדכון "לא הושלם"), VSIXInstaller, Eclipse, התקנה אחרת של DSViz, PowerShell של DSViz
+$script:traceNo = 0
+function StartTrace([string]$file) {
+    return Start-Job -ArgumentList $file -ScriptBlock {
+        param($f)
+        $t0 = Get-Date; $prev = @{}
+        while ($true) {
+            $now = @{}
+            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+                $_.Name -match '^(devenv|VSIXInstaller|eclipse|DSViz[\w.-]*|old-setup|Microsoft\.ServiceHub[\w.]*|ServiceHub[\w.]*|Code|msiexec|vs_installer\w*|setup|idea64|javaw?)\.exe$|^ns\w+\.tmp$' -or
+                ($_.Name -eq 'powershell.exe' -and [string]$_.CommandLine -match 'dsviz|DSViz')
+            } | ForEach-Object {
+                $c = [string]$_.CommandLine
+                $now[[string]$_.ProcessId] = ('[{0}<{1}] {2}  {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, $c.Substring(0, [Math]::Min(170, $c.Length)))
+            }
+            $s = [int]((Get-Date) - $t0).TotalSeconds
+            foreach ($k in $now.Keys) { if (-not $prev.ContainsKey($k)) { Add-Content -LiteralPath $f -Value ('{0,4}s + {1}' -f $s, $now[$k]) -Encoding UTF8 } }
+            foreach ($k in $prev.Keys) { if (-not $now.ContainsKey($k)) { Add-Content -LiteralPath $f -Value ('{0,4}s - {1}' -f $s, $prev[$k]) -Encoding UTF8 } }
+            $prev = $now
+            Start-Sleep 3
+        }
+    }
+}
 function Run([string]$exe, [string]$a) {
     # מחכים להתקנה עצמה, לא לתהליכי המשנה שלה (כמו update.ps1 אצל משתמשים): "-Wait" מחכה גם לכל צאצא, והמתקין של Visual Studio
     # (VSIXInstaller) משאיר לפעמים שירות רקע (Microsoft.ServiceHub.Controller) שחי עוד דקות ארוכות — והבדיקה נתקעה עד גבול הזמן.
     # גבול: 25 דקות להתקנה אחת; התקנה שלא נגמרת — כישלון, עם רשימת התהליכים שרצים
+    $script:traceNo++
+    $trace = Join-Path $Out ("trace-{0}-{1}.txt" -f $script:traceNo, ((Split-Path $exe -Leaf) -replace '\.exe$', ''))
+    Set-Content -LiteralPath $trace -Value "$(Split-Path $exe -Leaf) $a — $(Get-Date -Format 'HH:mm:ss')" -Encoding UTF8
+    $tj = StartTrace $trace
+    Start-Sleep 2   # שהדגימה הראשונה (מה רץ לפני ההתקנה) תיכנס
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $script:p = Start-Process $exe -ArgumentList $a -PassThru
     $null = $script:p.Handle   # בלי זה ExitCode ריק אחרי WaitForExit
@@ -53,11 +82,45 @@ function Run([string]$exe, [string]$a) {
         Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'DSViz|setup|powershell|devenv|VSIX|ServiceHub|java|tasklist|cmd' } |
             ForEach-Object { Write-Host ("     [{0}] {1}  {2}" -f $_.ProcessId, $_.Name, ([string]$_.CommandLine).Substring(0, [Math]::Min(160, ([string]$_.CommandLine).Length))) }
         try { $script:p.Kill() } catch { }
+        Stop-Job $tj -ErrorAction SilentlyContinue; Remove-Job $tj -Force -ErrorAction SilentlyContinue
         $script:fails++
         return -1
     }
+    Start-Sleep 3
+    Stop-Job $tj -ErrorAction SilentlyContinue; Remove-Job $tj -Force -ErrorAction SilentlyContinue
     Write-Host "  $(Split-Path $exe -Leaf) $a — $([int]$sw.Elapsed.TotalSeconds) שניות, קוד $($script:p.ExitCode)"
+    # מה רץ בזמן ההתקנה (תהליכים שהופיעו / נעלמו); Visual Studio פתוח בזמן עדכון — הסיבה הנפוצה ל"לא הושלם"
+    $tl = @(Get-Content -LiteralPath $trace -Encoding UTF8 | Select-Object -Skip 1)
+    $hot = @($tl | Where-Object { $_ -match '\] (devenv|VSIXInstaller|eclipse|DSViz-Setup-\d+|vs_installer\w*)\.exe' })
+    Write-Host "     תהליכים בזמן ההתקנה: $($tl.Count) שינויים (trace-$($script:traceNo)); devenv / VSIXInstaller / Eclipse / התקנה אחרת: $($hot.Count)"
+    $hot | Select-Object -First 16 | ForEach-Object { Write-Host "       $_" }
     return $script:p.ExitCode
+}
+# אבחון אחרי התקנה: האם העדכון סומן "לא הושלם" ולמה (update-incomplete.txt), מה קרה בהתקנת סרגל הכלים, ומה עוד רץ
+$script:vsixLines = 0
+function InstallState([string]$when) {
+    $inc = Join-Path $d 'update-incomplete.txt'
+    $why = if (Test-Path $inc) { ((Get-Content $inc -Raw) -replace "`r?`n", ' | ').Trim() } else { '(אין)' }
+    Write-Host "     [$when] update-incomplete.txt: $why"
+    $vl = Join-Path $d 'vsix-install.log'
+    if (Test-Path $vl) {
+        $all = @(Get-Content $vl -Encoding UTF8)
+        $all | Select-Object -Skip ([Math]::Min($script:vsixLines, $all.Count)) | Select-Object -Last 10 | ForEach-Object { Write-Host "     vsix-install.log: $_" }
+        $script:vsixLines = $all.Count
+    }
+    $run = @(Get-Process -Name devenv, VSIXInstaller, eclipse -ErrorAction SilentlyContinue | ForEach-Object { "$($_.ProcessName)[$($_.Id)]" })
+    Write-Host "     פתוחים עכשיו (devenv / VSIXInstaller / eclipse): $(if ($run.Count) { $run -join ', ' } else { 'אין' })"
+}
+function SaveLogs {
+    foreach ($f in 'vsix-install.log', 'update.log', 'update-incomplete.txt', 'build.txt') {
+        $p = Join-Path $d $f
+        if (Test-Path $p) { Copy-Item $p (Join-Path $Out "dsviz-$f") -Force -ErrorAction SilentlyContinue }
+    }
+    $ld = Join-Path $Out 'vsix-logs'
+    New-Item -ItemType Directory -Force $ld | Out-Null
+    Get-ChildItem (Join-Path $d 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Copy-Item -Destination $ld -Force -ErrorAction SilentlyContinue
+    Get-ChildItem $env:TEMP -Filter 'dd_VSIXInstaller*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 8 |
+        Copy-Item -Destination $ld -Force -ErrorAction SilentlyContinue
 }
 function TreeHash([string]$d) {
     if (-not (Test-Path -LiteralPath $d)) { return '' }
@@ -182,6 +245,7 @@ $tmpOld = Join-Path $env:RUNNER_TEMP 'old-setup.exe'
 switch ($Scenario) {
     'fresh' {
         $c = Run $Setup '/S /LANG=both'
+        InstallState 'חדשה'
         Check 'התקנה חדשה הסתיימה (קוד 0)' ($c -eq 0)
         Check 'DSViz הותקן (dsviz.jar, jdk)' ((Test-Path "$d\dsviz.jar") -and (Test-Path "$d\jdk\bin\javaw.exe"))
         CheckBuild 'חדשה'
@@ -189,6 +253,7 @@ switch ($Scenario) {
         OpenBankGate 'fresh-bank-gate'
         CheckAutomata 'fresh-automata'
         $c = Run $Setup '/S /UPDATE'
+        InstallState 'עדכון שני'
         Check 'עדכון שני (/S /UPDATE) הסתיים (קוד 0)' ($c -eq 0)
         Check 'אחרי עדכון: הקיצור "מודלים חישוביים" עדיין בשולחן העבודה' (Test-Path $lnkAut)
         $s2 = BankState; CheckBank 'עדכון חוזר' $s2
@@ -217,6 +282,7 @@ switch ($Scenario) {
     'upgrade' {
         Download $OldUrl $tmpOld
         $c = Run $tmpOld '/S /LANG=both'
+        InstallState 'master'
         Check 'ההתקנה הציבורית הנוכחית (master) הותקנה' ($c -eq 0 -and (Test-Path "$d\dsviz.jar"))
         $before = BankState
         # ההתקנה שב-master כבר כוללת את המאגר (מאז build 202611080427) — רק רושמים מה היה; הבדיקות שאחרי העדכון הן העיקר (מאגר אחד, בלי כפילות)
@@ -224,6 +290,7 @@ switch ($Scenario) {
         Check 'לפני: התוסף הראשי ב-Eclipse וב-IntelliJ' ($before.EclMain -eq 1 -and $before.IjMain)
         $oldBuild = (Get-Content "$d\build.txt" -Raw).Trim(); Write-Host "     build לפני: $oldBuild"
         $c = Run $Setup '/S /UPDATE'
+        InstallState 'אחרי עדכון'
         Check 'עדכון (/S /UPDATE) הסתיים (קוד 0)' ($c -eq 0)
         CheckBuild 'אחרי עדכון'
         Check 'ה-build עלה' ([int64]$oldBuild -lt $Build)
@@ -231,12 +298,14 @@ switch ($Scenario) {
         Check 'lang.txt נשאר both (השפות לא השתנו)' ((Get-Content "$d\lang.txt" -Raw).Trim() -eq 'both')
         OpenBankGate 'upgrade-bank-gate'
         $c = Run $Setup '/S /UPDATE'
+        InstallState 'עדכון חוזר'
         $s2 = BankState; CheckBank 'עדכון חוזר' $s2
         Check 'אידמפוטנטי: אותם קבצים אחרי עדכון חוזר' (($s1.EclBankHash -eq $s2.EclBankHash) -and ($s1.IjBank -eq $s2.IjBank) -and ($s1.VsJar -eq $s2.VsJar))
     }
     'lab' {
         Download $LabUrl $tmpOld
         $c = Run $tmpOld '/S'
+        InstallState 'מעבדה ישנה'
         Check 'DSViz-Lab-Setup.exe הישן הותקן' ($c -eq 0 -and (Test-Path "$d\dsviz.jar"))
         $labDir = Join-Path $env:LOCALAPPDATA 'DSViz-Lab'
         $before = BankState
@@ -244,6 +313,7 @@ switch ($Scenario) {
         Check 'לפני (מעבדה): המאגר מותקן (Eclipse, IntelliJ, Visual Studio)' ($before.EclBank -eq 1 -and $before.IjBank -ne '' -and $before.VsJar -ne '' -and (Test-Path $lnk1))
         Check 'לפני (מעבדה): DSViz-Lab רשום ויש לו תיקייה' ((Test-Path $labKey) -and (Test-Path $labDir))
         $c = Run $Setup '/S /UPDATE'
+        InstallState 'עדכון מעל מעבדה'
         Check 'עדכון (/S /UPDATE) מעל מעבדה הסתיים (קוד 0)' ($c -eq 0)
         CheckBuild 'אחרי עדכון מעל מעבדה'
         $s1 = BankState; CheckBank 'אחרי עדכון מעל מעבדה' $s1
@@ -251,6 +321,7 @@ switch ($Scenario) {
         Check 'DSViz-Lab הוחלף: אין רישום ואין תיקייה (ההסרה שלו לא תמחק את המאגר)' (-not (Test-Path $labKey) -and -not (Test-Path $labDir))
         OpenBankGate 'lab-bank-gate'
         $c = Run $Setup '/S /UPDATE'
+        InstallState 'עדכון חוזר'
         $s2 = BankState; CheckBank 'עדכון חוזר' $s2
         Check 'אידמפוטנטי: אותם קבצים אחרי עדכון חוזר' (($s1.EclBankHash -eq $s2.EclBankHash) -and ($s1.IjBank -eq $s2.IjBank) -and ($s1.VsJar -eq $s2.VsJar))
     }
@@ -266,6 +337,7 @@ switch ($Scenario) {
         Check 'העטיפה (DSViz-Lab-Setup.exe) נבנתה' (Test-Path "$outd\DSViz-Lab-Setup.exe")
         Write-Host "     גודל העטיפה: $([int]((Get-Item "$outd\DSViz-Lab-Setup.exe").Length / 1MB)) MB"
         $c = Run "$outd\DSViz-Lab-Setup.exe" '/S'
+        InstallState 'עטיפה'
         Check 'העטיפה הותקנה בשקט (קוד 0)' ($c -eq 0)
         CheckBuild 'עטיפה'
         $s1 = BankState; CheckBank 'עטיפה' $s1
@@ -273,6 +345,7 @@ switch ($Scenario) {
         OpenBankGate 'labwrap-bank-gate'
     }
 }
+SaveLogs
 Write-Host ""
 Write-Host "$(if ($script:fails) { "$($script:fails) נכשלו" } else { 'הכול עבר' })"
 exit $script:fails
