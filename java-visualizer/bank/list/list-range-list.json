@@ -1,0 +1,165 @@
+{
+  "id": "list-range-list",
+  "topic": "list",
+  "level": "medium",
+  "title": "רשימת הטווחים",
+  "question": {
+    "intro": "L היא רשימה (שרשרת חוליות) של מספרים שלמים שונים זה מזה, הממוינים בסדר עולה.\n\"רשימת הטווחים\" של L היא רשימה חדשה שנבנית כך: עבור כל רצף של מספרים עוקבים ב-L יש ברשימת הטווחים איבר אחד, ובו שני מספרים — המספר הקטן ביותר ברצף והמספר הגדול ביותר ברצף.\nרצף יכול להיות באורך 1 או יותר. רצף באורך 1 מיוצג ברשימת הטווחים על ידי איבר ששני המספרים בו שווים.\nלדוגמה: עבור הרשימה L שבציור הראשון, רשימת הטווחים היא הרשימה שבציור השני.\nהמחלקה RangeNode מייצגת איבר ברשימת הטווחים. יש לה שתי תכונות מטיפוס שלם: from — המספר הקטן ביותר ברצף, ו-to — המספר הגדול ביותר ברצף, ופעולה בונה RangeNode(int from, int to).\nהנח שלכל אחת מהתכונות יש פעולות get ו-set (במעטפת המחלקה כבר כתובה).",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה createRangeList, המקבלת רשימה לא ריקה sourceList של מספרים שלמים שונים זה מזה, הממוינים בסדר עולה, ומחזירה את רשימת הטווחים שלה.\nכותרת הפעולה:\npublic static Node<RangeNode> createRangeList(Node<Integer> sourceList)\nהפעולה מקבלת הפניה לחוליה הראשונה ברשימה sourceList, ומחזירה הפניה לחוליה הראשונה ברשימת הטווחים. הרשימה sourceList לא תשתנה.\nאתה יכול להשתמש בפעולות get ו-set ובפעולה הבונה של המחלקה RangeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              3,
+              4,
+              5,
+              12,
+              19,
+              20,
+              100,
+              101,
+              102,
+              103,
+              104
+            ],
+            "caption": "הרשימה L"
+          },
+          {
+            "type": "list",
+            "values": [
+              "(3,5)",
+              "(12,12)",
+              "(19,20)",
+              "(100,104)"
+            ],
+            "caption": "רשימת הטווחים של L: בכל חוליה (from,to) של RangeNode"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "רשימת הטווחים",
+    "topic": "list",
+    "mainClass": "ListTargil10",
+    "imports": [],
+    "classes": [
+      {
+        "name": "RangeNode",
+        "code": "public class RangeNode {\n    private int from;   // המספר הקטן ביותר ברצף\n    private int to;     // המספר הגדול ביותר ברצף\n\n    public RangeNode(int from, int to) {\n        this.from = from;\n        this.to = to;\n    }\n\n    public int getFrom() { return from; }\n    public void setFrom(int from) { this.from = from; }\n    public int getTo() { return to; }\n    public void setTo(int to) { this.to = to; }\n\n    public String toString() {\n        return \"(\" + from + \",\" + to + \")\";\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil10",
+        "isStatic": true,
+        "returnType": "Node<RangeNode>",
+        "methodName": "createRangeList",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "sourceList"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה createRangeList, המקבלת רשימה לא ריקה sourceList של מספרים שלמים שונים זה מזה, הממוינים בסדר עולה, ומחזירה את רשימת הטווחים שלה.\nכותרת הפעולה:\npublic static Node<RangeNode> createRangeList(Node<Integer> sourceList)\nהפעולה מקבלת הפניה לחוליה הראשונה ברשימה sourceList, ומחזירה הפניה לחוליה הראשונה ברשימת הטווחים. הרשימה sourceList לא תשתנה.\nאתה יכול להשתמש בפעולות get ו-set ובפעולה הבונה של המחלקה RangeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.",
+        "solution": "public static Node<RangeNode> createRangeList(Node<Integer> sourceList) {\n    Node<RangeNode> first = null;   // החוליה הראשונה ברשימת הטווחים\n    Node<RangeNode> last = null;    // החוליה האחרונה שנוספה לה\n    Node<Integer> p = sourceList;\n    while (p != null) {\n        // p בתחילת רצף: מתקדמים כל עוד המספר הבא גדול ב-1 מהאחרון ברצף\n        int from = p.getValue();\n        int to = from;\n        while (p.getNext() != null && p.getNext().getValue() == to + 1) {\n            p = p.getNext();\n            to = p.getValue();\n        }\n        Node<RangeNode> node = new Node<RangeNode>(new RangeNode(from, to));\n        if (first == null) {\n            first = node;\n        } else {\n            last.setNext(node);\n        }\n        last = node;\n        p = p.getNext();   // תחילת הרצף הבא\n    }\n    return first;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil10",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// רשימה עם הערכים לפי הסדר (הראשון — בחוליה הראשונה)\npublic static Node<Integer> build(int[] values) {\n    Node<Integer> first = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        first = new Node<Integer>(values[i], first);\n    }\n    return first;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Node<Integer> lst = build(new int[] { 3, 4, 5, 12, 19, 20, 100, 101, 102, 103, 104 });   // הרשימה L מהציור\nSystem.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(createRangeList(lst), \"(3,5) -> (12,12) -> (19,20) -> (100,104) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (הרשימה L לא השתנתה): \" + check(lst, \"3 -> 4 -> 5 -> 12 -> 19 -> 20 -> 100 -> 101 -> 102 -> 103 -> 104 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (איבר אחד): \" + check(createRangeList(build(new int[] { 7 })), \"(7,7) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (כל המספרים עוקבים — טווח אחד): \" + check(createRangeList(build(new int[] { 4, 5, 6, 7 })), \"(4,7) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (אין שני מספרים עוקבים): \" + check(createRangeList(build(new int[] { 1, 3, 5, 9 })), \"(1,1) -> (3,3) -> (5,5) -> (9,9) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 6 (רצף בסוף הרשימה): \" + check(createRangeList(build(new int[] { 2, 10, 11, 12 })), \"(2,2) -> (10,12) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 7 (רצף בתחילת הרשימה): \" + check(createRangeList(build(new int[] { 1, 2, 3, 8 })), \"(1,3) -> (8,8) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 8 (מספרים שליליים ו-0): \" + check(createRangeList(build(new int[] { -2, -1, 0, 3 })), \"(-2,0) -> (3,3) -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 9 (הפרש של 2 בין שני רצפים): \" + check(createRangeList(build(new int[] { 5, 6, 8, 9 })), \"(5,6) -> (8,9) -> null\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (הרשימה L לא השתנתה): נכון\nסעיף א, בדיקה 3 (איבר אחד): נכון\nסעיף א, בדיקה 4 (כל המספרים עוקבים — טווח אחד): נכון\nסעיף א, בדיקה 5 (אין שני מספרים עוקבים): נכון\nסעיף א, בדיקה 6 (רצף בסוף הרשימה): נכון\nסעיף א, בדיקה 7 (רצף בתחילת הרשימה): נכון\nסעיף א, בדיקה 8 (מספרים שליליים ו-0): נכון\nסעיף א, בדיקה 9 (הפרש של 2 בין שני רצפים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "L היא רשימה (שרשרת חוליות) של מספרים שלמים שונים זה מזה, הממוינים בסדר עולה.\n\"רשימת הטווחים\" של L היא רשימה חדשה שנבנית כך: עבור כל רצף של מספרים עוקבים ב-L יש ברשימת הטווחים איבר אחד, ובו שני מספרים — המספר הקטן ביותר ברצף והמספר הגדול ביותר ברצף.\nרצף יכול להיות באורך 1 או יותר. רצף באורך 1 מיוצג ברשימת הטווחים על ידי איבר ששני המספרים בו שווים.\nלדוגמה: עבור הרשימה L שבציור הראשון, רשימת הטווחים היא הרשימה שבציור השני.\nהמחלקה RangeNode מייצגת איבר ברשימת הטווחים. יש לה שתי תכונות מטיפוס שלם: from — המספר הקטן ביותר ברצף, ו-to — המספר הגדול ביותר ברצף, ופעולה בונה RangeNode(int from, int to).\nהנח שלכל אחת מהתכונות יש פעולות get ו-set (במעטפת המחלקה כבר כתובה).",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה CreateRangeList, המקבלת רשימה לא ריקה sourceList של מספרים שלמים שונים זה מזה, הממוינים בסדר עולה, ומחזירה את רשימת הטווחים שלה.\nכותרת הפעולה:\npublic static Node<RangeNode> CreateRangeList(Node<int> sourceList)\nהפעולה מקבלת הפניה לחוליה הראשונה ברשימה sourceList, ומחזירה הפניה לחוליה הראשונה ברשימת הטווחים. הרשימה sourceList לא תשתנה.\nאתה יכול להשתמש בפעולות get ו-set ובפעולה הבונה של המחלקה RangeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                3,
+                4,
+                5,
+                12,
+                19,
+                20,
+                100,
+                101,
+                102,
+                103,
+                104
+              ],
+              "caption": "הרשימה L"
+            },
+            {
+              "type": "list",
+              "values": [
+                "(3,5)",
+                "(12,12)",
+                "(19,20)",
+                "(100,104)"
+              ],
+              "caption": "רשימת הטווחים של L: בכל חוליה (from,to) של RangeNode"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "רשימת הטווחים",
+      "topic": "list",
+      "mainClass": "ListTargil10",
+      "imports": [],
+      "classes": [
+        {
+          "name": "RangeNode",
+          "code": "public class RangeNode\n{\n    private int from;   // המספר הקטן ביותר ברצף\n    private int to;     // המספר הגדול ביותר ברצף\n\n    public RangeNode(int from, int to)\n    {\n        this.from = from;\n        this.to = to;\n    }\n\n    public int GetFrom() { return from; }\n    public void SetFrom(int from) { this.from = from; }\n    public int GetTo() { return to; }\n    public void SetTo(int to) { this.to = to; }\n\n    public override string ToString()\n    {\n        return \"(\" + from + \",\" + to + \")\";\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil10",
+          "isStatic": true,
+          "returnType": "Node<RangeNode>",
+          "methodName": "CreateRangeList",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "sourceList"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה CreateRangeList, המקבלת רשימה לא ריקה sourceList של מספרים שלמים שונים זה מזה, הממוינים בסדר עולה, ומחזירה את רשימת הטווחים שלה.\nכותרת הפעולה:\npublic static Node<RangeNode> CreateRangeList(Node<int> sourceList)\nהפעולה מקבלת הפניה לחוליה הראשונה ברשימה sourceList, ומחזירה הפניה לחוליה הראשונה ברשימת הטווחים. הרשימה sourceList לא תשתנה.\nאתה יכול להשתמש בפעולות get ו-set ובפעולה הבונה של המחלקה RangeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.",
+          "solution": "public static Node<RangeNode> CreateRangeList(Node<int> sourceList)\n{\n    Node<RangeNode> first = null;   // החוליה הראשונה ברשימת הטווחים\n    Node<RangeNode> last = null;    // החוליה האחרונה שנוספה לה\n    Node<int> p = sourceList;\n    while (p != null)\n    {\n        // p בתחילת רצף: מתקדמים כל עוד המספר הבא גדול ב-1 מהאחרון ברצף\n        int from = p.GetValue();\n        int to = from;\n        while (p.GetNext() != null && p.GetNext().GetValue() == to + 1)\n        {\n            p = p.GetNext();\n            to = p.GetValue();\n        }\n        Node<RangeNode> node = new Node<RangeNode>(new RangeNode(from, to));\n        if (first == null)\n        {\n            first = node;\n        }\n        else\n        {\n            last.SetNext(node);\n        }\n        last = node;\n        p = p.GetNext();   // תחילת הרצף הבא\n    }\n    return first;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil10",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    if (got is Node<int>)   // את הרשימה בונים כאן כטקסט — כמו בכל ספרייה (ב-Unit4.dll של בית הספר ToString של חוליה מחזיר רק את הערך)\n    {\n        g = \"\";\n        for (Node<int> p = (Node<int>)got; p != null; p = p.GetNext())\n        {\n            g += p.GetValue() + \" -> \";\n        }\n        g += \"null\";\n    }\n    if (got is Node<RangeNode>)\n    {\n        g = \"\";\n        for (Node<RangeNode> p = (Node<RangeNode>)got; p != null; p = p.GetNext())\n        {\n            g += p.GetValue() + \" -> \";\n        }\n        g += \"null\";\n    }\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// רשימה עם הערכים לפי הסדר (הראשון — בחוליה הראשונה)\npublic static Node<int> Build(int[] values)\n{\n    Node<int> first = null;\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        first = new Node<int>(values[i], first);\n    }\n    return first;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Node<int> lst = Build(new int[] { 3, 4, 5, 12, 19, 20, 100, 101, 102, 103, 104 });   // הרשימה L מהציור\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(CreateRangeList(lst), \"(3,5) -> (12,12) -> (19,20) -> (100,104) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (הרשימה L לא השתנתה): \" + Check(lst, \"3 -> 4 -> 5 -> 12 -> 19 -> 20 -> 100 -> 101 -> 102 -> 103 -> 104 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (איבר אחד): \" + Check(CreateRangeList(Build(new int[] { 7 })), \"(7,7) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (כל המספרים עוקבים — טווח אחד): \" + Check(CreateRangeList(Build(new int[] { 4, 5, 6, 7 })), \"(4,7) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (אין שני מספרים עוקבים): \" + Check(CreateRangeList(Build(new int[] { 1, 3, 5, 9 })), \"(1,1) -> (3,3) -> (5,5) -> (9,9) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (רצף בסוף הרשימה): \" + Check(CreateRangeList(Build(new int[] { 2, 10, 11, 12 })), \"(2,2) -> (10,12) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (רצף בתחילת הרשימה): \" + Check(CreateRangeList(Build(new int[] { 1, 2, 3, 8 })), \"(1,3) -> (8,8) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (מספרים שליליים ו-0): \" + Check(CreateRangeList(Build(new int[] { -2, -1, 0, 3 })), \"(-2,0) -> (3,3) -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 9 (הפרש של 2 בין שני רצפים): \" + Check(CreateRangeList(Build(new int[] { 5, 6, 8, 9 })), \"(5,6) -> (8,9) -> null\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (הרשימה L לא השתנתה): נכון\nסעיף א, בדיקה 3 (איבר אחד): נכון\nסעיף א, בדיקה 4 (כל המספרים עוקבים — טווח אחד): נכון\nסעיף א, בדיקה 5 (אין שני מספרים עוקבים): נכון\nסעיף א, בדיקה 6 (רצף בסוף הרשימה): נכון\nסעיף א, בדיקה 7 (רצף בתחילת הרשימה): נכון\nסעיף א, בדיקה 8 (מספרים שליליים ו-0): נכון\nסעיף א, בדיקה 9 (הפרש של 2 בין שני רצפים): נכון"
+    }
+  }
+}
