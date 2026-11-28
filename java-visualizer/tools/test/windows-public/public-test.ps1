@@ -341,7 +341,9 @@ switch ($Scenario) {
         $old = '202001010000'
         Set-Content "$d\build.txt" $old -NoNewline
         Remove-Item "$d\update-incomplete.txt" -Force -ErrorAction SilentlyContinue
-        $bg = Start-Process $fake -ArgumentList '/c', 'ping -n 45 127.0.0.1 >nul & rem /updateconfiguration' -WindowStyle Hidden -PassThru
+        # כמו האמיתי אחרי התקנה של סרגל הכלים (85–248 שניות בתרחיש lab): יותר מהדקה שהתקנה ישנה (עד 1.0.7) חיכתה לפני "לא הושלם",
+        # ופחות מ-5 הדקות שההתקנה מחכה עכשיו ל-devenv שרץ ברקע
+        $bg = Start-Process $fake -ArgumentList '/c', 'ping -n 150 127.0.0.1 >nul & rem /updateconfiguration' -WindowStyle Hidden -PassThru
         Start-Sleep 2
         Write-Host "     devenv ברקע: [$($bg.Id)] $((Get-CimInstance Win32_Process -Filter "ProcessId=$($bg.Id)").CommandLine)"
         $c = Run $Setup '/S /UPDATE'
