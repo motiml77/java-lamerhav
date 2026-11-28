@@ -1,0 +1,243 @@
+{
+  "id": "inheritance-zoozoo-talk",
+  "topic": "inheritance",
+  "level": "hard",
+  "title": "גן החיות ZooZoo — היררכיה, מעקב ופלט",
+  "question": {
+    "intro": "בגן החיות \"ZooZoo\" בעלי החיים יודעים \"לדבר\". חיות רעבות משמיעות את קולן בדרישה לקבל אוכל. כאשר מטפל מגיע להאכיל את החיות, החיות מקבלות את פניו בקריאות שמחה. החיות משמיעות קול גם כשהן מסיימות לאכול.\nבתרגיל נמצא פרויקט המדמה את גן החיות (ZooZoo), את בעלי החיים שבו ואת מה שהם משמיעים. הקוד של המחלקות נתון, ואין לשנות אותו.\nבעל חיים (Animal) יכול להיות זוחל (Reptile) או בעל חיים ימי (Marine).\nזוחל יכול להיות נחש (Snake) או תנין (Crocodile).\nבעל חיים ימי יכול להיות דג זהב (GoldFish).\nלכל בעל חיים נשמר שמו (name). לזוחל נשמר גם האורך שלו (len), ולבעל חיים ימי נשמר גם עומק הצלילה המקסימלי שלו (depth).\nהפעולה hungry מחזירה את דבריו של בעל חיים רעב.\nהפעולה caretaker מחזירה את דבריו של בעל חיים המקבל את פני המטפל שלו.\nהפעולה satisfied מחזירה את דבריו של בעל חיים שסיים לאכול.\nהתוכנית הראשית של הפרויקט (במבחן — הפעולה main במחלקה Test):\nZooZoo zoo = new ZooZoo();\nzoo.print();\nבכל הסעיפים עונים לפי הקוד של המחלקות, בלי להריץ.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "במבחן התבקשת לסרטט את היררכיית המחלקות המוגדרות בפרויקט, בעזרת חץ של ירושה וחץ של הכלה. כאן, במקום הסרטוט:\nכתוב פעולה ששמה arrow, המקבלת שמות של שתי מחלקות מהפרויקט, a ו-b, ומחזירה איזה חץ יוצא בסרטוט מהמחלקה a אל המחלקה b:\n\"ירושה\" — אם המחלקה a יורשת ישירות מהמחלקה b\n\"הכלה\" — אם במחלקה a יש תכונה שמכילה עצמים מטיפוס המחלקה b\n\"אין\" — אם אין חץ מהמחלקה a אל המחלקה b\nלדוגמה: עבור \"Reptile\" ו-\"Animal\" הפעולה תחזיר \"ירושה\"\nשים לב: חץ של ירושה יוצא ממחלקה רק אל המחלקה שהיא יורשת ממנה ישירות."
+      },
+      {
+        "label": "ב",
+        "text": "התכונה count של המחלקה Animal היא תכונה סטטית: היא אחת, משותפת לכל בעלי החיים. בתחילת התוכנית ערכה 0\nעקוב אחר הפעולה הבונה של ZooZoo.\nכתוב פעולה ששמה countAfter, המקבלת מספר i (בין 0 ל-3), ומחזירה את ערכה של התכונה count מיד אחרי שנבנה בעל החיים שנכנס לתא i של המערך animals."
+      },
+      {
+        "label": "ג",
+        "text": "עקוב אחר התוכנית הראשית. הפעולה print מדפיסה 16 שורות.\nכתוב פעולה ששמה printedLine, המקבלת מספר k (בין 1 ל-16), ומחזירה את השורה ה-k שהתוכנית מדפיסה.\nלדוגמה: עבור k שווה 1 הפעולה תחזיר \"snaki is hungry!\"\nרמז: בפעולה הבונה של Crocodile — מה ערכה של התכונה count ברגע שהשם של התנין נקבע?\nאחרי שפתרת — הרץ בהרצה הוויזואלית, ועקוב אחר ערכי המשתנים ואחר ערכי התכונות של כל עצם."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "גן החיות ZooZoo — היררכיה, מעקב ופלט",
+    "topic": "inheritance",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Animal",
+        "code": "public class Animal {\n    private String name;           // שם בעל החיים\n    public static int count = 0;   // מונה בעלי חיים\n\n    public Animal(String name) {\n        this.name = name;\n        count++;\n    }\n\n    public String hungry() { return this.name + \" is hungry!\"; }   // רעב\n    public String caretaker() { return \"Yammi\"; }                   // קבלת המטפלים\n    public String satisfied() { return \"Finish eating\"; }           // סיים לאכול\n}"
+      },
+      {
+        "name": "Reptile",
+        "code": "public class Reptile extends Animal {\n    private int len;   // אורך\n\n    public Reptile(String name, int len) {\n        super(name);\n        this.len = len;\n    }\n\n    public String caretaker() { return \"Crawling: \" + super.caretaker(); }\n}"
+      },
+      {
+        "name": "Snake",
+        "code": "public class Snake extends Reptile {\n    public Snake(String name, int len) { super(name, len); }\n    public String satisfied() { return \"Tssss\"; }\n}"
+      },
+      {
+        "name": "Crocodile",
+        "code": "public class Crocodile extends Reptile {\n    public Crocodile(int len) { super(\"Crocki\" + count, len); }\n    public String satisfied() { return super.satisfied() + \" Whaamm\"; }\n}"
+      },
+      {
+        "name": "Marine",
+        "code": "public class Marine extends Animal {\n    private double depth;   // עומק\n\n    public Marine(String name, double depth) {\n        super(name);\n        this.depth = depth;\n    }\n\n    public String caretaker() { return \"Swimming\"; }\n}"
+      },
+      {
+        "name": "GoldFish",
+        "code": "public class GoldFish extends Marine {\n    public GoldFish(String name) { super(name, 0.2); }\n    public String satisfied() { return \"Bloop bloop\"; }\n}"
+      },
+      {
+        "name": "ZooZoo",
+        "code": "public class ZooZoo {\n    private Animal[] animals;\n\n    public ZooZoo() {\n        this.animals = new Animal[4];\n        this.animals[0] = new Snake(\"snaki\", 50);\n        this.animals[1] = new Crocodile(78);\n        this.animals[2] = new GoldFish(\"goldi\");\n        this.animals[3] = new Crocodile(103);\n    }\n\n    public void print() {\n        for (int i = 0; i < this.animals.length; i++) {\n            System.out.println(this.animals[i].hungry());\n            System.out.println(this.animals[i].caretaker());\n            System.out.println(this.animals[i].satisfied());\n            System.out.println(\"****\");\n        }\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "String",
+        "methodName": "arrow",
+        "parameters": [
+          {
+            "type": "String",
+            "name": "a"
+          },
+          {
+            "type": "String",
+            "name": "b"
+          }
+        ],
+        "instructions": "במבחן התבקשת לסרטט את היררכיית המחלקות המוגדרות בפרויקט, בעזרת חץ של ירושה וחץ של הכלה. כאן, במקום הסרטוט:\nכתוב פעולה ששמה arrow, המקבלת שמות של שתי מחלקות מהפרויקט, a ו-b, ומחזירה איזה חץ יוצא בסרטוט מהמחלקה a אל המחלקה b:\n\"ירושה\" — אם המחלקה a יורשת ישירות מהמחלקה b\n\"הכלה\" — אם במחלקה a יש תכונה שמכילה עצמים מטיפוס המחלקה b\n\"אין\" — אם אין חץ מהמחלקה a אל המחלקה b\nלדוגמה: עבור \"Reptile\" ו-\"Animal\" הפעולה תחזיר \"ירושה\"\nשים לב: חץ של ירושה יוצא ממחלקה רק אל המחלקה שהיא יורשת ממנה ישירות.",
+        "solution": "public static String arrow(String a, String b) {\n    // הכלה: במחלקה ZooZoo יש תכונה שהיא מערך של Animal\n    if (a.equals(\"ZooZoo\") && b.equals(\"Animal\")) {\n        return \"הכלה\";\n    }\n    // ירושה: כל מחלקה יורשת ישירות ממחלקה אחת בלבד\n    if ((a.equals(\"Reptile\") || a.equals(\"Marine\")) && b.equals(\"Animal\")) {\n        return \"ירושה\";\n    }\n    if ((a.equals(\"Snake\") || a.equals(\"Crocodile\")) && b.equals(\"Reptile\")) {\n        return \"ירושה\";\n    }\n    if (a.equals(\"GoldFish\") && b.equals(\"Marine\")) {\n        return \"ירושה\";\n    }\n    return \"אין\";\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "countAfter",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "i"
+          }
+        ],
+        "instructions": "התכונה count של המחלקה Animal היא תכונה סטטית: היא אחת, משותפת לכל בעלי החיים. בתחילת התוכנית ערכה 0\nעקוב אחר הפעולה הבונה של ZooZoo.\nכתוב פעולה ששמה countAfter, המקבלת מספר i (בין 0 ל-3), ומחזירה את ערכה של התכונה count מיד אחרי שנבנה בעל החיים שנכנס לתא i של המערך animals.",
+        "solution": "public static int countAfter(int i) {\n    // כל בנייה של בעל חיים (נחש, תנין, דג זהב) מגיעה בסוף לפעולה הבונה של Animal, ושם count גדל ב-1\n    return i + 1;\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "String",
+        "methodName": "printedLine",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "k"
+          }
+        ],
+        "instructions": "עקוב אחר התוכנית הראשית. הפעולה print מדפיסה 16 שורות.\nכתוב פעולה ששמה printedLine, המקבלת מספר k (בין 1 ל-16), ומחזירה את השורה ה-k שהתוכנית מדפיסה.\nלדוגמה: עבור k שווה 1 הפעולה תחזיר \"snaki is hungry!\"\nרמז: בפעולה הבונה של Crocodile — מה ערכה של התכונה count ברגע שהשם של התנין נקבע?\nאחרי שפתרת — הרץ בהרצה הוויזואלית, ועקוב אחר ערכי המשתנים ואחר ערכי התכונות של כל עצם.",
+        "solution": "public static String printedLine(int k) {\n    String[] lines = {\n        \"snaki is hungry!\", \"Crawling: Yammi\", \"Tssss\", \"****\",\n        // השם של התנין נקבע לפני שהפעולה הבונה של Animal רצה: \"Crocki\" + count כש-count עדיין 1\n        \"Crocki1 is hungry!\", \"Crawling: Yammi\", \"Finish eating Whaamm\", \"****\",\n        \"goldi is hungry!\", \"Swimming\", \"Bloop bloop\", \"****\",\n        // כשהתנין השני נבנה כבר נבנו שלושה בעלי חיים: count שווה 3\n        \"Crocki3 is hungry!\", \"Crawling: Yammi\", \"Finish eating Whaamm\", \"****\"\n    };\n    return lines[k - 1];\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// הבדיקה של סעיף א. התשובה לא כתובה כאן בגלוי: היא נקבעת לפי השארית של key בחלוקה ל-3\npublic static String checkArrow(String got, int key) {\n    String[] all = { \"ירושה\", \"הכלה\", \"אין\" };\n    String g = got == null ? \"null\" : got.trim();\n    if (g.equals(all[key % 3])) {\n        return \"נכון\";\n    }\n    if (!g.equals(all[0]) && !g.equals(all[1]) && !g.equals(all[2])) {\n        return \"לא נכון — התקבל \" + g + \" (התשובה היא ירושה, הכלה או אין)\";\n    }\n    return \"לא נכון — התקבל \" + g;\n}\n\n// מה ש-zoo.print() מדפיסה, שורה אחרי שורה (ההדפסה נאספת כאן, ולא מופיעה על המסך)\npublic static String[] printed(ZooZoo zoo) {\n    java.io.PrintStream screen = System.out;\n    java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();\n    System.setOut(new java.io.PrintStream(buffer));\n    zoo.print();\n    System.out.flush();\n    System.setOut(screen);\n    return buffer.toString().split(\"\\\\r?\\\\n\");\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1: \" + checkArrow(arrow(\"Reptile\", \"Animal\"), 30));\nSystem.out.println(\"סעיף א, בדיקה 2: \" + checkArrow(arrow(\"Snake\", \"Reptile\"), 51));\nSystem.out.println(\"סעיף א, בדיקה 3: \" + checkArrow(arrow(\"Snake\", \"Animal\"), 35));\nSystem.out.println(\"סעיף א, בדיקה 4: \" + checkArrow(arrow(\"ZooZoo\", \"Animal\"), 46));\nSystem.out.println(\"סעיף א, בדיקה 5: \" + checkArrow(arrow(\"GoldFish\", \"Marine\"), 42));\nSystem.out.println(\"סעיף א, בדיקה 6: \" + checkArrow(arrow(\"Animal\", \"Reptile\"), 59));\nSystem.out.println(\"סעיף א, בדיקה 7: \" + checkArrow(arrow(\"Crocodile\", \"Reptile\"), 63));\nSystem.out.println(\"סעיף א, בדיקה 8: \" + checkArrow(arrow(\"Crocodile\", \"Snake\"), 38));\nSystem.out.println(\"סעיף א, בדיקה 9: \" + checkArrow(arrow(\"Marine\", \"Animal\"), 27));\nSystem.out.println(\"סעיף א, בדיקה 10: \" + checkArrow(arrow(\"Animal\", \"ZooZoo\"), 62));\nSystem.out.println(\"סעיף א, בדיקה 11: \" + checkArrow(arrow(\"GoldFish\", \"Reptile\"), 44));\nSystem.out.println(\"סעיף א, בדיקה 12: \" + checkArrow(arrow(\"ZooZoo\", \"Crocodile\"), 56));\n// סעיף ב: בעלי החיים נבנים כאן בזה אחר זה, כמו בפעולה הבונה של ZooZoo, ואחרי כל אחד התשובה מושווית לערך של count\nAnimal.count = 0;\nAnimal[] animals = new Animal[4];\nanimals[0] = new Snake(\"snaki\", 50);\nSystem.out.println(\"סעיף ב, בדיקה 1: \" + check(countAfter(0), Animal.count));\nanimals[1] = new Crocodile(78);\nSystem.out.println(\"סעיף ב, בדיקה 2: \" + check(countAfter(1), Animal.count));\nanimals[2] = new GoldFish(\"goldi\");\nSystem.out.println(\"סעיף ב, בדיקה 3: \" + check(countAfter(2), Animal.count));\nanimals[3] = new Crocodile(103);\nSystem.out.println(\"סעיף ב, בדיקה 4: \" + check(countAfter(3), Animal.count));\n// סעיף ג: התוכנית הראשית שבשאלה, מההתחלה (count חוזר ל-0). מה ש-print מדפיסה נאסף, והתשובות מושוות אליו שורה אחרי שורה\nAnimal.count = 0;\nZooZoo zoo = new ZooZoo();\nString[] lines = printed(zoo);\nfor (int k = 1; k <= 16; k++) {\n    System.out.println(\"סעיף ג, בדיקה \" + k + \": \" + check(printedLine(k), lines[k - 1]));\n}",
+    "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3: נכון\nסעיף א, בדיקה 4: נכון\nסעיף א, בדיקה 5: נכון\nסעיף א, בדיקה 6: נכון\nסעיף א, בדיקה 7: נכון\nסעיף א, בדיקה 8: נכון\nסעיף א, בדיקה 9: נכון\nסעיף א, בדיקה 10: נכון\nסעיף א, בדיקה 11: נכון\nסעיף א, בדיקה 12: נכון\nסעיף ב, בדיקה 1: נכון\nסעיף ב, בדיקה 2: נכון\nסעיף ב, בדיקה 3: נכון\nסעיף ב, בדיקה 4: נכון\nסעיף ג, בדיקה 1: נכון\nסעיף ג, בדיקה 2: נכון\nסעיף ג, בדיקה 3: נכון\nסעיף ג, בדיקה 4: נכון\nסעיף ג, בדיקה 5: נכון\nסעיף ג, בדיקה 6: נכון\nסעיף ג, בדיקה 7: נכון\nסעיף ג, בדיקה 8: נכון\nסעיף ג, בדיקה 9: נכון\nסעיף ג, בדיקה 10: נכון\nסעיף ג, בדיקה 11: נכון\nסעיף ג, בדיקה 12: נכון\nסעיף ג, בדיקה 13: נכון\nסעיף ג, בדיקה 14: נכון\nסעיף ג, בדיקה 15: נכון\nסעיף ג, בדיקה 16: נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "בגן החיות \"ZooZoo\" בעלי החיים יודעים \"לדבר\". חיות רעבות משמיעות את קולן בדרישה לקבל אוכל. כאשר מטפל מגיע להאכיל את החיות, החיות מקבלות את פניו בקריאות שמחה. החיות משמיעות קול גם כשהן מסיימות לאכול.\nבתרגיל נמצא פרויקט המדמה את גן החיות (ZooZoo), את בעלי החיים שבו ואת מה שהם משמיעים. הקוד של המחלקות נתון, ואין לשנות אותו.\nבעל חיים (Animal) יכול להיות זוחל (Reptile) או בעל חיים ימי (Marine).\nזוחל יכול להיות נחש (Snake) או תנין (Crocodile).\nבעל חיים ימי יכול להיות דג זהב (GoldFish).\nלכל בעל חיים נשמר שמו (name). לזוחל נשמר גם האורך שלו (len), ולבעל חיים ימי נשמר גם עומק הצלילה המקסימלי שלו (depth).\nהפעולה Hungry מחזירה את דבריו של בעל חיים רעב.\nהפעולה Caretaker מחזירה את דבריו של בעל חיים המקבל את פני המטפל שלו.\nהפעולה Satisfied מחזירה את דבריו של בעל חיים שסיים לאכול.\nהתוכנית הראשית של הפרויקט (במבחן — הפעולה Main במחלקה Test):\nZooZoo zoo = new ZooZoo();\nzoo.Print();\nבכל הסעיפים עונים לפי הקוד של המחלקות, בלי להריץ.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "במבחן התבקשת לסרטט את היררכיית המחלקות המוגדרות בפרויקט, בעזרת חץ של ירושה וחץ של הכלה. כאן, במקום הסרטוט:\nכתוב פעולה ששמה Arrow, המקבלת שמות של שתי מחלקות מהפרויקט, a ו-b, ומחזירה איזה חץ יוצא בסרטוט מהמחלקה a אל המחלקה b:\n\"ירושה\" — אם המחלקה a יורשת ישירות מהמחלקה b\n\"הכלה\" — אם במחלקה a יש תכונה שמכילה עצמים מטיפוס המחלקה b\n\"אין\" — אם אין חץ מהמחלקה a אל המחלקה b\nלדוגמה: עבור \"Reptile\" ו-\"Animal\" הפעולה תחזיר \"ירושה\"\nשים לב: חץ של ירושה יוצא ממחלקה רק אל המחלקה שהיא יורשת ממנה ישירות."
+        },
+        {
+          "label": "ב",
+          "text": "התכונה count של המחלקה Animal היא תכונה סטטית: היא אחת, משותפת לכל בעלי החיים. בתחילת התוכנית ערכה 0\nעקוב אחר הפעולה הבונה של ZooZoo.\nכתוב פעולה ששמה CountAfter, המקבלת מספר i (בין 0 ל-3), ומחזירה את ערכה של התכונה count מיד אחרי שנבנה בעל החיים שנכנס לתא i של המערך animals."
+        },
+        {
+          "label": "ג",
+          "text": "עקוב אחר התוכנית הראשית. הפעולה Print מדפיסה 16 שורות.\nכתוב פעולה ששמה PrintedLine, המקבלת מספר k (בין 1 ל-16), ומחזירה את השורה ה-k שהתוכנית מדפיסה.\nלדוגמה: עבור k שווה 1 הפעולה תחזיר \"snaki is hungry!\"\nרמז: בפעולה הבונה של Crocodile — מה ערכה של התכונה count ברגע שהשם של התנין נקבע?\nאחרי שפתרת — הרץ בהרצה הוויזואלית, ועקוב אחר ערכי המשתנים ואחר ערכי התכונות של כל עצם."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "גן החיות ZooZoo — היררכיה, מעקב ופלט",
+      "topic": "inheritance",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Animal",
+          "code": "public class Animal\n{\n    private string name;           // שם בעל החיים\n    public static int count = 0;   // מונה בעלי חיים\n\n    public Animal(string name)\n    {\n        this.name = name;\n        count++;\n    }\n\n    public string Hungry() { return this.name + \" is hungry!\"; }           // רעב\n    public virtual string Caretaker() { return \"Yammi\"; }                  // קבלת המטפלים\n    public virtual string Satisfied() { return \"Finish eating\"; }          // סיים לאכול\n}"
+        },
+        {
+          "name": "Reptile",
+          "code": "public class Reptile : Animal\n{\n    private int len;   // אורך\n\n    public Reptile(string name, int len) : base(name)\n    {\n        this.len = len;\n    }\n\n    public override string Caretaker() { return \"Crawling: \" + base.Caretaker(); }\n}"
+        },
+        {
+          "name": "Snake",
+          "code": "public class Snake : Reptile\n{\n    public Snake(string name, int len) : base(name, len) { }\n    public override string Satisfied() { return \"Tssss\"; }\n}"
+        },
+        {
+          "name": "Crocodile",
+          "code": "public class Crocodile : Reptile\n{\n    public Crocodile(int len) : base(\"Crocki\" + count, len) { }\n    public override string Satisfied() { return base.Satisfied() + \" Whaamm\"; }\n}"
+        },
+        {
+          "name": "Marine",
+          "code": "public class Marine : Animal\n{\n    private double depth;   // עומק\n\n    public Marine(string name, double depth) : base(name)\n    {\n        this.depth = depth;\n    }\n\n    public override string Caretaker() { return \"Swimming\"; }\n}"
+        },
+        {
+          "name": "GoldFish",
+          "code": "public class GoldFish : Marine\n{\n    public GoldFish(string name) : base(name, 0.2) { }\n    public override string Satisfied() { return \"Bloop bloop\"; }\n}"
+        },
+        {
+          "name": "ZooZoo",
+          "code": "public class ZooZoo\n{\n    private Animal[] animals;\n\n    public ZooZoo()\n    {\n        this.animals = new Animal[4];\n        this.animals[0] = new Snake(\"snaki\", 50);\n        this.animals[1] = new Crocodile(78);\n        this.animals[2] = new GoldFish(\"goldi\");\n        this.animals[3] = new Crocodile(103);\n    }\n\n    public void Print()\n    {\n        for (int i = 0; i < this.animals.Length; i++)\n        {\n            Console.WriteLine(this.animals[i].Hungry());\n            Console.WriteLine(this.animals[i].Caretaker());\n            Console.WriteLine(this.animals[i].Satisfied());\n            Console.WriteLine(\"****\");\n        }\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "string",
+          "methodName": "Arrow",
+          "parameters": [
+            {
+              "type": "string",
+              "name": "a"
+            },
+            {
+              "type": "string",
+              "name": "b"
+            }
+          ],
+          "instructions": "במבחן התבקשת לסרטט את היררכיית המחלקות המוגדרות בפרויקט, בעזרת חץ של ירושה וחץ של הכלה. כאן, במקום הסרטוט:\nכתוב פעולה ששמה Arrow, המקבלת שמות של שתי מחלקות מהפרויקט, a ו-b, ומחזירה איזה חץ יוצא בסרטוט מהמחלקה a אל המחלקה b:\n\"ירושה\" — אם המחלקה a יורשת ישירות מהמחלקה b\n\"הכלה\" — אם במחלקה a יש תכונה שמכילה עצמים מטיפוס המחלקה b\n\"אין\" — אם אין חץ מהמחלקה a אל המחלקה b\nלדוגמה: עבור \"Reptile\" ו-\"Animal\" הפעולה תחזיר \"ירושה\"\nשים לב: חץ של ירושה יוצא ממחלקה רק אל המחלקה שהיא יורשת ממנה ישירות.",
+          "solution": "public static string Arrow(string a, string b)\n{\n    // הכלה: במחלקה ZooZoo יש תכונה שהיא מערך של Animal\n    if (a == \"ZooZoo\" && b == \"Animal\")\n    {\n        return \"הכלה\";\n    }\n    // ירושה: כל מחלקה יורשת ישירות ממחלקה אחת בלבד\n    if ((a == \"Reptile\" || a == \"Marine\") && b == \"Animal\")\n    {\n        return \"ירושה\";\n    }\n    if ((a == \"Snake\" || a == \"Crocodile\") && b == \"Reptile\")\n    {\n        return \"ירושה\";\n    }\n    if (a == \"GoldFish\" && b == \"Marine\")\n    {\n        return \"ירושה\";\n    }\n    return \"אין\";\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "CountAfter",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "i"
+            }
+          ],
+          "instructions": "התכונה count של המחלקה Animal היא תכונה סטטית: היא אחת, משותפת לכל בעלי החיים. בתחילת התוכנית ערכה 0\nעקוב אחר הפעולה הבונה של ZooZoo.\nכתוב פעולה ששמה CountAfter, המקבלת מספר i (בין 0 ל-3), ומחזירה את ערכה של התכונה count מיד אחרי שנבנה בעל החיים שנכנס לתא i של המערך animals.",
+          "solution": "public static int CountAfter(int i)\n{\n    // כל בנייה של בעל חיים (נחש, תנין, דג זהב) מגיעה בסוף לפעולה הבונה של Animal, ושם count גדל ב-1\n    return i + 1;\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "string",
+          "methodName": "PrintedLine",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "k"
+            }
+          ],
+          "instructions": "עקוב אחר התוכנית הראשית. הפעולה Print מדפיסה 16 שורות.\nכתוב פעולה ששמה PrintedLine, המקבלת מספר k (בין 1 ל-16), ומחזירה את השורה ה-k שהתוכנית מדפיסה.\nלדוגמה: עבור k שווה 1 הפעולה תחזיר \"snaki is hungry!\"\nרמז: בפעולה הבונה של Crocodile — מה ערכה של התכונה count ברגע שהשם של התנין נקבע?\nאחרי שפתרת — הרץ בהרצה הוויזואלית, ועקוב אחר ערכי המשתנים ואחר ערכי התכונות של כל עצם.",
+          "solution": "public static string PrintedLine(int k)\n{\n    string[] lines = {\n        \"snaki is hungry!\", \"Crawling: Yammi\", \"Tssss\", \"****\",\n        // השם של התנין נקבע לפני שהפעולה הבונה של Animal רצה: \"Crocki\" + count כש-count עדיין 1\n        \"Crocki1 is hungry!\", \"Crawling: Yammi\", \"Finish eating Whaamm\", \"****\",\n        \"goldi is hungry!\", \"Swimming\", \"Bloop bloop\", \"****\",\n        // כשהתנין השני נבנה כבר נבנו שלושה בעלי חיים: count שווה 3\n        \"Crocki3 is hungry!\", \"Crawling: Yammi\", \"Finish eating Whaamm\", \"****\"\n    };\n    return lines[k - 1];\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// הבדיקה של סעיף א. התשובה לא כתובה כאן בגלוי: היא נקבעת לפי השארית של key בחלוקה ל-3\npublic static string CheckArrow(string got, int key)\n{\n    string[] all = { \"ירושה\", \"הכלה\", \"אין\" };\n    string g = got == null ? \"null\" : got.Trim();\n    if (g == all[key % 3])\n    {\n        return \"נכון\";\n    }\n    if (g != all[0] && g != all[1] && g != all[2])\n    {\n        return \"לא נכון — התקבל \" + g + \" (התשובה היא ירושה, הכלה או אין)\";\n    }\n    return \"לא נכון — התקבל \" + g;\n}\n\n// מה ש-zoo.Print() מדפיסה, שורה אחרי שורה (ההדפסה נאספת כאן, ולא מופיעה על המסך)\npublic static string[] Printed(ZooZoo zoo)\n{\n    System.IO.TextWriter screen = Console.Out;\n    System.IO.StringWriter buffer = new System.IO.StringWriter();\n    Console.SetOut(buffer);\n    zoo.Print();\n    Console.SetOut(screen);\n    return buffer.ToString().Replace(\"\\r\", \"\").Split('\\n');\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1: \" + CheckArrow(Arrow(\"Reptile\", \"Animal\"), 30));\nConsole.WriteLine(\"סעיף א, בדיקה 2: \" + CheckArrow(Arrow(\"Snake\", \"Reptile\"), 51));\nConsole.WriteLine(\"סעיף א, בדיקה 3: \" + CheckArrow(Arrow(\"Snake\", \"Animal\"), 35));\nConsole.WriteLine(\"סעיף א, בדיקה 4: \" + CheckArrow(Arrow(\"ZooZoo\", \"Animal\"), 46));\nConsole.WriteLine(\"סעיף א, בדיקה 5: \" + CheckArrow(Arrow(\"GoldFish\", \"Marine\"), 42));\nConsole.WriteLine(\"סעיף א, בדיקה 6: \" + CheckArrow(Arrow(\"Animal\", \"Reptile\"), 59));\nConsole.WriteLine(\"סעיף א, בדיקה 7: \" + CheckArrow(Arrow(\"Crocodile\", \"Reptile\"), 63));\nConsole.WriteLine(\"סעיף א, בדיקה 8: \" + CheckArrow(Arrow(\"Crocodile\", \"Snake\"), 38));\nConsole.WriteLine(\"סעיף א, בדיקה 9: \" + CheckArrow(Arrow(\"Marine\", \"Animal\"), 27));\nConsole.WriteLine(\"סעיף א, בדיקה 10: \" + CheckArrow(Arrow(\"Animal\", \"ZooZoo\"), 62));\nConsole.WriteLine(\"סעיף א, בדיקה 11: \" + CheckArrow(Arrow(\"GoldFish\", \"Reptile\"), 44));\nConsole.WriteLine(\"סעיף א, בדיקה 12: \" + CheckArrow(Arrow(\"ZooZoo\", \"Crocodile\"), 56));\n// סעיף ב: בעלי החיים נבנים כאן בזה אחר זה, כמו בפעולה הבונה של ZooZoo, ואחרי כל אחד התשובה מושווית לערך של count\nAnimal.count = 0;\nAnimal[] animals = new Animal[4];\nanimals[0] = new Snake(\"snaki\", 50);\nConsole.WriteLine(\"סעיף ב, בדיקה 1: \" + Check(CountAfter(0), Animal.count));\nanimals[1] = new Crocodile(78);\nConsole.WriteLine(\"סעיף ב, בדיקה 2: \" + Check(CountAfter(1), Animal.count));\nanimals[2] = new GoldFish(\"goldi\");\nConsole.WriteLine(\"סעיף ב, בדיקה 3: \" + Check(CountAfter(2), Animal.count));\nanimals[3] = new Crocodile(103);\nConsole.WriteLine(\"סעיף ב, בדיקה 4: \" + Check(CountAfter(3), Animal.count));\n// סעיף ג: התוכנית הראשית שבשאלה, מההתחלה (count חוזר ל-0). מה ש-Print מדפיסה נאסף, והתשובות מושוות אליו שורה אחרי שורה\nAnimal.count = 0;\nZooZoo zoo = new ZooZoo();\nstring[] lines = Printed(zoo);\nfor (int k = 1; k <= 16; k++)\n{\n    Console.WriteLine(\"סעיף ג, בדיקה \" + k + \": \" + Check(PrintedLine(k), lines[k - 1]));\n}",
+      "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3: נכון\nסעיף א, בדיקה 4: נכון\nסעיף א, בדיקה 5: נכון\nסעיף א, בדיקה 6: נכון\nסעיף א, בדיקה 7: נכון\nסעיף א, בדיקה 8: נכון\nסעיף א, בדיקה 9: נכון\nסעיף א, בדיקה 10: נכון\nסעיף א, בדיקה 11: נכון\nסעיף א, בדיקה 12: נכון\nסעיף ב, בדיקה 1: נכון\nסעיף ב, בדיקה 2: נכון\nסעיף ב, בדיקה 3: נכון\nסעיף ב, בדיקה 4: נכון\nסעיף ג, בדיקה 1: נכון\nסעיף ג, בדיקה 2: נכון\nסעיף ג, בדיקה 3: נכון\nסעיף ג, בדיקה 4: נכון\nסעיף ג, בדיקה 5: נכון\nסעיף ג, בדיקה 6: נכון\nסעיף ג, בדיקה 7: נכון\nסעיף ג, בדיקה 8: נכון\nסעיף ג, בדיקה 9: נכון\nסעיף ג, בדיקה 10: נכון\nסעיף ג, בדיקה 11: נכון\nסעיף ג, בדיקה 12: נכון\nסעיף ג, בדיקה 13: נכון\nסעיף ג, בדיקה 14: נכון\nסעיף ג, בדיקה 15: נכון\nסעיף ג, בדיקה 16: נכון"
+    }
+  }
+}
