@@ -1,0 +1,123 @@
+{
+  "id": "classes-school-months",
+  "topic": "classes",
+  "level": "easy",
+  "title": "תלמידי בית הספר לפי חודש הלידה",
+  "question": {
+    "intro": "לפניך שלוש מחלקות:\nהמחלקה Birth — תאריך לידה. התכונות שלה: יום בחודש day, חודש month ושנה year, כולן מטיפוס שלם.\nהמחלקה Student — תלמיד. התכונות שלה: שם התלמיד name מטיפוס מחרוזת, ותאריך הלידה של התלמיד birthDay מטיפוס Birth.\nהמחלקה School — בית ספר. התכונה שלה: מערך חד-ממדי ar בגודל 6 מטיפוס Node<Student>. כל תא במערך ar מייצג שכבת גיל בבית הספר: תא 0 מייצג את שכבה ז', תא 1 מייצג את שכבה ח' וכך הלאה, עד תא 5 שמייצג את שכבה י\"ב. כל תא מכיל שרשרת של כל תלמידי השכבה.\nבכל מחלקה יש פעולה בונה בררת מחדל, פעולה בונה שמקבלת פרמטר לכל תכונה, ופעולות get ו-set לכל תכונה. המחלקות נתונות בקבצים.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה byMonth, המקבלת עצם מטיפוס School ומחזירה מערך חד-ממדי בגודל 12 מטיפוס Node<Student>.\nכל תא במערך מייצג חודש בשנה: תא 0 מייצג את ינואר, תא 1 מייצג את פברואר וכך הלאה, עד תא 11 שמייצג את דצמבר. כל תא יכיל שרשרת של כל התלמידים מכל השכבות שנולדו בחודש זה, בלי חשיבות לסדר.\nהחודש בתאריך הלידה הוא מספר בין 1 ל-12 (ינואר הוא 1), ולכן תלמיד שנולד בחודש month נמצא בתא month - 1\nשכבה שאין בה תלמידים היא null, וגם תא של חודש שלא נולד בו אף תלמיד יישאר null\nהשרשראות של בית הספר לא ישתנו: הפעולה יוצרת חוליות חדשות (בחוליה החדשה אפשר לשים את אותו עצם Student)."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "תלמידי בית הספר לפי חודש הלידה",
+    "topic": "classes",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Birth",
+        "code": "public class Birth {\n    private int day;     // יום בחודש\n    private int month;   // חודש: 1 עד 12\n    private int year;    // שנה\n\n    public Birth() {\n    }\n\n    public Birth(int day, int month, int year) {\n        this.day = day;\n        this.month = month;\n        this.year = year;\n    }\n\n    public int getDay() { return day; }\n    public void setDay(int day) { this.day = day; }\n    public int getMonth() { return month; }\n    public void setMonth(int month) { this.month = month; }\n    public int getYear() { return year; }\n    public void setYear(int year) { this.year = year; }\n}"
+      },
+      {
+        "name": "Student",
+        "code": "public class Student {\n    private String name;      // שם התלמיד\n    private Birth birthDay;   // תאריך הלידה\n\n    public Student() {\n    }\n\n    public Student(String name, Birth birthDay) {\n        this.name = name;\n        this.birthDay = birthDay;\n    }\n\n    public String getName() { return name; }\n    public void setName(String name) { this.name = name; }\n    public Birth getBirthDay() { return birthDay; }\n    public void setBirthDay(Birth birthDay) { this.birthDay = birthDay; }\n\n    public String toString() {\n        return name;\n    }\n}"
+      },
+      {
+        "name": "School",
+        "code": "public class School {\n    private Node<Student>[] ar;   // שש שכבות: תא 0 — שכבה ז', ..., תא 5 — שכבה י\"ב\n\n    public School() {\n        ar = new Node[6];\n    }\n\n    public School(Node<Student>[] ar) {\n        this.ar = ar;\n    }\n\n    public Node<Student>[] getAr() { return ar; }\n    public void setAr(Node<Student>[] ar) { this.ar = ar; }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "Node<Student>[]",
+        "methodName": "byMonth",
+        "parameters": [
+          {
+            "type": "School",
+            "name": "s"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה byMonth, המקבלת עצם מטיפוס School ומחזירה מערך חד-ממדי בגודל 12 מטיפוס Node<Student>.\nכל תא במערך מייצג חודש בשנה: תא 0 מייצג את ינואר, תא 1 מייצג את פברואר וכך הלאה, עד תא 11 שמייצג את דצמבר. כל תא יכיל שרשרת של כל התלמידים מכל השכבות שנולדו בחודש זה, בלי חשיבות לסדר.\nהחודש בתאריך הלידה הוא מספר בין 1 ל-12 (ינואר הוא 1), ולכן תלמיד שנולד בחודש month נמצא בתא month - 1\nשכבה שאין בה תלמידים היא null, וגם תא של חודש שלא נולד בו אף תלמיד יישאר null\nהשרשראות של בית הספר לא ישתנו: הפעולה יוצרת חוליות חדשות (בחוליה החדשה אפשר לשים את אותו עצם Student).",
+        "solution": "public static Node<Student>[] byMonth(School s) {\n    Node<Student>[] months = new Node[12];   // בהתחלה כל התאים null\n    Node<Student>[] ar = s.getAr();\n    for (int g = 0; g < ar.length; g++) {   // כל השכבות\n        for (Node<Student> p = ar[g]; p != null; p = p.getNext()) {\n            Student st = p.getValue();\n            int m = st.getBirthDay().getMonth() - 1;   // ינואר (1) בתא 0\n            months[m] = new Node<Student>(st, months[m]);   // חוליה חדשה בתחילת השרשרת של החודש\n        }\n    }\n    return months;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// מוסיף לשכבה grade של בית הספר תלמיד חדש (בתחילת השרשרת של השכבה)\npublic static void addStudent(School s, int grade, String name, int day, int month, int year) {\n    s.getAr()[grade] = new Node<Student>(new Student(name, new Birth(day, month, year)), s.getAr()[grade]);\n}\n\n// השמות שבשרשרת lst ממוינים ומופרדים בפסיק (הסדר בשרשרת לא משנה), או \"-\" לשרשרת ריקה\npublic static String names(Node<Student> lst) {\n    if (lst == null) {\n        return \"-\";\n    }\n    String all = \"\";\n    for (Node<Student> p = lst; p != null; p = p.getNext()) {\n        all = all + p.getValue().getName() + \",\";\n    }\n    String[] parts = all.split(\",\");\n    java.util.Arrays.sort(parts);\n    return String.join(\",\", parts);\n}\n\n// כל תאי המערך: השמות שבכל תא (ממוינים), מופרדים ב-\" | \"\npublic static String cells(Node<Student>[] arr) {\n    if (arr == null) {\n        return \"null\";\n    }\n    String s = names(arr[0]);\n    for (int i = 1; i < arr.length; i++) {\n        s = s + \" | \" + names(arr[i]);\n    }\n    return s;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "School sc = new School();\naddStudent(sc, 0, \"Noa\", 3, 1, 2013);\naddStudent(sc, 0, \"Dan\", 20, 5, 2013);\naddStudent(sc, 1, \"Avi\", 7, 5, 2012);\naddStudent(sc, 1, \"Tal\", 30, 12, 2012);\naddStudent(sc, 3, \"Gal\", 1, 1, 2010);\naddStudent(sc, 5, \"Ron\", 15, 5, 2008);\naddStudent(sc, 5, \"Maya\", 9, 8, 2008);\nString before = cells(sc.getAr());   // השכבות לפני הפעולה\nNode<Student>[] months = byMonth(sc);\nSystem.out.println(\"סעיף א, בדיקה 1 (מערך של 12 חודשים): \" + check(months.length, 12));\nSystem.out.println(\"סעיף א, בדיקה 2 (כל החודשים — בחודש 5 תלמידים משלוש שכבות): \" + check(cells(months), \"Gal,Noa | - | - | - | Avi,Dan,Ron | - | - | Maya | - | - | - | Tal\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (ינואר בתא 0): \" + check(names(months[0]), \"Gal,Noa\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (דצמבר בתא 11): \" + check(names(months[11]), \"Tal\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (השכבות של בית הספר לא השתנו): \" + check(cells(sc.getAr()), before));\nSchool one = new School();\naddStudent(one, 2, \"Lior\", 12, 3, 2011);\naddStudent(one, 4, \"Shir\", 28, 3, 2009);\naddStudent(one, 2, \"Omer\", 5, 3, 2011);\nSystem.out.println(\"סעיף א, בדיקה 6 (כולם נולדו במרץ — 11 תאים null): \" + check(cells(byMonth(one)), \"- | - | Lior,Omer,Shir | - | - | - | - | - | - | - | - | -\"));\nSystem.out.println(\"סעיף א, בדיקה 7 (בית ספר בלי תלמידים): \" + check(cells(byMonth(new School())), \"- | - | - | - | - | - | - | - | - | - | - | -\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (מערך של 12 חודשים): נכון\nסעיף א, בדיקה 2 (כל החודשים — בחודש 5 תלמידים משלוש שכבות): נכון\nסעיף א, בדיקה 3 (ינואר בתא 0): נכון\nסעיף א, בדיקה 4 (דצמבר בתא 11): נכון\nסעיף א, בדיקה 5 (השכבות של בית הספר לא השתנו): נכון\nסעיף א, בדיקה 6 (כולם נולדו במרץ — 11 תאים null): נכון\nסעיף א, בדיקה 7 (בית ספר בלי תלמידים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "לפניך שלוש מחלקות:\nהמחלקה Birth — תאריך לידה. התכונות שלה: יום בחודש day, חודש month ושנה year, כולן מטיפוס שלם.\nהמחלקה Student — תלמיד. התכונות שלה: שם התלמיד name מטיפוס מחרוזת, ותאריך הלידה של התלמיד birthDay מטיפוס Birth.\nהמחלקה School — בית ספר. התכונה שלה: מערך חד-ממדי ar בגודל 6 מטיפוס Node<Student>. כל תא במערך ar מייצג שכבת גיל בבית הספר: תא 0 מייצג את שכבה ז', תא 1 מייצג את שכבה ח' וכך הלאה, עד תא 5 שמייצג את שכבה י\"ב. כל תא מכיל שרשרת של כל תלמידי השכבה.\nבכל מחלקה יש פעולה בונה בררת מחדל, פעולה בונה שמקבלת פרמטר לכל תכונה, ופעולות Get ו-Set לכל תכונה. המחלקות נתונות בקבצים.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה ByMonth, המקבלת עצם מטיפוס School ומחזירה מערך חד-ממדי בגודל 12 מטיפוס Node<Student>.\nכל תא במערך מייצג חודש בשנה: תא 0 מייצג את ינואר, תא 1 מייצג את פברואר וכך הלאה, עד תא 11 שמייצג את דצמבר. כל תא יכיל שרשרת של כל התלמידים מכל השכבות שנולדו בחודש זה, בלי חשיבות לסדר.\nהחודש בתאריך הלידה הוא מספר בין 1 ל-12 (ינואר הוא 1), ולכן תלמיד שנולד בחודש month נמצא בתא month - 1\nשכבה שאין בה תלמידים היא null, וגם תא של חודש שלא נולד בו אף תלמיד יישאר null\nהשרשראות של בית הספר לא ישתנו: הפעולה יוצרת חוליות חדשות (בחוליה החדשה אפשר לשים את אותו עצם Student)."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "תלמידי בית הספר לפי חודש הלידה",
+      "topic": "classes",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Birth",
+          "code": "public class Birth\n{\n    private int day;     // יום בחודש\n    private int month;   // חודש: 1 עד 12\n    private int year;    // שנה\n\n    public Birth()\n    {\n    }\n\n    public Birth(int day, int month, int year)\n    {\n        this.day = day;\n        this.month = month;\n        this.year = year;\n    }\n\n    public int GetDay() { return day; }\n    public void SetDay(int day) { this.day = day; }\n    public int GetMonth() { return month; }\n    public void SetMonth(int month) { this.month = month; }\n    public int GetYear() { return year; }\n    public void SetYear(int year) { this.year = year; }\n}"
+        },
+        {
+          "name": "Student",
+          "code": "public class Student\n{\n    private string name;      // שם התלמיד\n    private Birth birthDay;   // תאריך הלידה\n\n    public Student()\n    {\n    }\n\n    public Student(string name, Birth birthDay)\n    {\n        this.name = name;\n        this.birthDay = birthDay;\n    }\n\n    public string GetName() { return name; }\n    public void SetName(string name) { this.name = name; }\n    public Birth GetBirthDay() { return birthDay; }\n    public void SetBirthDay(Birth birthDay) { this.birthDay = birthDay; }\n\n    public override string ToString()\n    {\n        return name;\n    }\n}"
+        },
+        {
+          "name": "School",
+          "code": "public class School\n{\n    private Node<Student>[] ar;   // שש שכבות: תא 0 — שכבה ז', ..., תא 5 — שכבה י\"ב\n\n    public School()\n    {\n        ar = new Node<Student>[6];\n    }\n\n    public School(Node<Student>[] ar)\n    {\n        this.ar = ar;\n    }\n\n    public Node<Student>[] GetAr() { return ar; }\n    public void SetAr(Node<Student>[] ar) { this.ar = ar; }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "Node<Student>[]",
+          "methodName": "ByMonth",
+          "parameters": [
+            {
+              "type": "School",
+              "name": "s"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה ByMonth, המקבלת עצם מטיפוס School ומחזירה מערך חד-ממדי בגודל 12 מטיפוס Node<Student>.\nכל תא במערך מייצג חודש בשנה: תא 0 מייצג את ינואר, תא 1 מייצג את פברואר וכך הלאה, עד תא 11 שמייצג את דצמבר. כל תא יכיל שרשרת של כל התלמידים מכל השכבות שנולדו בחודש זה, בלי חשיבות לסדר.\nהחודש בתאריך הלידה הוא מספר בין 1 ל-12 (ינואר הוא 1), ולכן תלמיד שנולד בחודש month נמצא בתא month - 1\nשכבה שאין בה תלמידים היא null, וגם תא של חודש שלא נולד בו אף תלמיד יישאר null\nהשרשראות של בית הספר לא ישתנו: הפעולה יוצרת חוליות חדשות (בחוליה החדשה אפשר לשים את אותו עצם Student).",
+          "solution": "public static Node<Student>[] ByMonth(School s)\n{\n    Node<Student>[] months = new Node<Student>[12];   // בהתחלה כל התאים null\n    Node<Student>[] ar = s.GetAr();\n    for (int g = 0; g < ar.Length; g++)   // כל השכבות\n    {\n        for (Node<Student> p = ar[g]; p != null; p = p.GetNext())\n        {\n            Student st = p.GetValue();\n            int m = st.GetBirthDay().GetMonth() - 1;   // ינואר (1) בתא 0\n            months[m] = new Node<Student>(st, months[m]);   // חוליה חדשה בתחילת השרשרת של החודש\n        }\n    }\n    return months;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// מוסיף לשכבה grade של בית הספר תלמיד חדש (בתחילת השרשרת של השכבה)\npublic static void AddStudent(School s, int grade, string name, int day, int month, int year)\n{\n    s.GetAr()[grade] = new Node<Student>(new Student(name, new Birth(day, month, year)), s.GetAr()[grade]);\n}\n\n// השמות שבשרשרת lst ממוינים ומופרדים בפסיק (הסדר בשרשרת לא משנה), או \"-\" לשרשרת ריקה\npublic static string Names(Node<Student> lst)\n{\n    if (lst == null)\n    {\n        return \"-\";\n    }\n    string all = \"\";\n    for (Node<Student> p = lst; p != null; p = p.GetNext())\n    {\n        all = all + p.GetValue().GetName() + \",\";\n    }\n    string[] parts = all.TrimEnd(',').Split(',');\n    Array.Sort(parts, string.CompareOrdinal);\n    return string.Join(\",\", parts);\n}\n\n// כל תאי המערך: השמות שבכל תא (ממוינים), מופרדים ב-\" | \"\npublic static string Cells(Node<Student>[] arr)\n{\n    if (arr == null)\n    {\n        return \"null\";\n    }\n    string s = Names(arr[0]);\n    for (int i = 1; i < arr.Length; i++)\n    {\n        s = s + \" | \" + Names(arr[i]);\n    }\n    return s;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "School sc = new School();\nAddStudent(sc, 0, \"Noa\", 3, 1, 2013);\nAddStudent(sc, 0, \"Dan\", 20, 5, 2013);\nAddStudent(sc, 1, \"Avi\", 7, 5, 2012);\nAddStudent(sc, 1, \"Tal\", 30, 12, 2012);\nAddStudent(sc, 3, \"Gal\", 1, 1, 2010);\nAddStudent(sc, 5, \"Ron\", 15, 5, 2008);\nAddStudent(sc, 5, \"Maya\", 9, 8, 2008);\nstring before = Cells(sc.GetAr());   // השכבות לפני הפעולה\nNode<Student>[] months = ByMonth(sc);\nConsole.WriteLine(\"סעיף א, בדיקה 1 (מערך של 12 חודשים): \" + Check(months.Length, 12));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (כל החודשים — בחודש 5 תלמידים משלוש שכבות): \" + Check(Cells(months), \"Gal,Noa | - | - | - | Avi,Dan,Ron | - | - | Maya | - | - | - | Tal\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (ינואר בתא 0): \" + Check(Names(months[0]), \"Gal,Noa\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (דצמבר בתא 11): \" + Check(Names(months[11]), \"Tal\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (השכבות של בית הספר לא השתנו): \" + Check(Cells(sc.GetAr()), before));\nSchool one = new School();\nAddStudent(one, 2, \"Lior\", 12, 3, 2011);\nAddStudent(one, 4, \"Shir\", 28, 3, 2009);\nAddStudent(one, 2, \"Omer\", 5, 3, 2011);\nConsole.WriteLine(\"סעיף א, בדיקה 6 (כולם נולדו במרץ — 11 תאים null): \" + Check(Cells(ByMonth(one)), \"- | - | Lior,Omer,Shir | - | - | - | - | - | - | - | - | -\"));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (בית ספר בלי תלמידים): \" + Check(Cells(ByMonth(new School())), \"- | - | - | - | - | - | - | - | - | - | - | -\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (מערך של 12 חודשים): נכון\nסעיף א, בדיקה 2 (כל החודשים — בחודש 5 תלמידים משלוש שכבות): נכון\nסעיף א, בדיקה 3 (ינואר בתא 0): נכון\nסעיף א, בדיקה 4 (דצמבר בתא 11): נכון\nסעיף א, בדיקה 5 (השכבות של בית הספר לא השתנו): נכון\nסעיף א, בדיקה 6 (כולם נולדו במרץ — 11 תאים null): נכון\nסעיף א, בדיקה 7 (בית ספר בלי תלמידים): נכון"
+    }
+  }
+}
