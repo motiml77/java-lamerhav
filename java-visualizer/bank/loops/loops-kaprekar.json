@@ -1,0 +1,193 @@
+{
+  "id": "loops-kaprekar",
+  "topic": "loops",
+  "level": "hard",
+  "title": "ספרות משמאל ומימין ומספר קפרקר",
+  "question": {
+    "intro": "",
+    "sections": [
+      {
+        "label": "א",
+        "text": "ממש את הפעולה:\npublic static int leftDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num (כלומר מאורך המספר num). הפעולה מחזירה את המספר שמיוצג על ידי k הספרות השמאליות של המספר num.\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 26004"
+      },
+      {
+        "label": "ב",
+        "text": "ממש את הפעולה:\npublic static int rightDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num. הפעולה מחזירה את המספר שמיוצג על ידי k הספרות הימניות של המספר num (הנח שהמספר המוחזר תקין ואינו מתחיל ב-0).\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 43100"
+      },
+      {
+        "label": "ג",
+        "text": "מספר שלם חיובי נקרא \"קפרקר מאוזן\" אם הוא מקיים את התנאי הזה: מעלים את המספר בריבוע, מפצלים את התוצאה באמצע לשני חלקים שווים באורכם (כלומר מספר הספרות בתוצאה זוגי, ובכל חלק אותה כמות ספרות), וסכום שני החלקים שווה למספר המקורי.\nשתי דוגמאות: המספרים 9 ו-4950 הם \"קפרקר מאוזן\"\n9² = 81\nהחלק השמאלי 8 והחלק הימני 1, וסכומם 9\n4950² = 24502500\nהחלק השמאלי 2450 והחלק הימני 2500, וסכומם 4950\nכתוב פעולה חיצונית ששמה isKaprekar, המקבלת מספר שלם חיובי num. הפעולה מחזירה true אם num הוא \"קפרקר מאוזן\", אחרת היא מחזירה false.\nיש להשתמש בפעולות שכתבת בסעיפים א ו-ב.\nהנח שכשמעלים את num בריבוע מספר הספרות בתוצאה זוגי, ושני החלקים של התוצאה תקינים (החלק הימני אינו מתחיל ב-0). הנח גם ש-num אינו גדול מ-46340, כך שהריבוע שלו נכנס במשתנה מטיפוס int."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "ספרות משמאל ומימין ומספר קפרקר",
+    "topic": "loops",
+    "mainClass": "Loops30",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Loops30",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "leftDigits",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          },
+          {
+            "type": "int",
+            "name": "k"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static int leftDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num (כלומר מאורך המספר num). הפעולה מחזירה את המספר שמיוצג על ידי k הספרות השמאליות של המספר num.\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 26004",
+        "solution": "public static int leftDigits(int num, int k) {\n    // מורידים מימין את הספרות שאינן חלק מ-k השמאליות\n    int len = countDigits(num);\n    for (int i = 0; i < len - k; i++) {\n        num = num / 10;\n    }\n    return num;\n}\n\n// כמות הספרות של מספר חיובי\npublic static int countDigits(int num) {\n    int len = 0;\n    while (num > 0) {\n        len++;\n        num = num / 10;\n    }\n    return len;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Loops30",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "rightDigits",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          },
+          {
+            "type": "int",
+            "name": "k"
+          }
+        ],
+        "instructions": "ממש את הפעולה:\npublic static int rightDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num. הפעולה מחזירה את המספר שמיוצג על ידי k הספרות הימניות של המספר num (הנח שהמספר המוחזר תקין ואינו מתחיל ב-0).\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 43100",
+        "solution": "public static int rightDigits(int num, int k) {\n    int p = 1;   // 10 בחזקת k\n    for (int i = 0; i < k; i++) {\n        p = p * 10;\n    }\n    return num % p;\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Loops30",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isKaprekar",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "מספר שלם חיובי נקרא \"קפרקר מאוזן\" אם הוא מקיים את התנאי הזה: מעלים את המספר בריבוע, מפצלים את התוצאה באמצע לשני חלקים שווים באורכם (כלומר מספר הספרות בתוצאה זוגי, ובכל חלק אותה כמות ספרות), וסכום שני החלקים שווה למספר המקורי.\nשתי דוגמאות: המספרים 9 ו-4950 הם \"קפרקר מאוזן\"\n9² = 81\nהחלק השמאלי 8 והחלק הימני 1, וסכומם 9\n4950² = 24502500\nהחלק השמאלי 2450 והחלק הימני 2500, וסכומם 4950\nכתוב פעולה חיצונית ששמה isKaprekar, המקבלת מספר שלם חיובי num. הפעולה מחזירה true אם num הוא \"קפרקר מאוזן\", אחרת היא מחזירה false.\nיש להשתמש בפעולות שכתבת בסעיפים א ו-ב.\nהנח שכשמעלים את num בריבוע מספר הספרות בתוצאה זוגי, ושני החלקים של התוצאה תקינים (החלק הימני אינו מתחיל ב-0). הנח גם ש-num אינו גדול מ-46340, כך שהריבוע שלו נכנס במשתנה מטיפוס int.",
+        "solution": "public static boolean isKaprekar(int num) {\n    int sq = num * num;\n    int half = countDigits(sq) / 2;   // מפצלים באמצע הריבוע\n    return leftDigits(sq, half) + rightDigits(sq, half) == num;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Loops30",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(leftDigits(260043100, 5), 26004));\nSystem.out.println(\"סעיף א, בדיקה 2 (k = 1): \" + check(leftDigits(98765, 1), 9));\nSystem.out.println(\"סעיף א, בדיקה 3 (k = האורך פחות 1): \" + check(leftDigits(98765, 4), 9876));\nSystem.out.println(\"סעיף א, בדיקה 4 (אפסים בתוך המספר): \" + check(leftDigits(1002003, 3), 100));\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה): \" + check(rightDigits(260043100, 5), 43100));\nSystem.out.println(\"סעיף ב, בדיקה 2 (k = 1): \" + check(rightDigits(98765, 1), 5));\nSystem.out.println(\"סעיף ב, בדיקה 3 (k = האורך פחות 1): \" + check(rightDigits(98765, 4), 8765));\nSystem.out.println(\"סעיף ב, בדיקה 4 (אפסים בתוך המספר): \" + check(rightDigits(1002003, 4), 2003));\nSystem.out.println(\"סעיף ג, בדיקה 1 (9, 81: 8 + 1): \" + check(isKaprekar(9), true));\nSystem.out.println(\"סעיף ג, בדיקה 2 (45, 2025: 20 + 25): \" + check(isKaprekar(45), true));\nSystem.out.println(\"סעיף ג, בדיקה 3 (55, 3025: 30 + 25): \" + check(isKaprekar(55), true));\nSystem.out.println(\"סעיף ג, בדיקה 4 (703, 494209: 494 + 209): \" + check(isKaprekar(703), true));\nSystem.out.println(\"סעיף ג, בדיקה 5 (4950, 24502500: 2450 + 2500): \" + check(isKaprekar(4950), true));\nSystem.out.println(\"סעיף ג, בדיקה 6 (32, 1024: 10 + 24 = 34): \" + check(isKaprekar(32), false));\nSystem.out.println(\"סעיף ג, בדיקה 7 (33, 1089: 10 + 89 = 99): \" + check(isKaprekar(33), false));\nSystem.out.println(\"סעיף ג, בדיקה 8 (46, 2116: 21 + 16 = 37): \" + check(isKaprekar(46), false));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (k = 1): נכון\nסעיף א, בדיקה 3 (k = האורך פחות 1): נכון\nסעיף א, בדיקה 4 (אפסים בתוך המספר): נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2 (k = 1): נכון\nסעיף ב, בדיקה 3 (k = האורך פחות 1): נכון\nסעיף ב, בדיקה 4 (אפסים בתוך המספר): נכון\nסעיף ג, בדיקה 1 (9, 81: 8 + 1): נכון\nסעיף ג, בדיקה 2 (45, 2025: 20 + 25): נכון\nסעיף ג, בדיקה 3 (55, 3025: 30 + 25): נכון\nסעיף ג, בדיקה 4 (703, 494209: 494 + 209): נכון\nסעיף ג, בדיקה 5 (4950, 24502500: 2450 + 2500): נכון\nסעיף ג, בדיקה 6 (32, 1024: 10 + 24 = 34): נכון\nסעיף ג, בדיקה 7 (33, 1089: 10 + 89 = 99): נכון\nסעיף ג, בדיקה 8 (46, 2116: 21 + 16 = 37): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "",
+      "sections": [
+        {
+          "label": "א",
+          "text": "ממש את הפעולה:\npublic static int LeftDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num (כלומר מאורך המספר num). הפעולה מחזירה את המספר שמיוצג על ידי k הספרות השמאליות של המספר num.\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 26004"
+        },
+        {
+          "label": "ב",
+          "text": "ממש את הפעולה:\npublic static int RightDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num. הפעולה מחזירה את המספר שמיוצג על ידי k הספרות הימניות של המספר num (הנח שהמספר המוחזר תקין ואינו מתחיל ב-0).\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 43100"
+        },
+        {
+          "label": "ג",
+          "text": "מספר שלם חיובי נקרא \"קפרקר מאוזן\" אם הוא מקיים את התנאי הזה: מעלים את המספר בריבוע, מפצלים את התוצאה באמצע לשני חלקים שווים באורכם (כלומר מספר הספרות בתוצאה זוגי, ובכל חלק אותה כמות ספרות), וסכום שני החלקים שווה למספר המקורי.\nשתי דוגמאות: המספרים 9 ו-4950 הם \"קפרקר מאוזן\"\n9² = 81\nהחלק השמאלי 8 והחלק הימני 1, וסכומם 9\n4950² = 24502500\nהחלק השמאלי 2450 והחלק הימני 2500, וסכומם 4950\nכתוב פעולה חיצונית ששמה IsKaprekar, המקבלת מספר שלם חיובי num. הפעולה מחזירה true אם num הוא \"קפרקר מאוזן\", אחרת היא מחזירה false.\nיש להשתמש בפעולות שכתבת בסעיפים א ו-ב.\nהנח שכשמעלים את num בריבוע מספר הספרות בתוצאה זוגי, ושני החלקים של התוצאה תקינים (החלק הימני אינו מתחיל ב-0). הנח גם ש-num אינו גדול מ-46340, כך שהריבוע שלו נכנס במשתנה מטיפוס int."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "ספרות משמאל ומימין ומספר קפרקר",
+      "topic": "loops",
+      "mainClass": "Loops30",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Loops30",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "LeftDigits",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            },
+            {
+              "type": "int",
+              "name": "k"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static int LeftDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num (כלומר מאורך המספר num). הפעולה מחזירה את המספר שמיוצג על ידי k הספרות השמאליות של המספר num.\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 26004",
+          "solution": "public static int LeftDigits(int num, int k)\n{\n    // מורידים מימין את הספרות שאינן חלק מ-k השמאליות\n    int len = CountDigits(num);\n    for (int i = 0; i < len - k; i++)\n    {\n        num = num / 10;\n    }\n    return num;\n}\n\n// כמות הספרות של מספר חיובי\npublic static int CountDigits(int num)\n{\n    int len = 0;\n    while (num > 0)\n    {\n        len++;\n        num = num / 10;\n    }\n    return len;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Loops30",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "RightDigits",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            },
+            {
+              "type": "int",
+              "name": "k"
+            }
+          ],
+          "instructions": "ממש את הפעולה:\npublic static int RightDigits(int num, int k)\nnum הוא מספר חיובי, ו-k הוא מספר חיובי הקטן מכמות הספרות של num. הפעולה מחזירה את המספר שמיוצג על ידי k הספרות הימניות של המספר num (הנח שהמספר המוחזר תקין ואינו מתחיל ב-0).\nלדוגמה: עבור num = 260043100 ו-k = 5 הפעולה תחזיר 43100",
+          "solution": "public static int RightDigits(int num, int k)\n{\n    int p = 1;   // 10 בחזקת k\n    for (int i = 0; i < k; i++)\n    {\n        p = p * 10;\n    }\n    return num % p;\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Loops30",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsKaprekar",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "מספר שלם חיובי נקרא \"קפרקר מאוזן\" אם הוא מקיים את התנאי הזה: מעלים את המספר בריבוע, מפצלים את התוצאה באמצע לשני חלקים שווים באורכם (כלומר מספר הספרות בתוצאה זוגי, ובכל חלק אותה כמות ספרות), וסכום שני החלקים שווה למספר המקורי.\nשתי דוגמאות: המספרים 9 ו-4950 הם \"קפרקר מאוזן\"\n9² = 81\nהחלק השמאלי 8 והחלק הימני 1, וסכומם 9\n4950² = 24502500\nהחלק השמאלי 2450 והחלק הימני 2500, וסכומם 4950\nכתוב פעולה חיצונית ששמה IsKaprekar, המקבלת מספר שלם חיובי num. הפעולה מחזירה true אם num הוא \"קפרקר מאוזן\", אחרת היא מחזירה false.\nיש להשתמש בפעולות שכתבת בסעיפים א ו-ב.\nהנח שכשמעלים את num בריבוע מספר הספרות בתוצאה זוגי, ושני החלקים של התוצאה תקינים (החלק הימני אינו מתחיל ב-0). הנח גם ש-num אינו גדול מ-46340, כך שהריבוע שלו נכנס במשתנה מטיפוס int.",
+          "solution": "public static bool IsKaprekar(int num)\n{\n    int sq = num * num;\n    int half = CountDigits(sq) / 2;   // מפצלים באמצע הריבוע\n    return LeftDigits(sq, half) + RightDigits(sq, half) == num;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Loops30",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(LeftDigits(260043100, 5), 26004));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (k = 1): \" + Check(LeftDigits(98765, 1), 9));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (k = האורך פחות 1): \" + Check(LeftDigits(98765, 4), 9876));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (אפסים בתוך המספר): \" + Check(LeftDigits(1002003, 3), 100));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה): \" + Check(RightDigits(260043100, 5), 43100));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (k = 1): \" + Check(RightDigits(98765, 1), 5));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (k = האורך פחות 1): \" + Check(RightDigits(98765, 4), 8765));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (אפסים בתוך המספר): \" + Check(RightDigits(1002003, 4), 2003));\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (9, 81: 8 + 1): \" + Check(IsKaprekar(9), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (45, 2025: 20 + 25): \" + Check(IsKaprekar(45), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (55, 3025: 30 + 25): \" + Check(IsKaprekar(55), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (703, 494209: 494 + 209): \" + Check(IsKaprekar(703), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 5 (4950, 24502500: 2450 + 2500): \" + Check(IsKaprekar(4950), true));\nConsole.WriteLine(\"סעיף ג, בדיקה 6 (32, 1024: 10 + 24 = 34): \" + Check(IsKaprekar(32), false));\nConsole.WriteLine(\"סעיף ג, בדיקה 7 (33, 1089: 10 + 89 = 99): \" + Check(IsKaprekar(33), false));\nConsole.WriteLine(\"סעיף ג, בדיקה 8 (46, 2116: 21 + 16 = 37): \" + Check(IsKaprekar(46), false));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (k = 1): נכון\nסעיף א, בדיקה 3 (k = האורך פחות 1): נכון\nסעיף א, בדיקה 4 (אפסים בתוך המספר): נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2 (k = 1): נכון\nסעיף ב, בדיקה 3 (k = האורך פחות 1): נכון\nסעיף ב, בדיקה 4 (אפסים בתוך המספר): נכון\nסעיף ג, בדיקה 1 (9, 81: 8 + 1): נכון\nסעיף ג, בדיקה 2 (45, 2025: 20 + 25): נכון\nסעיף ג, בדיקה 3 (55, 3025: 30 + 25): נכון\nסעיף ג, בדיקה 4 (703, 494209: 494 + 209): נכון\nסעיף ג, בדיקה 5 (4950, 24502500: 2450 + 2500): נכון\nסעיף ג, בדיקה 6 (32, 1024: 10 + 24 = 34): נכון\nסעיף ג, בדיקה 7 (33, 1089: 10 + 89 = 99): נכון\nסעיף ג, בדיקה 8 (46, 2116: 21 + 16 = 37): נכון"
+    }
+  }
+}
