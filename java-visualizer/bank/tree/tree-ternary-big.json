@@ -1,0 +1,147 @@
+{
+  "id": "tree-ternary-big",
+  "topic": "tree",
+  "level": "hard",
+  "title": "עץ טרינארי: הערך הגדול ולכל היותר שני בנים",
+  "question": {
+    "intro": "עץ טרינארי הוא עץ שיש בו לכל היותר שלושה בנים לכל צומת: בן שמאלי, בן אמצעי ובן ימני.\nהמחלקה TriTreeNode<T> (\"צומת טרינארי\") מגדירה צומת טרינארי שבו ערך מטיפוס T ושלוש הפניות לצמתים טרינאריים. המחלקה נתונה (בקובץ TriTreeNode).\nלפניך ממשק חלקי של המחלקה:\nTriTreeNode(T x)\nהפעולה בונה צומת טרינארי שערכו x, וערך שלוש ההפניות שלו null\nTriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\nהפעולה בונה צומת טרינארי שערכו x. left — הפניה לבן השמאלי, middle — הפניה לבן האמצעי, right — הפניה לבן הימני. ערכי ההפניות יכולים להיות null\nT getInfo()\nהפעולה מחזירה את הערך של הצומת\nvoid setInfo(T x)\nהפעולה משנה את הערך השמור בצומת ל-x\nTriTreeNode<T> getLeft()\nTriTreeNode<T> getMiddle()\nTriTreeNode<T> getRight()\nהפעולות מחזירות את הבן השמאלי, את הבן האמצעי ואת הבן הימני של הצומת. אם אין בן כזה — הן מחזירות null\nעץ ריק הוא null.\nאתה יכול להשתמש בפעולות המחלקה TriTreeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.\nדוגמה לעץ טרינארי t:\nבשורש הערך 5, ויש לו שלושה בנים: 8 (שמאלי), 2 (אמצעי) ו-7 (ימני)\nלצומת 2 יש בן אמצעי אחד: 12\nלצומת 7 יש שני בנים: 1 (שמאלי) ו-3 (ימני)",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה big, המקבלת עץ טרינארי t של מספרים שלמים וגדולים מ-0, ומחזירה את המספר הגדול ביותר בעץ.\nאם העץ ריק, הפעולה תחזיר -1\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר 12"
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה חיצונית ששמה noThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static boolean noThree(TriTreeNode<Integer> tr)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "עץ טרינארי: הערך הגדול ולכל היותר שני בנים",
+    "topic": "tree",
+    "mainClass": "TreeTargil12",
+    "imports": [],
+    "classes": [
+      {
+        "name": "TriTreeNode",
+        "code": "public class TriTreeNode<T> {\n    private T info;\n    private TriTreeNode<T> left;\n    private TriTreeNode<T> middle;\n    private TriTreeNode<T> right;\n\n    public TriTreeNode(T x) {\n        this.info = x;\n        this.left = null;\n        this.middle = null;\n        this.right = null;\n    }\n\n    public TriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x) {\n        this.info = x;\n        this.left = left;\n        this.middle = middle;\n        this.right = right;\n    }\n\n    public T getInfo() { return info; }\n    public void setInfo(T x) { this.info = x; }\n    public TriTreeNode<T> getLeft() { return left; }\n    public TriTreeNode<T> getMiddle() { return middle; }\n    public TriTreeNode<T> getRight() { return right; }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil12",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "big",
+        "parameters": [
+          {
+            "type": "TriTreeNode<Integer>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה big, המקבלת עץ טרינארי t של מספרים שלמים וגדולים מ-0, ומחזירה את המספר הגדול ביותר בעץ.\nאם העץ ריק, הפעולה תחזיר -1\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר 12",
+        "solution": "public static int big(TriTreeNode<Integer> t) {\n    if (t == null) {\n        return -1;\n    }\n    // כל הערכים בעץ גדולים מ-0, ולכן -1 של תת-עץ ריק לא יהיה הגדול ביותר\n    int max = t.getInfo();\n    max = Math.max(max, big(t.getLeft()));\n    max = Math.max(max, big(t.getMiddle()));\n    max = Math.max(max, big(t.getRight()));\n    return max;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil12",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "noThree",
+        "parameters": [
+          {
+            "type": "TriTreeNode<Integer>",
+            "name": "tr"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה noThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static boolean noThree(TriTreeNode<Integer> tr)",
+        "solution": "public static boolean noThree(TriTreeNode<Integer> tr) {\n    if (tr == null) {\n        return true;\n    }\n    if (tr.getLeft() != null && tr.getMiddle() != null && tr.getRight() != null) {\n        return false;   // לצומת הזה שלושה בנים\n    }\n    return noThree(tr.getLeft()) && noThree(tr.getMiddle()) && noThree(tr.getRight());\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil12",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// עלה: צומת בלי בנים\npublic static TriTreeNode<Integer> leaf(int x) {\n    return new TriTreeNode<Integer>(x);\n}\n\n// צומת עם בנים (null — אין בן)\npublic static TriTreeNode<Integer> tri(TriTreeNode<Integer> left, TriTreeNode<Integer> middle, TriTreeNode<Integer> right, int x) {\n    return new TriTreeNode<Integer>(left, middle, right, x);\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "TriTreeNode<Integer> t = tri(leaf(8), tri(null, leaf(12), null, 2), tri(leaf(1), null, leaf(3), 7), 5);   // העץ t מהדוגמה\nSystem.out.println(\"סעיף א, בדיקה 1 (העץ t מהדוגמה): \" + check(big(t), 12));\nSystem.out.println(\"סעיף א, בדיקה 2 (עץ ריק): \" + check(big(null), -1));\nSystem.out.println(\"סעיף א, בדיקה 3 (צומת אחד): \" + check(big(leaf(7)), 7));\nSystem.out.println(\"סעיף א, בדיקה 4 (הגדול בשורש): \" + check(big(tri(leaf(3), null, leaf(4), 20)), 20));\nTriTreeNode<Integer> deepMiddle = tri(leaf(6), tri(null, leaf(50), null, 4), null, 8);\nSystem.out.println(\"סעיף א, בדיקה 5 (הגדול עמוק בתת-העץ האמצעי): \" + check(big(deepMiddle), 50));\nTriTreeNode<Integer> rightChain = tri(null, null, tri(null, null, leaf(40), 7), 2);\nSystem.out.println(\"סעיף א, בדיקה 6 (רק בנים ימניים): \" + check(big(rightChain), 40));\nTriTreeNode<Integer> full13 = tri(tri(leaf(3), leaf(7), leaf(2), 9), tri(leaf(6), leaf(8), leaf(11), 1), tri(leaf(10), leaf(2), leaf(1), 4), 5);   // עץ מלא בעומק 2: 13 צמתים\nSystem.out.println(\"סעיף א, בדיקה 7 (עץ מלא של 13 צמתים): \" + check(big(full13), 11));\nSystem.out.println(\"סעיף ב, בדיקה 1 (העץ t מהדוגמה): \" + check(noThree(t), false));\nSystem.out.println(\"סעיף ב, בדיקה 2 (עץ ריק): \" + check(noThree(null), true));\nSystem.out.println(\"סעיף ב, בדיקה 3 (צומת אחד): \" + check(noThree(leaf(4)), true));\nSystem.out.println(\"סעיף ב, בדיקה 4 (שלושה בנים לשורש בלבד): \" + check(noThree(tri(leaf(1), leaf(2), leaf(3), 4)), false));\nTriTreeNode<Integer> deepThree = tri(leaf(1), tri(null, tri(leaf(5), leaf(6), leaf(7), 8), null, 2), null, 9);\nSystem.out.println(\"סעיף ב, בדיקה 5 (שלושה בנים רק לצומת עמוק, מתחת לבן אמצעי): \" + check(noThree(deepThree), false));\nTriTreeNode<Integer> twoKids = tri(tri(leaf(1), leaf(2), null, 3), null, tri(null, tri(leaf(4), null, leaf(5), 6), leaf(7), 8), 9);\nSystem.out.println(\"סעיף ב, בדיקה 6 (בכל צומת לכל היותר שני בנים, בכל הצירופים: שמאלי ואמצעי, שמאלי וימני, אמצעי וימני): \" + check(noThree(twoKids), true));\nSystem.out.println(\"סעיף ב, בדיקה 7 (עץ מלא של 13 צמתים): \" + check(noThree(full13), false));",
+    "expectedOutput": "סעיף א, בדיקה 1 (העץ t מהדוגמה): נכון\nסעיף א, בדיקה 2 (עץ ריק): נכון\nסעיף א, בדיקה 3 (צומת אחד): נכון\nסעיף א, בדיקה 4 (הגדול בשורש): נכון\nסעיף א, בדיקה 5 (הגדול עמוק בתת-העץ האמצעי): נכון\nסעיף א, בדיקה 6 (רק בנים ימניים): נכון\nסעיף א, בדיקה 7 (עץ מלא של 13 צמתים): נכון\nסעיף ב, בדיקה 1 (העץ t מהדוגמה): נכון\nסעיף ב, בדיקה 2 (עץ ריק): נכון\nסעיף ב, בדיקה 3 (צומת אחד): נכון\nסעיף ב, בדיקה 4 (שלושה בנים לשורש בלבד): נכון\nסעיף ב, בדיקה 5 (שלושה בנים רק לצומת עמוק, מתחת לבן אמצעי): נכון\nסעיף ב, בדיקה 6 (בכל צומת לכל היותר שני בנים, בכל הצירופים: שמאלי ואמצעי, שמאלי וימני, אמצעי וימני): נכון\nסעיף ב, בדיקה 7 (עץ מלא של 13 צמתים): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "עץ טרינארי הוא עץ שיש בו לכל היותר שלושה בנים לכל צומת: בן שמאלי, בן אמצעי ובן ימני.\nהמחלקה TriTreeNode<T> (\"צומת טרינארי\") מגדירה צומת טרינארי שבו ערך מטיפוס T ושלוש הפניות לצמתים טרינאריים. המחלקה נתונה (בקובץ TriTreeNode).\nלפניך ממשק חלקי של המחלקה:\nTriTreeNode(T x)\nהפעולה בונה צומת טרינארי שערכו x, וערך שלוש ההפניות שלו null\nTriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\nהפעולה בונה צומת טרינארי שערכו x. left — הפניה לבן השמאלי, middle — הפניה לבן האמצעי, right — הפניה לבן הימני. ערכי ההפניות יכולים להיות null\nT GetInfo()\nהפעולה מחזירה את הערך של הצומת\nvoid SetInfo(T x)\nהפעולה משנה את הערך השמור בצומת ל-x\nTriTreeNode<T> GetLeft()\nTriTreeNode<T> GetMiddle()\nTriTreeNode<T> GetRight()\nהפעולות מחזירות את הבן השמאלי, את הבן האמצעי ואת הבן הימני של הצומת. אם אין בן כזה — הן מחזירות null\nעץ ריק הוא null.\nאתה יכול להשתמש בפעולות המחלקה TriTreeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.\nדוגמה לעץ טרינארי t:\nבשורש הערך 5, ויש לו שלושה בנים: 8 (שמאלי), 2 (אמצעי) ו-7 (ימני)\nלצומת 2 יש בן אמצעי אחד: 12\nלצומת 7 יש שני בנים: 1 (שמאלי) ו-3 (ימני)",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה Big, המקבלת עץ טרינארי t של מספרים שלמים וגדולים מ-0, ומחזירה את המספר הגדול ביותר בעץ.\nאם העץ ריק, הפעולה תחזיר -1\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר 12"
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה חיצונית ששמה NoThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static bool NoThree(TriTreeNode<int> tr)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "עץ טרינארי: הערך הגדול ולכל היותר שני בנים",
+      "topic": "tree",
+      "mainClass": "TreeTargil12",
+      "imports": [],
+      "classes": [
+        {
+          "name": "TriTreeNode",
+          "code": "public class TriTreeNode<T>\n{\n    private T info;\n    private TriTreeNode<T> left;\n    private TriTreeNode<T> middle;\n    private TriTreeNode<T> right;\n\n    public TriTreeNode(T x)\n    {\n        this.info = x;\n        this.left = null;\n        this.middle = null;\n        this.right = null;\n    }\n\n    public TriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\n    {\n        this.info = x;\n        this.left = left;\n        this.middle = middle;\n        this.right = right;\n    }\n\n    public T GetInfo() { return info; }\n    public void SetInfo(T x) { this.info = x; }\n    public TriTreeNode<T> GetLeft() { return left; }\n    public TriTreeNode<T> GetMiddle() { return middle; }\n    public TriTreeNode<T> GetRight() { return right; }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil12",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "Big",
+          "parameters": [
+            {
+              "type": "TriTreeNode<int>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Big, המקבלת עץ טרינארי t של מספרים שלמים וגדולים מ-0, ומחזירה את המספר הגדול ביותר בעץ.\nאם העץ ריק, הפעולה תחזיר -1\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר 12",
+          "solution": "public static int Big(TriTreeNode<int> t)\n{\n    if (t == null)\n    {\n        return -1;\n    }\n    // כל הערכים בעץ גדולים מ-0, ולכן -1 של תת-עץ ריק לא יהיה הגדול ביותר\n    int max = t.GetInfo();\n    max = Math.Max(max, Big(t.GetLeft()));\n    max = Math.Max(max, Big(t.GetMiddle()));\n    max = Math.Max(max, Big(t.GetRight()));\n    return max;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil12",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "NoThree",
+          "parameters": [
+            {
+              "type": "TriTreeNode<int>",
+              "name": "tr"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה NoThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static bool NoThree(TriTreeNode<int> tr)",
+          "solution": "public static bool NoThree(TriTreeNode<int> tr)\n{\n    if (tr == null)\n    {\n        return true;\n    }\n    if (tr.GetLeft() != null && tr.GetMiddle() != null && tr.GetRight() != null)\n    {\n        return false;   // לצומת הזה שלושה בנים\n    }\n    return NoThree(tr.GetLeft()) && NoThree(tr.GetMiddle()) && NoThree(tr.GetRight());\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil12",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// עלה: צומת בלי בנים\npublic static TriTreeNode<int> Leaf(int x)\n{\n    return new TriTreeNode<int>(x);\n}\n\n// צומת עם בנים (null — אין בן)\npublic static TriTreeNode<int> Tri(TriTreeNode<int> left, TriTreeNode<int> middle, TriTreeNode<int> right, int x)\n{\n    return new TriTreeNode<int>(left, middle, right, x);\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "TriTreeNode<int> t = Tri(Leaf(8), Tri(null, Leaf(12), null, 2), Tri(Leaf(1), null, Leaf(3), 7), 5);   // העץ t מהדוגמה\nConsole.WriteLine(\"סעיף א, בדיקה 1 (העץ t מהדוגמה): \" + Check(Big(t), 12));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (עץ ריק): \" + Check(Big(null), -1));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (צומת אחד): \" + Check(Big(Leaf(7)), 7));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (הגדול בשורש): \" + Check(Big(Tri(Leaf(3), null, Leaf(4), 20)), 20));\nTriTreeNode<int> deepMiddle = Tri(Leaf(6), Tri(null, Leaf(50), null, 4), null, 8);\nConsole.WriteLine(\"סעיף א, בדיקה 5 (הגדול עמוק בתת-העץ האמצעי): \" + Check(Big(deepMiddle), 50));\nTriTreeNode<int> rightChain = Tri(null, null, Tri(null, null, Leaf(40), 7), 2);\nConsole.WriteLine(\"סעיף א, בדיקה 6 (רק בנים ימניים): \" + Check(Big(rightChain), 40));\nTriTreeNode<int> full13 = Tri(Tri(Leaf(3), Leaf(7), Leaf(2), 9), Tri(Leaf(6), Leaf(8), Leaf(11), 1), Tri(Leaf(10), Leaf(2), Leaf(1), 4), 5);   // עץ מלא בעומק 2: 13 צמתים\nConsole.WriteLine(\"סעיף א, בדיקה 7 (עץ מלא של 13 צמתים): \" + Check(Big(full13), 11));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (העץ t מהדוגמה): \" + Check(NoThree(t), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (עץ ריק): \" + Check(NoThree(null), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (צומת אחד): \" + Check(NoThree(Leaf(4)), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (שלושה בנים לשורש בלבד): \" + Check(NoThree(Tri(Leaf(1), Leaf(2), Leaf(3), 4)), false));\nTriTreeNode<int> deepThree = Tri(Leaf(1), Tri(null, Tri(Leaf(5), Leaf(6), Leaf(7), 8), null, 2), null, 9);\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (שלושה בנים רק לצומת עמוק, מתחת לבן אמצעי): \" + Check(NoThree(deepThree), false));\nTriTreeNode<int> twoKids = Tri(Tri(Leaf(1), Leaf(2), null, 3), null, Tri(null, Tri(Leaf(4), null, Leaf(5), 6), Leaf(7), 8), 9);\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (בכל צומת לכל היותר שני בנים, בכל הצירופים: שמאלי ואמצעי, שמאלי וימני, אמצעי וימני): \" + Check(NoThree(twoKids), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 7 (עץ מלא של 13 צמתים): \" + Check(NoThree(full13), false));",
+      "expectedOutput": "סעיף א, בדיקה 1 (העץ t מהדוגמה): נכון\nסעיף א, בדיקה 2 (עץ ריק): נכון\nסעיף א, בדיקה 3 (צומת אחד): נכון\nסעיף א, בדיקה 4 (הגדול בשורש): נכון\nסעיף א, בדיקה 5 (הגדול עמוק בתת-העץ האמצעי): נכון\nסעיף א, בדיקה 6 (רק בנים ימניים): נכון\nסעיף א, בדיקה 7 (עץ מלא של 13 צמתים): נכון\nסעיף ב, בדיקה 1 (העץ t מהדוגמה): נכון\nסעיף ב, בדיקה 2 (עץ ריק): נכון\nסעיף ב, בדיקה 3 (צומת אחד): נכון\nסעיף ב, בדיקה 4 (שלושה בנים לשורש בלבד): נכון\nסעיף ב, בדיקה 5 (שלושה בנים רק לצומת עמוק, מתחת לבן אמצעי): נכון\nסעיף ב, בדיקה 6 (בכל צומת לכל היותר שני בנים, בכל הצירופים: שמאלי ואמצעי, שמאלי וימני, אמצעי וימני): נכון\nסעיף ב, בדיקה 7 (עץ מלא של 13 צמתים): נכון"
+    }
+  }
+}
