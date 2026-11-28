@@ -66,16 +66,17 @@ jobs:
           setup = env('IN_SETUP') or ''
           scen = env('IN_SCENARIOS') or ''
           copies = env('IN_COPIES') or '1'
-          m = re.search(r'\[public-ci:([^\]]*)\]', env('MESSAGE') or '')
-          if env('EVENT') == 'push' and m:
-              kv = dict(p.split('=', 1) for p in m.group(1).split() if '=' in p)
+          ms = re.findall(r'\[public-ci:([^\]]*)\]', env('MESSAGE') or '')   # the last one (an earlier one may be an example)
+          if env('EVENT') == 'push' and ms:
+              kv = dict(p.split('=', 1) for p in ms[-1].split() if '=' in p)
               setup, scen, copies = kv.get('setup', setup), kv.get('scenarios', scen), kv.get('copies', copies)
+          if setup not in ('', 'release', 'source', 'both'): setup = ''
           if not setup:
               setup = 'both' if env('CHANGED') == '1' else 'release'
           setups = ['release', 'source'] if setup == 'both' else [setup]
           base = [('windows-2022', 'fresh'), ('windows-2025', 'fresh'), ('windows-2022', 'upgrade'), ('windows-2022', 'lab'), ('windows-2022', 'labwrap')]
           want = {s.strip() for s in scen.split(',') if s.strip()}
-          n = max(1, min(6, int(copies.strip() or '1')))
+          n = max(1, min(6, int(copies.strip()))) if copies.strip().isdigit() else 1
           inc = [{'os': o, 'scenario': s, 'setup': st, 'copy': c} for st in setups for (o, s) in base if not want or s in want for c in range(1, n + 1)]
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write('matrix=' + json.dumps({'include': inc}) + '\n')
