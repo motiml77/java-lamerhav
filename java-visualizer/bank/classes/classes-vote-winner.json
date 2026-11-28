@@ -8,7 +8,7 @@
     "sections": [
       {
         "label": "א",
-        "text": "כתוב פעולה חיצונית theWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהדפס רק את מספר השיר."
+        "text": "כתוב פעולה חיצונית theWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהפעולה צריכה לעבוד עבור מערך בכל גודל (בבדיקות יש גם מערכים של פחות מ-25 דירוגים).\nהדפס רק את מספר השיר."
       }
     ]
   },
@@ -38,7 +38,7 @@
             "name": "votes"
           }
         ],
-        "instructions": "כתוב פעולה חיצונית theWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהדפס רק את מספר השיר.",
+        "instructions": "כתוב פעולה חיצונית theWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהפעולה צריכה לעבוד עבור מערך בכל גודל (בבדיקות יש גם מערכים של פחות מ-25 דירוגים).\nהדפס רק את מספר השיר.",
         "solution": "public static void theWinner(Vote[] votes) {\n    int[] points = new int[41];   // points[k] = הנקודות של שיר מספר k\n    for (int i = 0; i < votes.length; i++) {\n        points[votes[i].getFirst()] += 7;\n        points[votes[i].getSecond()] += 5;\n        points[votes[i].getThird()] += 1;\n    }\n    int winner = 1;\n    for (int k = 2; k <= 40; k++) {\n        if (points[k] > points[winner]) {\n            winner = k;\n        }\n    }\n    System.out.println(winner);\n}"
       }
     ],
@@ -49,8 +49,8 @@
       }
     ],
     "otherQuestions": [],
-    "mainCode": "// כל מערך כאן הוא 25 דירוגים של שופטים\nVote[] v1 = new Vote[25];\nfor (int i = 0; i < v1.length; i++) {\n    v1[i] = new Vote(12, 3, 40);\n}\nSystem.out.print(\"סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): \");\ntheWinner(v1);\nVote[] v2 = new Vote[25];\nfor (int i = 0; i < v2.length; i++) {\n    if (i < 10) {\n        v2[i] = new Vote(5, 8, 1);\n    } else if (i < 19) {\n        v2[i] = new Vote(8, 1, 5);\n    } else {\n        v2[i] = new Vote(1, 5, 8);\n    }\n}\nSystem.out.print(\"סעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): \");\ntheWinner(v2);\nVote[] v3 = new Vote[25];\nfor (int i = 0; i < v3.length; i++) {\n    if (i < 13) {\n        v3[i] = new Vote(40, 2, 3);\n    } else {\n        v3[i] = new Vote(2, 40, 3);\n    }\n}\nSystem.out.print(\"סעיף א, בדיקה 3 (צריך להדפיס 40): \");\ntheWinner(v3);",
-    "expectedOutput": "סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): 12\nסעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): 8\nסעיף א, בדיקה 3 (צריך להדפיס 40): 40"
+    "mainCode": "// מערכים של דירוגי שופטים (בבדיקות 2 ו-3 — 25 דירוגים, כמו בסיפור)\nVote[] v1 = new Vote[5];\nfor (int i = 0; i < v1.length; i++) {\n    v1[i] = new Vote(12, 3, 40);\n}\nSystem.out.print(\"סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): \");\ntheWinner(v1);\nVote[] v2 = new Vote[25];\nfor (int i = 0; i < v2.length; i++) {\n    if (i < 10) {\n        v2[i] = new Vote(5, 8, 1);\n    } else if (i < 19) {\n        v2[i] = new Vote(8, 1, 5);\n    } else {\n        v2[i] = new Vote(1, 5, 8);\n    }\n}\nSystem.out.print(\"סעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): \");\ntheWinner(v2);\nVote[] v3 = new Vote[25];\nfor (int i = 0; i < v3.length; i++) {\n    if (i < 13) {\n        v3[i] = new Vote(40, 2, 3);\n    } else {\n        v3[i] = new Vote(2, 40, 3);\n    }\n}\nSystem.out.print(\"סעיף א, בדיקה 3 (צריך להדפיס 40): \");\ntheWinner(v3);\nVote[] v4 = { new Vote(1, 2, 40), new Vote(1, 40, 2), new Vote(40, 1, 3) };\nSystem.out.print(\"סעיף א, בדיקה 4 (שלושה דירוגים, צריך להדפיס 1): \");\ntheWinner(v4);\nVote[] v5 = new Vote[10];\nfor (int i = 0; i < v5.length; i++) {\n    if (i < 2) {\n        v5[i] = new Vote(7, 8 + i, 30);\n    } else {\n        v5[i] = new Vote(10 + i, 20 + i, 30);\n    }\n}\nSystem.out.print(\"סעיף א, בדיקה 5 (עשרה דירוגים: שיר 30 שלישי אצל כולם — 10 נקודות, שיר 7 ראשון אצל שניים — 14 נקודות, צריך להדפיס 7): \");\ntheWinner(v5);",
+    "expectedOutput": "סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): 12\nסעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): 8\nסעיף א, בדיקה 3 (צריך להדפיס 40): 40\nסעיף א, בדיקה 4 (שלושה דירוגים, צריך להדפיס 1): 1\nסעיף א, בדיקה 5 (עשרה דירוגים: שיר 30 שלישי אצל כולם — 10 נקודות, שיר 7 ראשון אצל שניים — 14 נקודות, צריך להדפיס 7): 7"
   },
   "csharp": {
     "question": {
@@ -58,7 +58,7 @@
       "sections": [
         {
           "label": "א",
-          "text": "כתוב פעולה חיצונית TheWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהדפס רק את מספר השיר."
+          "text": "כתוב פעולה חיצונית TheWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהפעולה צריכה לעבוד עבור מערך בכל גודל (בבדיקות יש גם מערכים של פחות מ-25 דירוגים).\nהדפס רק את מספר השיר."
         }
       ]
     },
@@ -88,7 +88,7 @@
               "name": "votes"
             }
           ],
-          "instructions": "כתוב פעולה חיצונית TheWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהדפס רק את מספר השיר.",
+          "instructions": "כתוב פעולה חיצונית TheWinner, המקבלת מערך מטיפוס Vote של דירוגי השופטים, ומדפיסה את מספרו של השיר הזוכה במקום הראשון.\nהנח שקיים שיר זוכה אחד.\nהנח שערכי המערך תקינים.\nהפעולה צריכה לעבוד עבור מערך בכל גודל (בבדיקות יש גם מערכים של פחות מ-25 דירוגים).\nהדפס רק את מספר השיר.",
           "solution": "public static void TheWinner(Vote[] votes)\n{\n    int[] points = new int[41];   // points[k] = הנקודות של שיר מספר k\n    for (int i = 0; i < votes.Length; i++)\n    {\n        points[votes[i].GetFirst()] += 7;\n        points[votes[i].GetSecond()] += 5;\n        points[votes[i].GetThird()] += 1;\n    }\n    int winner = 1;\n    for (int k = 2; k <= 40; k++)\n    {\n        if (points[k] > points[winner])\n        {\n            winner = k;\n        }\n    }\n    Console.WriteLine(winner);\n}"
         }
       ],
@@ -99,8 +99,8 @@
         }
       ],
       "otherQuestions": [],
-      "mainCode": "// כל מערך כאן הוא 25 דירוגים של שופטים\nVote[] v1 = new Vote[25];\nfor (int i = 0; i < v1.Length; i++) {\n    v1[i] = new Vote(12, 3, 40);\n}\nConsole.Write(\"סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): \");\nTheWinner(v1);\nVote[] v2 = new Vote[25];\nfor (int i = 0; i < v2.Length; i++) {\n    if (i < 10) {\n        v2[i] = new Vote(5, 8, 1);\n    }\n    else if (i < 19)\n    {\n        v2[i] = new Vote(8, 1, 5);\n    }\n    else\n    {\n        v2[i] = new Vote(1, 5, 8);\n    }\n}\nConsole.Write(\"סעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): \");\nTheWinner(v2);\nVote[] v3 = new Vote[25];\nfor (int i = 0; i < v3.Length; i++) {\n    if (i < 13) {\n        v3[i] = new Vote(40, 2, 3);\n    }\n    else\n    {\n        v3[i] = new Vote(2, 40, 3);\n    }\n}\nConsole.Write(\"סעיף א, בדיקה 3 (צריך להדפיס 40): \");\nTheWinner(v3);",
-      "expectedOutput": "סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): 12\nסעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): 8\nסעיף א, בדיקה 3 (צריך להדפיס 40): 40"
+      "mainCode": "// מערכים של דירוגי שופטים (בבדיקות 2 ו-3 — 25 דירוגים, כמו בסיפור)\nVote[] v1 = new Vote[5];\nfor (int i = 0; i < v1.Length; i++) {\n    v1[i] = new Vote(12, 3, 40);\n}\nConsole.Write(\"סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): \");\nTheWinner(v1);\nVote[] v2 = new Vote[25];\nfor (int i = 0; i < v2.Length; i++) {\n    if (i < 10) {\n        v2[i] = new Vote(5, 8, 1);\n    }\n    else if (i < 19)\n    {\n        v2[i] = new Vote(8, 1, 5);\n    }\n    else\n    {\n        v2[i] = new Vote(1, 5, 8);\n    }\n}\nConsole.Write(\"סעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): \");\nTheWinner(v2);\nVote[] v3 = new Vote[25];\nfor (int i = 0; i < v3.Length; i++) {\n    if (i < 13) {\n        v3[i] = new Vote(40, 2, 3);\n    }\n    else\n    {\n        v3[i] = new Vote(2, 40, 3);\n    }\n}\nConsole.Write(\"סעיף א, בדיקה 3 (צריך להדפיס 40): \");\nTheWinner(v3);\nVote[] v4 = { new Vote(1, 2, 40), new Vote(1, 40, 2), new Vote(40, 1, 3) };\nConsole.Write(\"סעיף א, בדיקה 4 (שלושה דירוגים, צריך להדפיס 1): \");\nTheWinner(v4);\nVote[] v5 = new Vote[10];\nfor (int i = 0; i < v5.Length; i++)\n{\n    if (i < 2)\n    {\n        v5[i] = new Vote(7, 8 + i, 30);\n    }\n    else\n    {\n        v5[i] = new Vote(10 + i, 20 + i, 30);\n    }\n}\nConsole.Write(\"סעיף א, בדיקה 5 (עשרה דירוגים: שיר 30 שלישי אצל כולם — 10 נקודות, שיר 7 ראשון אצל שניים — 14 נקודות, צריך להדפיס 7): \");\nTheWinner(v5);",
+      "expectedOutput": "סעיף א, בדיקה 1 (כולם בחרו בשיר 12, צריך להדפיס 12): 12\nסעיף א, בדיקה 2 (שיר 5 הכי הרבה פעמים ראשון, אבל לשיר 8 יותר נקודות, צריך להדפיס 8): 8\nסעיף א, בדיקה 3 (צריך להדפיס 40): 40\nסעיף א, בדיקה 4 (שלושה דירוגים, צריך להדפיס 1): 1\nסעיף א, בדיקה 5 (עשרה דירוגים: שיר 30 שלישי אצל כולם — 10 נקודות, שיר 7 ראשון אצל שניים — 14 נקודות, צריך להדפיס 7): 7"
     }
   }
 }
