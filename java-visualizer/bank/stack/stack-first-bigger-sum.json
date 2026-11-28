@@ -1,0 +1,163 @@
+{
+  "id": "stack-first-bigger-sum",
+  "topic": "stack",
+  "level": "medium",
+  "title": "סכום זוג סמוכים בשתי מחסניות",
+  "question": {
+    "intro": "",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה firstBiggerSum, המקבלת שתי מחסניות st1 ו-st2 של מספרים שלמים וגדולים מ-0. הפעולה מחזירה את הסכום של זוג האיברים הסמוכים הקרוב ביותר לראש המחסנית st1, שסכומם גדול מהסכום של כל זוג איברים סמוכים במחסנית st2\nאם אין זוג כזה — הפעולה מחזירה 0\nהנח שבכל אחת מהמחסניות יש לפחות שני איברים.\nלדוגמה: עבור המחסניות st1 ו-st2 שבציורים הפעולה תחזיר 21\nהסבר: סכום האיברים הסמוכים 9 ו-12 במחסנית st1 גדול מהסכום של כל שני איברים סמוכים במחסנית st2\nשים לב: במחסנית st1 יש גם זוג איברים סמוכים שסכומם גדול מ-21, אך הוא נמצא עמוק יותר במחסנית מזוג האיברים הסמוכים 9 ו-12\nהערה: אין צורך לשמור על התוכן המקורי של המחסניות.",
+        "figures": [
+          {
+            "type": "stack",
+            "values": [
+              7,
+              9,
+              12,
+              8,
+              14,
+              6,
+              7
+            ],
+            "caption": "המחסנית st1 (7 בראש)"
+          },
+          {
+            "type": "stack",
+            "values": [
+              2,
+              8,
+              4,
+              13,
+              4,
+              1,
+              9,
+              11
+            ],
+            "caption": "המחסנית st2 (2 בראש)"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "סכום זוג סמוכים בשתי מחסניות",
+    "topic": "stack",
+    "mainClass": "StackTargil9",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "StackTargil9",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "firstBiggerSum",
+        "parameters": [
+          {
+            "type": "Stack<Integer>",
+            "name": "st1"
+          },
+          {
+            "type": "Stack<Integer>",
+            "name": "st2"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה firstBiggerSum, המקבלת שתי מחסניות st1 ו-st2 של מספרים שלמים וגדולים מ-0. הפעולה מחזירה את הסכום של זוג האיברים הסמוכים הקרוב ביותר לראש המחסנית st1, שסכומם גדול מהסכום של כל זוג איברים סמוכים במחסנית st2\nאם אין זוג כזה — הפעולה מחזירה 0\nהנח שבכל אחת מהמחסניות יש לפחות שני איברים.\nלדוגמה: עבור המחסניות st1 ו-st2 שבציורים הפעולה תחזיר 21\nהסבר: סכום האיברים הסמוכים 9 ו-12 במחסנית st1 גדול מהסכום של כל שני איברים סמוכים במחסנית st2\nשים לב: במחסנית st1 יש גם זוג איברים סמוכים שסכומם גדול מ-21, אך הוא נמצא עמוק יותר במחסנית מזוג האיברים הסמוכים 9 ו-12\nהערה: אין צורך לשמור על התוכן המקורי של המחסניות.",
+        "solution": "public static int firstBiggerSum(Stack<Integer> st1, Stack<Integer> st2) {\n    // הסכום הגדול ביותר של שני איברים סמוכים במחסנית st2\n    int max = 0;\n    int x = st2.pop();\n    while (!st2.isEmpty()) {\n        int y = st2.pop();   // x ו-y סמוכים: x היה מעל y\n        if (x + y > max) {\n            max = x + y;\n        }\n        x = y;\n    }\n    // עוברים על הזוגות הסמוכים במחסנית st1 מהראש למטה: הזוג הראשון שסכומו גדול מ-max הוא הקרוב ביותר לראש\n    x = st1.pop();\n    while (!st1.isEmpty()) {\n        int y = st1.pop();\n        if (x + y > max) {\n            return x + y;\n        }\n        x = y;\n    }\n    return 0;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "StackTargil9",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<Integer> build(int[] values) {\n    Stack<Integer> s = new Stack<Integer>();\n    for (int i = values.length - 1; i >= 0; i--) {\n        s.push(values[i]);\n    }\n    return s;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Stack<Integer> st1 = build(new int[] { 7, 9, 12, 8, 14, 6, 7 });   // המחסניות מהציורים: 7 בראש st1\nStack<Integer> st2 = build(new int[] { 2, 8, 4, 13, 4, 1, 9, 11 });   // 2 בראש st2\nSystem.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(firstBiggerSum(st1, st2), 21));\nSystem.out.println(\"סעיף א, בדיקה 2 (אין זוג כזה): \" + check(firstBiggerSum(build(new int[] { 3, 4, 2, 5 }), build(new int[] { 1, 6, 3 })), 0));\nSystem.out.println(\"סעיף א, בדיקה 3 (סכום ששווה לסכום הגדול ביותר ב-st2 אינו מספיק): \" + check(firstBiggerSum(build(new int[] { 5, 5, 2, 9 }), build(new int[] { 1, 4, 6 })), 11));\nSystem.out.println(\"סעיף א, בדיקה 4 (הזוג שבראש st1): \" + check(firstBiggerSum(build(new int[] { 9, 8, 1, 2 }), build(new int[] { 3, 5, 7 })), 17));\nSystem.out.println(\"סעיף א, בדיקה 5 (הזוג שבתחתית st1): \" + check(firstBiggerSum(build(new int[] { 1, 2, 3, 9, 8 }), build(new int[] { 6, 6, 2 })), 17));\nSystem.out.println(\"סעיף א, בדיקה 6 (שני איברים בכל מחסנית): \" + check(firstBiggerSum(build(new int[] { 6, 5 }), build(new int[] { 4, 6 })), 11));\nSystem.out.println(\"סעיף א, בדיקה 7 (שני איברים בכל מחסנית, אין זוג כזה): \" + check(firstBiggerSum(build(new int[] { 4, 6 }), build(new int[] { 5, 5 })), 0));\nSystem.out.println(\"סעיף א, בדיקה 8 (כמה זוגות מתאימים — הקרוב ביותר לראש): \" + check(firstBiggerSum(build(new int[] { 2, 6, 5, 9, 9, 1 }), build(new int[] { 1, 8, 1 })), 11));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (אין זוג כזה): נכון\nסעיף א, בדיקה 3 (סכום ששווה לסכום הגדול ביותר ב-st2 אינו מספיק): נכון\nסעיף א, בדיקה 4 (הזוג שבראש st1): נכון\nסעיף א, בדיקה 5 (הזוג שבתחתית st1): נכון\nסעיף א, בדיקה 6 (שני איברים בכל מחסנית): נכון\nסעיף א, בדיקה 7 (שני איברים בכל מחסנית, אין זוג כזה): נכון\nסעיף א, בדיקה 8 (כמה זוגות מתאימים — הקרוב ביותר לראש): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה FirstBiggerSum, המקבלת שתי מחסניות st1 ו-st2 של מספרים שלמים וגדולים מ-0. הפעולה מחזירה את הסכום של זוג האיברים הסמוכים הקרוב ביותר לראש המחסנית st1, שסכומם גדול מהסכום של כל זוג איברים סמוכים במחסנית st2\nאם אין זוג כזה — הפעולה מחזירה 0\nהנח שבכל אחת מהמחסניות יש לפחות שני איברים.\nלדוגמה: עבור המחסניות st1 ו-st2 שבציורים הפעולה תחזיר 21\nהסבר: סכום האיברים הסמוכים 9 ו-12 במחסנית st1 גדול מהסכום של כל שני איברים סמוכים במחסנית st2\nשים לב: במחסנית st1 יש גם זוג איברים סמוכים שסכומם גדול מ-21, אך הוא נמצא עמוק יותר במחסנית מזוג האיברים הסמוכים 9 ו-12\nהערה: אין צורך לשמור על התוכן המקורי של המחסניות.",
+          "figures": [
+            {
+              "type": "stack",
+              "values": [
+                7,
+                9,
+                12,
+                8,
+                14,
+                6,
+                7
+              ],
+              "caption": "המחסנית st1 (7 בראש)"
+            },
+            {
+              "type": "stack",
+              "values": [
+                2,
+                8,
+                4,
+                13,
+                4,
+                1,
+                9,
+                11
+              ],
+              "caption": "המחסנית st2 (2 בראש)"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "סכום זוג סמוכים בשתי מחסניות",
+      "topic": "stack",
+      "mainClass": "StackTargil9",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "StackTargil9",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "FirstBiggerSum",
+          "parameters": [
+            {
+              "type": "Stack<int>",
+              "name": "st1"
+            },
+            {
+              "type": "Stack<int>",
+              "name": "st2"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה FirstBiggerSum, המקבלת שתי מחסניות st1 ו-st2 של מספרים שלמים וגדולים מ-0. הפעולה מחזירה את הסכום של זוג האיברים הסמוכים הקרוב ביותר לראש המחסנית st1, שסכומם גדול מהסכום של כל זוג איברים סמוכים במחסנית st2\nאם אין זוג כזה — הפעולה מחזירה 0\nהנח שבכל אחת מהמחסניות יש לפחות שני איברים.\nלדוגמה: עבור המחסניות st1 ו-st2 שבציורים הפעולה תחזיר 21\nהסבר: סכום האיברים הסמוכים 9 ו-12 במחסנית st1 גדול מהסכום של כל שני איברים סמוכים במחסנית st2\nשים לב: במחסנית st1 יש גם זוג איברים סמוכים שסכומם גדול מ-21, אך הוא נמצא עמוק יותר במחסנית מזוג האיברים הסמוכים 9 ו-12\nהערה: אין צורך לשמור על התוכן המקורי של המחסניות.",
+          "solution": "public static int FirstBiggerSum(Stack<int> st1, Stack<int> st2)\n{\n    // הסכום הגדול ביותר של שני איברים סמוכים במחסנית st2\n    int max = 0;\n    int x = st2.Pop();\n    while (!st2.IsEmpty())\n    {\n        int y = st2.Pop();   // x ו-y סמוכים: x היה מעל y\n        if (x + y > max)\n        {\n            max = x + y;\n        }\n        x = y;\n    }\n    // עוברים על הזוגות הסמוכים במחסנית st1 מהראש למטה: הזוג הראשון שסכומו גדול מ-max הוא הקרוב ביותר לראש\n    x = st1.Pop();\n    while (!st1.IsEmpty())\n    {\n        int y = st1.Pop();\n        if (x + y > max)\n        {\n            return x + y;\n        }\n        x = y;\n    }\n    return 0;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "StackTargil9",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<int> Build(int[] values)\n{\n    Stack<int> s = new Stack<int>();\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        s.Push(values[i]);\n    }\n    return s;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Stack<int> st1 = Build(new int[] { 7, 9, 12, 8, 14, 6, 7 });   // המחסניות מהציורים: 7 בראש st1\nStack<int> st2 = Build(new int[] { 2, 8, 4, 13, 4, 1, 9, 11 });   // 2 בראש st2\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(FirstBiggerSum(st1, st2), 21));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (אין זוג כזה): \" + Check(FirstBiggerSum(Build(new int[] { 3, 4, 2, 5 }), Build(new int[] { 1, 6, 3 })), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (סכום ששווה לסכום הגדול ביותר ב-st2 אינו מספיק): \" + Check(FirstBiggerSum(Build(new int[] { 5, 5, 2, 9 }), Build(new int[] { 1, 4, 6 })), 11));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (הזוג שבראש st1): \" + Check(FirstBiggerSum(Build(new int[] { 9, 8, 1, 2 }), Build(new int[] { 3, 5, 7 })), 17));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (הזוג שבתחתית st1): \" + Check(FirstBiggerSum(Build(new int[] { 1, 2, 3, 9, 8 }), Build(new int[] { 6, 6, 2 })), 17));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (שני איברים בכל מחסנית): \" + Check(FirstBiggerSum(Build(new int[] { 6, 5 }), Build(new int[] { 4, 6 })), 11));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (שני איברים בכל מחסנית, אין זוג כזה): \" + Check(FirstBiggerSum(Build(new int[] { 4, 6 }), Build(new int[] { 5, 5 })), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 8 (כמה זוגות מתאימים — הקרוב ביותר לראש): \" + Check(FirstBiggerSum(Build(new int[] { 2, 6, 5, 9, 9, 1 }), Build(new int[] { 1, 8, 1 })), 11));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (אין זוג כזה): נכון\nסעיף א, בדיקה 3 (סכום ששווה לסכום הגדול ביותר ב-st2 אינו מספיק): נכון\nסעיף א, בדיקה 4 (הזוג שבראש st1): נכון\nסעיף א, בדיקה 5 (הזוג שבתחתית st1): נכון\nסעיף א, בדיקה 6 (שני איברים בכל מחסנית): נכון\nסעיף א, בדיקה 7 (שני איברים בכל מחסנית, אין זוג כזה): נכון\nסעיף א, בדיקה 8 (כמה זוגות מתאימים — הקרוב ביותר לראש): נכון"
+    }
+  }
+}
