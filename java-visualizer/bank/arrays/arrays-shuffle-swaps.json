@@ -1,0 +1,97 @@
+{
+  "id": "arrays-shuffle-swaps",
+  "topic": "arrays",
+  "level": "hard",
+  "title": "מערך מעורבל",
+  "question": {
+    "intro": "\"מערך מעורבל\" הוא מערך מטיפוס שלם שהתהליך שלפניך בוצע בו 30 פעמים:\ni. מוגרלים שני מספרי אינדקס תקינים (בגבולות גודל המערך).\nii. הערכים שבתאים שמספריהם עלו בהגרלה מתחלפים ביניהם.\nהערה: אם בהגרלה עלו שני מספרי אינדקס זהים, ההגרלה לא נחשבת (כלומר היא לא נספרת כחלק מן התהליך שמבוצע 30 פעמים).\nההגרלות נעשות רק בעזרת הפעולה הנתונה randomIndex, המקבלת את גודל המערך ומחזירה מספר אינדקס אקראי: בין 0 לגודל המערך פחות 1. בבדיקות שב-main היא מחזירה מספרים שנקבעו מראש, כדי שאפשר יהיה לדעת מה צריך לקרות.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה shuffle, המקבלת מערך arr מטיפוס שלם ומערבלת אותו (המערך arr עצמו משתנה). בסוף הפעולה היא מדפיסה את ערכי התאים לפי הסדר אחרי הערבול, כל ערך בשורה חדשה.\nהנח שבמערך יש לפחות שני תאים.\nכל מספר אינדקס מוגרל בהפעלה נפרדת של randomIndex."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מערך מעורבל",
+    "topic": "arrays",
+    "mainClass": "ArraysTargil13",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ArraysTargil13",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "shuffle",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה shuffle, המקבלת מערך arr מטיפוס שלם ומערבלת אותו (המערך arr עצמו משתנה). בסוף הפעולה היא מדפיסה את ערכי התאים לפי הסדר אחרי הערבול, כל ערך בשורה חדשה.\nהנח שבמערך יש לפחות שני תאים.\nכל מספר אינדקס מוגרל בהפעלה נפרדת של randomIndex.",
+        "solution": "public static void shuffle(int[] arr) {\n    int swaps = 0;   // רק החלפות שנחשבות\n    while (swaps < 30) {\n        int i = randomIndex(arr.length);\n        int j = randomIndex(arr.length);\n        if (i != j) {   // שני אינדקסים זהים — ההגרלה לא נחשבת\n            int temp = arr[i];\n            arr[i] = arr[j];\n            arr[j] = temp;\n            swaps++;\n        }\n    }\n    for (int k = 0; k < arr.length; k++) {\n        System.out.println(arr[k]);\n    }\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ArraysTargil13",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// ---------- הגרלה של מספר אינדקס: בין 0 ל-length - 1 ----------\n// בבדיקות שב-main ההגרלות נקבעות מראש (setScript); אחרת — אקראיות\nprivate static int[] script = null;\nprivate static int used = 0;\n\npublic static int randomIndex(int length) {\n    used++;\n    if (script != null && used <= script.length) {\n        return script[used - 1];\n    }\n    return (int) (Math.random() * length);\n}\n\n// לבדיקות: מכאן והלאה randomIndex תחזיר את המספרים שב-s לפי הסדר\npublic static void setScript(int[] s) {\n    script = s;\n    used = 0;\n}\n\n// לבדיקות: כמה פעמים הופעלה randomIndex מאז setScript\npublic static int drawCount() {\n    return used;\n}\n\n// המערך כטקסט, למשל [1, 2, 3]\npublic static String text(int[] a) {\n    String s = \"[\";\n    for (int i = 0; i < a.length; i++) {\n        if (i > 0) {\n            s = s + \", \";\n        }\n        s = s + a[i];\n    }\n    return s + \"]\";\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "int[] a1 = { 7, 1, 9, 4, 6 };\nsetScript(new int[] { 2, 0, 0, 4, 2, 3, 3, 4, 2, 1, 1, 2, 3, 0, 1, 4, 3, 0, 0, 4, 3, 2, 0, 1, 0, 4, 2, 1, 4, 1, 2, 4, 2, 4, 4, 0, 3, 1, 3, 4, 3, 1, 4, 2, 4, 1, 4, 0, 3, 0, 4, 2, 4, 2, 4, 2, 0, 2, 2, 4 });\nSystem.out.println(\"סעיף א, בדיקה 1: מערך של 5 תאים, בלי הגרלות של אינדקסים זהים — ההדפסה (צריך להיות: 9, 1, 7, 6, 4):\");\nshuffle(a1);\nSystem.out.println(\"סעיף א, בדיקה 2 (המערך עצמו עורבב): \" + check(text(a1), \"[9, 1, 7, 6, 4]\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (60 הגרלות: 30 החלפות): \" + check(drawCount(), 60));\nint[] a2 = { 3, 3, 8, 3 };\nsetScript(new int[] { 2, 3, 1, 2, 1, 0, 0, 3, 1, 2, 0, 0, 1, 1, 1, 0, 3, 1, 3, 0, 0, 3, 3, 0, 3, 3, 0, 1, 0, 3, 0, 2, 0, 3, 3, 1, 2, 3, 1, 3, 2, 1, 2, 0, 3, 1, 0, 3, 2, 3, 1, 3, 0, 1, 2, 3, 3, 2, 0, 2, 1, 2, 3, 1, 1, 0, 2, 2, 0, 1 });\nSystem.out.println(\"סעיף א, בדיקה 4: ערכים שחוזרים, ובהגרלות כמה זוגות זהים — גם ברצף — ההדפסה (צריך להיות: 3, 3, 8, 3):\");\nshuffle(a2);\nSystem.out.println(\"סעיף א, בדיקה 5 (המערך עצמו עורבב): \" + check(text(a2), \"[3, 3, 8, 3]\"));\nSystem.out.println(\"סעיף א, בדיקה 6 (66 הגרלות: 30 החלפות ועוד 3 זוגות זהים שלא נחשבו): \" + check(drawCount(), 66));\nint[] a3 = { 10, 20 };\nsetScript(new int[] { 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1 });\nSystem.out.println(\"סעיף א, בדיקה 7: מערך של שני תאים, וזוג זהה מיד אחרי ההחלפה ה-30 — ההדפסה (צריך להיות: 10, 20):\");\nshuffle(a3);\nSystem.out.println(\"סעיף א, בדיקה 8 (המערך עצמו עורבב): \" + check(text(a3), \"[10, 20]\"));\nSystem.out.println(\"סעיף א, בדיקה 9 (62 הגרלות: 30 החלפות ועוד 1 זוגות זהים שלא נחשבו): \" + check(drawCount(), 62));\nSystem.out.println(\"סעיף א: סוף הבדיקות\");",
+    "expectedOutput": "סעיף א, בדיקה 1: מערך של 5 תאים, בלי הגרלות של אינדקסים זהים — ההדפסה (צריך להיות: 9, 1, 7, 6, 4):\n9\n1\n7\n6\n4\nסעיף א, בדיקה 2 (המערך עצמו עורבב): נכון\nסעיף א, בדיקה 3 (60 הגרלות: 30 החלפות): נכון\nסעיף א, בדיקה 4: ערכים שחוזרים, ובהגרלות כמה זוגות זהים — גם ברצף — ההדפסה (צריך להיות: 3, 3, 8, 3):\n3\n3\n8\n3\nסעיף א, בדיקה 5 (המערך עצמו עורבב): נכון\nסעיף א, בדיקה 6 (66 הגרלות: 30 החלפות ועוד 3 זוגות זהים שלא נחשבו): נכון\nסעיף א, בדיקה 7: מערך של שני תאים, וזוג זהה מיד אחרי ההחלפה ה-30 — ההדפסה (צריך להיות: 10, 20):\n10\n20\nסעיף א, בדיקה 8 (המערך עצמו עורבב): נכון\nסעיף א, בדיקה 9 (62 הגרלות: 30 החלפות ועוד 1 זוגות זהים שלא נחשבו): נכון\nסעיף א: סוף הבדיקות"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "\"מערך מעורבל\" הוא מערך מטיפוס שלם שהתהליך שלפניך בוצע בו 30 פעמים:\ni. מוגרלים שני מספרי אינדקס תקינים (בגבולות גודל המערך).\nii. הערכים שבתאים שמספריהם עלו בהגרלה מתחלפים ביניהם.\nהערה: אם בהגרלה עלו שני מספרי אינדקס זהים, ההגרלה לא נחשבת (כלומר היא לא נספרת כחלק מן התהליך שמבוצע 30 פעמים).\nההגרלות נעשות רק בעזרת הפעולה הנתונה RandomIndex, המקבלת את גודל המערך ומחזירה מספר אינדקס אקראי: בין 0 לגודל המערך פחות 1. בבדיקות שב-main היא מחזירה מספרים שנקבעו מראש, כדי שאפשר יהיה לדעת מה צריך לקרות.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה Shuffle, המקבלת מערך arr מטיפוס שלם ומערבלת אותו (המערך arr עצמו משתנה). בסוף הפעולה היא מדפיסה את ערכי התאים לפי הסדר אחרי הערבול, כל ערך בשורה חדשה.\nהנח שבמערך יש לפחות שני תאים.\nכל מספר אינדקס מוגרל בהפעלה נפרדת של RandomIndex."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מערך מעורבל",
+      "topic": "arrays",
+      "mainClass": "ArraysTargil13",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ArraysTargil13",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "Shuffle",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Shuffle, המקבלת מערך arr מטיפוס שלם ומערבלת אותו (המערך arr עצמו משתנה). בסוף הפעולה היא מדפיסה את ערכי התאים לפי הסדר אחרי הערבול, כל ערך בשורה חדשה.\nהנח שבמערך יש לפחות שני תאים.\nכל מספר אינדקס מוגרל בהפעלה נפרדת של RandomIndex.",
+          "solution": "public static void Shuffle(int[] arr)\n{\n    int swaps = 0;   // רק החלפות שנחשבות\n    while (swaps < 30)\n    {\n        int i = RandomIndex(arr.Length);\n        int j = RandomIndex(arr.Length);\n        if (i != j) {   // שני אינדקסים זהים — ההגרלה לא נחשבת\n            int temp = arr[i];\n            arr[i] = arr[j];\n            arr[j] = temp;\n            swaps++;\n        }\n    }\n    for (int k = 0; k < arr.Length; k++)\n    {\n        Console.WriteLine(arr[k]);\n    }\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ArraysTargil13",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// ---------- הגרלה של מספר אינדקס: בין 0 ל-length - 1 ----------\n// בבדיקות שב-Main ההגרלות נקבעות מראש (SetScript); אחרת — אקראיות\nprivate static int[] script = null;\nprivate static int used = 0;\nprivate static Random rnd = new Random();\n\npublic static int RandomIndex(int length)\n{\n    used++;\n    if (script != null && used <= script.Length)\n    {\n        return script[used - 1];\n    }\n    return rnd.Next(length);\n}\n\n// לבדיקות: מכאן והלאה RandomIndex תחזיר את המספרים שב-s לפי הסדר\npublic static void SetScript(int[] s)\n{\n    script = s;\n    used = 0;\n}\n\n// לבדיקות: כמה פעמים הופעלה RandomIndex מאז SetScript\npublic static int DrawCount()\n{\n    return used;\n}\n\n// המערך כטקסט, למשל [1, 2, 3]\npublic static string Text(int[] a)\n{\n    string s = \"[\";\n    for (int i = 0; i < a.Length; i++)\n    {\n        if (i > 0)\n        {\n            s = s + \", \";\n        }\n        s = s + a[i];\n    }\n    return s + \"]\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "int[] a1 = { 7, 1, 9, 4, 6 };\nSetScript(new int[] { 2, 0, 0, 4, 2, 3, 3, 4, 2, 1, 1, 2, 3, 0, 1, 4, 3, 0, 0, 4, 3, 2, 0, 1, 0, 4, 2, 1, 4, 1, 2, 4, 2, 4, 4, 0, 3, 1, 3, 4, 3, 1, 4, 2, 4, 1, 4, 0, 3, 0, 4, 2, 4, 2, 4, 2, 0, 2, 2, 4 });\nConsole.WriteLine(\"סעיף א, בדיקה 1: מערך של 5 תאים, בלי הגרלות של אינדקסים זהים — ההדפסה (צריך להיות: 9, 1, 7, 6, 4):\");\nShuffle(a1);\nConsole.WriteLine(\"סעיף א, בדיקה 2 (המערך עצמו עורבב): \" + Check(Text(a1), \"[9, 1, 7, 6, 4]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (60 הגרלות: 30 החלפות): \" + Check(DrawCount(), 60));\nint[] a2 = { 3, 3, 8, 3 };\nSetScript(new int[] { 2, 3, 1, 2, 1, 0, 0, 3, 1, 2, 0, 0, 1, 1, 1, 0, 3, 1, 3, 0, 0, 3, 3, 0, 3, 3, 0, 1, 0, 3, 0, 2, 0, 3, 3, 1, 2, 3, 1, 3, 2, 1, 2, 0, 3, 1, 0, 3, 2, 3, 1, 3, 0, 1, 2, 3, 3, 2, 0, 2, 1, 2, 3, 1, 1, 0, 2, 2, 0, 1 });\nConsole.WriteLine(\"סעיף א, בדיקה 4: ערכים שחוזרים, ובהגרלות כמה זוגות זהים — גם ברצף — ההדפסה (צריך להיות: 3, 3, 8, 3):\");\nShuffle(a2);\nConsole.WriteLine(\"סעיף א, בדיקה 5 (המערך עצמו עורבב): \" + Check(Text(a2), \"[3, 3, 8, 3]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (66 הגרלות: 30 החלפות ועוד 3 זוגות זהים שלא נחשבו): \" + Check(DrawCount(), 66));\nint[] a3 = { 10, 20 };\nSetScript(new int[] { 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1 });\nConsole.WriteLine(\"סעיף א, בדיקה 7: מערך של שני תאים, וזוג זהה מיד אחרי ההחלפה ה-30 — ההדפסה (צריך להיות: 10, 20):\");\nShuffle(a3);\nConsole.WriteLine(\"סעיף א, בדיקה 8 (המערך עצמו עורבב): \" + Check(Text(a3), \"[10, 20]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 9 (62 הגרלות: 30 החלפות ועוד 1 זוגות זהים שלא נחשבו): \" + Check(DrawCount(), 62));\nConsole.WriteLine(\"סעיף א: סוף הבדיקות\");",
+      "expectedOutput": "סעיף א, בדיקה 1: מערך של 5 תאים, בלי הגרלות של אינדקסים זהים — ההדפסה (צריך להיות: 9, 1, 7, 6, 4):\n9\n1\n7\n6\n4\nסעיף א, בדיקה 2 (המערך עצמו עורבב): נכון\nסעיף א, בדיקה 3 (60 הגרלות: 30 החלפות): נכון\nסעיף א, בדיקה 4: ערכים שחוזרים, ובהגרלות כמה זוגות זהים — גם ברצף — ההדפסה (צריך להיות: 3, 3, 8, 3):\n3\n3\n8\n3\nסעיף א, בדיקה 5 (המערך עצמו עורבב): נכון\nסעיף א, בדיקה 6 (66 הגרלות: 30 החלפות ועוד 3 זוגות זהים שלא נחשבו): נכון\nסעיף א, בדיקה 7: מערך של שני תאים, וזוג זהה מיד אחרי ההחלפה ה-30 — ההדפסה (צריך להיות: 10, 20):\n10\n20\nסעיף א, בדיקה 8 (המערך עצמו עורבב): נכון\nסעיף א, בדיקה 9 (62 הגרלות: 30 החלפות ועוד 1 זוגות זהים שלא נחשבו): נכון\nסעיף א: סוף הבדיקות"
+    }
+  }
+}
