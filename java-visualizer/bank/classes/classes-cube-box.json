@@ -1,0 +1,241 @@
+{
+  "id": "classes-cube-box",
+  "topic": "classes",
+  "level": "hard",
+  "title": "קוביות וקופסאות",
+  "question": {
+    "intro": "נתונה המחלקה Cube (קובייה), ולה שתי תכונות:\nsize: גודל הקובייה, מטיפוס שלם\ntype: סוג הקובייה, מטיפוס תו\nהנח שיש פעולות get לתכונות המחלקה, ופעולה בונה Cube(int size, char type).\nנתונה המחלקה Box (קופסה), ולה שתי תכונות:\ncubes: מערך בגודל 3 מטיפוס Cube, שבו שומרים את הקוביות. אפשר להכניס למערך קוביות שכולן מאותו סוג, או קוביות שכולן מאותו גודל\ncount: מספר הקוביות שבמערך\nלפניך הפעולות של המחלקה Box. אפשר להשתמש בהן בלי לממש אותן (הן נתונות בקובץ Box):\npublic Box()\nפעולה בונה: מערך cubes בגודל 3, ו-count שווה 0\npublic boolean add(Cube c)\nהפעולה מקבלת קובייה c. אם אפשר להכניס אותה למערך (לפי הכללים שלמעלה), הפעולה מכניסה אותה למקום הפנוי הראשון במערך, מעדכנת את count ומחזירה true. אחרת (המערך מלא, או שהקובייה אינה עונה על הכללים) הפעולה מחזירה false ואינה משנה את המערך.\nבציורים כל קובייה מוצגת כך: (size,'type')",
+    "sections": [
+      {
+        "label": "א",
+        "text": "קופסה נקראת \"מושלמת\" אם יש בה 3 קוביות מאותו סוג וגם מאותו גודל.\nממש במחלקה Box את הפעולה הפנימית:\npublic boolean isPerfect()\nהפעולה מחזירה true אם הקופסה מושלמת, אחרת היא מחזירה false."
+      },
+      {
+        "label": "ב",
+        "text": "במפעל צעצועים אורזים קוביות בקופסאות לפי סדר ההגעה שלהן.\nממש את הפעולה החיצונית:\npublic static Box packBox(Queue<Cube> q)\nהפעולה מקבלת תור של קוביות ומחזירה עצם מטיפוס Box. הפעולה מכניסה לקופסה קוביות מהתור (לפי הסדר שלהן בתור) כל עוד אפשר להכניס אותן. אם אי אפשר להכניס את הקובייה הבאה בתור, הפעולה עוצרת ומחזירה את הקופסה שנוצרה.\nהערה: בסוף הפעולה הסדר של הקוביות בתור נשמר, בלי הקוביות שהוכנסו לקופסה (הקובייה שלא נכנסה נשארת בראש התור).\nלדוגמה: עבור התור שבציור הראשון הפעולה תחזיר קופסה שבה count שווה 2, ובמערך cubes הקוביות (1,'a') ו-(2,'a') (והתא האחרון null). התור בסוף הפעולה ייראה כמו בציור השני.\nהסבר: שתי הקוביות הראשונות מאותו סוג, ולכן אפשר להכניס אותן לקופסה. הקובייה השלישית מסוג אחר (וגם מגודל אחר), ולכן היא לא נכנסת.",
+        "figures": [
+          {
+            "type": "queue",
+            "values": [
+              "(1,'a')",
+              "(2,'a')",
+              "(2,'b')",
+              "(1,'a')",
+              "(1,'a')",
+              "(1,'a')",
+              "(3,'b')",
+              "(3,'a')"
+            ],
+            "caption": "התור q ((1,'a') בראש התור)"
+          },
+          {
+            "type": "queue",
+            "values": [
+              "(2,'b')",
+              "(1,'a')",
+              "(1,'a')",
+              "(1,'a')",
+              "(3,'b')",
+              "(3,'a')"
+            ],
+            "caption": "התור q בסוף הפעולה"
+          }
+        ]
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה חיצונית ששמה packAll, המקבלת תור q של עצמים מטיפוס Cube. הפעולה:\n• מחזירה תור מטיפוס Box, אחרי שכל הקוביות הוכנסו לקופסאות לפי הכללים שלמעלה (קופסה אחרי קופסה, כמו packBox).\n• מדפיסה perfect אחרי שכל הקוביות הוכנסו לקופסאות, אם יש לפחות קופסה מושלמת אחת. אחרת היא מדפיסה not perfect\nלדוגמה: עבור התור שבציור הראשון של סעיף ב הפעולה תדפיס perfect ותחזיר תור של ארבע קופסאות (מראש התור):\nקופסה עם (1,'a') ו-(2,'a')\nקופסה עם (2,'b')\nקופסה עם שלוש קוביות (1,'a') — קופסה מושלמת\nקופסה עם (3,'b') ו-(3,'a')"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "קוביות וקופסאות",
+    "topic": "classes",
+    "mainClass": "Program",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Cube",
+        "code": "public class Cube {\n    private int size;    // גודל הקובייה\n    private char type;   // סוג הקובייה\n\n    public Cube(int size, char type) {\n        this.size = size;\n        this.type = type;\n    }\n\n    public int getSize() { return size; }\n    public char getType() { return type; }\n\n    public String toString() {\n        return \"(\" + size + \",\" + type + \")\";\n    }\n}"
+      },
+      {
+        "name": "Box",
+        "code": "public class Box {\n    private Cube[] cubes;   // הקוביות שבקופסה\n    private int count;      // כמה קוביות במערך\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    public Box() {\n        cubes = new Cube[3];\n        count = 0;\n    }\n\n    // מכניסה את c אם הקופסה לא מלאה, וכל הקוביות (כולל c) מאותו סוג או כולן מאותו גודל\n    public boolean add(Cube c) {\n        if (count == cubes.length) {\n            return false;\n        }\n        boolean sameType = true;\n        boolean sameSize = true;\n        for (int i = 0; i < count; i++) {\n            if (cubes[i].getType() != c.getType()) {\n                sameType = false;\n            }\n            if (cubes[i].getSize() != c.getSize()) {\n                sameSize = false;\n            }\n        }\n        if (!sameType && !sameSize) {\n            return false;\n        }\n        cubes[count] = c;\n        count++;\n        return true;\n    }\n\n    public int getCount() { return count; }\n    public Cube[] getCubes() { return cubes; }\n\n    // למשל Box[(1,a),(2,a),null]\n    public String toString() {\n        return \"Box[\" + cubes[0] + \",\" + cubes[1] + \",\" + cubes[2] + \"]\";\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Box",
+        "isStatic": false,
+        "returnType": "boolean",
+        "methodName": "isPerfect",
+        "parameters": [],
+        "instructions": "קופסה נקראת \"מושלמת\" אם יש בה 3 קוביות מאותו סוג וגם מאותו גודל.\nממש במחלקה Box את הפעולה הפנימית:\npublic boolean isPerfect()\nהפעולה מחזירה true אם הקופסה מושלמת, אחרת היא מחזירה false.",
+        "solution": "public boolean isPerfect() {\n    if (count < 3) {\n        return false;\n    }\n    for (int i = 1; i < 3; i++) {\n        if (cubes[i].getType() != cubes[0].getType() || cubes[i].getSize() != cubes[0].getSize()) {\n            return false;   // צריך גם אותו סוג וגם אותו גודל\n        }\n    }\n    return true;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "Box",
+        "methodName": "packBox",
+        "parameters": [
+          {
+            "type": "Queue<Cube>",
+            "name": "q"
+          }
+        ],
+        "instructions": "במפעל צעצועים אורזים קוביות בקופסאות לפי סדר ההגעה שלהן.\nממש את הפעולה החיצונית:\npublic static Box packBox(Queue<Cube> q)\nהפעולה מקבלת תור של קוביות ומחזירה עצם מטיפוס Box. הפעולה מכניסה לקופסה קוביות מהתור (לפי הסדר שלהן בתור) כל עוד אפשר להכניס אותן. אם אי אפשר להכניס את הקובייה הבאה בתור, הפעולה עוצרת ומחזירה את הקופסה שנוצרה.\nהערה: בסוף הפעולה הסדר של הקוביות בתור נשמר, בלי הקוביות שהוכנסו לקופסה (הקובייה שלא נכנסה נשארת בראש התור).\nלדוגמה: עבור התור שבציור הראשון הפעולה תחזיר קופסה שבה count שווה 2, ובמערך cubes הקוביות (1,'a') ו-(2,'a') (והתא האחרון null). התור בסוף הפעולה ייראה כמו בציור השני.\nהסבר: שתי הקוביות הראשונות מאותו סוג, ולכן אפשר להכניס אותן לקופסה. הקובייה השלישית מסוג אחר (וגם מגודל אחר), ולכן היא לא נכנסת.",
+        "solution": "public static Box packBox(Queue<Cube> q) {\n    Box box = new Box();\n    // מסתכלים על הקובייה שבראש התור, ומוציאים אותה רק אם היא נכנסה לקופסה\n    while (!q.isEmpty() && box.add(q.head())) {\n        q.remove();\n    }\n    return box;\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Program",
+        "isStatic": true,
+        "returnType": "Queue<Box>",
+        "methodName": "packAll",
+        "parameters": [
+          {
+            "type": "Queue<Cube>",
+            "name": "q"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה packAll, המקבלת תור q של עצמים מטיפוס Cube. הפעולה:\n• מחזירה תור מטיפוס Box, אחרי שכל הקוביות הוכנסו לקופסאות לפי הכללים שלמעלה (קופסה אחרי קופסה, כמו packBox).\n• מדפיסה perfect אחרי שכל הקוביות הוכנסו לקופסאות, אם יש לפחות קופסה מושלמת אחת. אחרת היא מדפיסה not perfect\nלדוגמה: עבור התור שבציור הראשון של סעיף ב הפעולה תדפיס perfect ותחזיר תור של ארבע קופסאות (מראש התור):\nקופסה עם (1,'a') ו-(2,'a')\nקופסה עם (2,'b')\nקופסה עם שלוש קוביות (1,'a') — קופסה מושלמת\nקופסה עם (3,'b') ו-(3,'a')",
+        "solution": "public static Queue<Box> packAll(Queue<Cube> q) {\n    Queue<Box> boxes = new Queue<Box>();\n    boolean perfect = false;\n    while (!q.isEmpty()) {   // רק כשנשארו קוביות — בלי קופסה ריקה בסוף\n        Box box = packBox(q);\n        boxes.insert(box);\n        if (box.isPerfect()) {\n            perfect = true;\n        }\n    }\n    if (perfect) {\n        System.out.println(\"perfect\");\n    } else {\n        System.out.println(\"not perfect\");\n    }\n    return boxes;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Program",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// תור קוביות לפי הסדר (הראשונה — בראש התור): sizes[i] ו-types.charAt(i) של כל קובייה\npublic static Queue<Cube> cubes(int[] sizes, String types) {\n    Queue<Cube> q = new Queue<Cube>();\n    for (int i = 0; i < sizes.length; i++) {\n        q.insert(new Cube(sizes[i], types.charAt(i)));\n    }\n    return q;\n}\n\n// קופסה שהקוביות האלה הוכנסו אליה בעזרת add\npublic static Box makeBox(int[] sizes, String types) {\n    Box b = new Box();\n    for (int i = 0; i < sizes.length; i++) {\n        b.add(new Cube(sizes[i], types.charAt(i)));\n    }\n    return b;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (שלוש קוביות זהות): \" + check(makeBox(new int[] { 2, 2, 2 }, \"kkk\").isPerfect(), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (שלוש קוביות מאותו סוג, בגדלים שונים): \" + check(makeBox(new int[] { 1, 2, 3 }, \"kkk\").isPerfect(), false));\nSystem.out.println(\"סעיף א, בדיקה 3 (שלוש קוביות באותו גודל, מסוגים שונים): \" + check(makeBox(new int[] { 4, 4, 4 }, \"abc\").isPerfect(), false));\nSystem.out.println(\"סעיף א, בדיקה 4 (שתי קוביות זהות בלבד): \" + check(makeBox(new int[] { 5, 5 }, \"zz\").isPerfect(), false));\nQueue<Cube> q = cubes(new int[] { 1, 2, 2, 1, 1, 1, 3, 3 }, \"aabaaaba\");   // התור מהציור\nBox b1 = packBox(q);\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה: הקופסה): \" + check(b1 + \" \" + b1.getCount(), \"Box[(1,a),(2,a),null] 2\"));\nSystem.out.println(\"סעיף ב, בדיקה 2 (הדוגמה: התור בסוף הפעולה): \" + check(q, \"[(2,b),(1,a),(1,a),(1,a),(3,b),(3,a)]\"));\nQueue<Cube> q2 = cubes(new int[] { 1, 1, 1, 5 }, \"aaac\");\nSystem.out.println(\"סעיף ב, בדיקה 3 (קופסה מלאה בשלוש קוביות): \" + check(packBox(q2), \"Box[(1,a),(1,a),(1,a)]\"));\nSystem.out.println(\"סעיף ב, בדיקה 4 (הקובייה שלא נכנסה נשארה בתור): \" + check(q2, \"[(5,c)]\"));\nQueue<Cube> q3 = cubes(new int[] { 4 }, \"z\");\nSystem.out.println(\"סעיף ב, בדיקה 5 (קובייה אחת: הראשונה תמיד נכנסת): \" + check(packBox(q3), \"Box[(4,z),null,null]\"));\nSystem.out.println(\"סעיף ב, בדיקה 6 (התור התרוקן): \" + check(q3.isEmpty(), true));\nQueue<Cube> all = cubes(new int[] { 1, 2, 2, 1, 1, 1, 3, 3 }, \"aabaaaba\");\nSystem.out.println(\"סעיף ג, בדיקה 1: הדוגמה, צריך להדפיס perfect:\");\nQueue<Box> boxes = packAll(all);\nSystem.out.println(\"סעיף ג, בדיקה 2 (הדוגמה: התור שהוחזר — ארבע קופסאות): \" + check(boxes, \"[Box[(1,a),(2,a),null],Box[(2,b),null,null],Box[(1,a),(1,a),(1,a)],Box[(3,b),(3,a),null]]\"));\nSystem.out.println(\"סעיף ג, בדיקה 3: אין קופסה מושלמת, צריך להדפיס not perfect:\");\nQueue<Box> boxes2 = packAll(cubes(new int[] { 1, 2 }, \"ab\"));\nSystem.out.println(\"סעיף ג, בדיקה 4 (שתי קופסאות): \" + check(boxes2, \"[Box[(1,a),null,null],Box[(2,b),null,null]]\"));\nSystem.out.println(\"סעיף ג, בדיקה 5: כל הקופסאות מלאות, צריך להדפיס perfect:\");\nQueue<Box> boxes3 = packAll(cubes(new int[] { 3, 3, 3, 1, 2, 3 }, \"xxxaaa\"));\nSystem.out.println(\"סעיף ג, בדיקה 6 (שתי קופסאות מלאות): \" + check(boxes3, \"[Box[(3,x),(3,x),(3,x)],Box[(1,a),(2,a),(3,a)]]\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (שלוש קוביות זהות): נכון\nסעיף א, בדיקה 2 (שלוש קוביות מאותו סוג, בגדלים שונים): נכון\nסעיף א, בדיקה 3 (שלוש קוביות באותו גודל, מסוגים שונים): נכון\nסעיף א, בדיקה 4 (שתי קוביות זהות בלבד): נכון\nסעיף ב, בדיקה 1 (הדוגמה: הקופסה): נכון\nסעיף ב, בדיקה 2 (הדוגמה: התור בסוף הפעולה): נכון\nסעיף ב, בדיקה 3 (קופסה מלאה בשלוש קוביות): נכון\nסעיף ב, בדיקה 4 (הקובייה שלא נכנסה נשארה בתור): נכון\nסעיף ב, בדיקה 5 (קובייה אחת: הראשונה תמיד נכנסת): נכון\nסעיף ב, בדיקה 6 (התור התרוקן): נכון\nסעיף ג, בדיקה 1: הדוגמה, צריך להדפיס perfect:\nperfect\nסעיף ג, בדיקה 2 (הדוגמה: התור שהוחזר — ארבע קופסאות): נכון\nסעיף ג, בדיקה 3: אין קופסה מושלמת, צריך להדפיס not perfect:\nnot perfect\nסעיף ג, בדיקה 4 (שתי קופסאות): נכון\nסעיף ג, בדיקה 5: כל הקופסאות מלאות, צריך להדפיס perfect:\nperfect\nסעיף ג, בדיקה 6 (שתי קופסאות מלאות): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונה המחלקה Cube (קובייה), ולה שתי תכונות:\nsize: גודל הקובייה, מטיפוס שלם\ntype: סוג הקובייה, מטיפוס תו\nהנח שיש פעולות get לתכונות המחלקה, ופעולה בונה Cube(int size, char type).\nנתונה המחלקה Box (קופסה), ולה שתי תכונות:\nCubes: מערך בגודל 3 מטיפוס Cube, שבו שומרים את הקוביות. אפשר להכניס למערך קוביות שכולן מאותו סוג, או קוביות שכולן מאותו גודל\ncount: מספר הקוביות שבמערך\nלפניך הפעולות של המחלקה Box. אפשר להשתמש בהן בלי לממש אותן (הן נתונות בקובץ Box):\npublic Box()\nפעולה בונה: מערך Cubes בגודל 3, ו-count שווה 0\npublic bool Add(Cube c)\nהפעולה מקבלת קובייה c. אם אפשר להכניס אותה למערך (לפי הכללים שלמעלה), הפעולה מכניסה אותה למקום הפנוי הראשון במערך, מעדכנת את count ומחזירה true. אחרת (המערך מלא, או שהקובייה אינה עונה על הכללים) הפעולה מחזירה false ואינה משנה את המערך.\nבציורים כל קובייה מוצגת כך: (size,'type')",
+      "sections": [
+        {
+          "label": "א",
+          "text": "קופסה נקראת \"מושלמת\" אם יש בה 3 קוביות מאותו סוג וגם מאותו גודל.\nממש במחלקה Box את הפעולה הפנימית:\npublic bool IsPerfect()\nהפעולה מחזירה true אם הקופסה מושלמת, אחרת היא מחזירה false."
+        },
+        {
+          "label": "ב",
+          "text": "במפעל צעצועים אורזים קוביות בקופסאות לפי סדר ההגעה שלהן.\nממש את הפעולה החיצונית:\npublic static Box PackBox(Queue<Cube> q)\nהפעולה מקבלת תור של קוביות ומחזירה עצם מטיפוס Box. הפעולה מכניסה לקופסה קוביות מהתור (לפי הסדר שלהן בתור) כל עוד אפשר להכניס אותן. אם אי אפשר להכניס את הקובייה הבאה בתור, הפעולה עוצרת ומחזירה את הקופסה שנוצרה.\nהערה: בסוף הפעולה הסדר של הקוביות בתור נשמר, בלי הקוביות שהוכנסו לקופסה (הקובייה שלא נכנסה נשארת בראש התור).\nלדוגמה: עבור התור שבציור הראשון הפעולה תחזיר קופסה שבה count שווה 2, ובמערך Cubes הקוביות (1,'a') ו-(2,'a') (והתא האחרון null). התור בסוף הפעולה ייראה כמו בציור השני.\nהסבר: שתי הקוביות הראשונות מאותו סוג, ולכן אפשר להכניס אותן לקופסה. הקובייה השלישית מסוג אחר (וגם מגודל אחר), ולכן היא לא נכנסת.",
+          "figures": [
+            {
+              "type": "queue",
+              "values": [
+                "(1,'a')",
+                "(2,'a')",
+                "(2,'b')",
+                "(1,'a')",
+                "(1,'a')",
+                "(1,'a')",
+                "(3,'b')",
+                "(3,'a')"
+              ],
+              "caption": "התור q ((1,'a') בראש התור)"
+            },
+            {
+              "type": "queue",
+              "values": [
+                "(2,'b')",
+                "(1,'a')",
+                "(1,'a')",
+                "(1,'a')",
+                "(3,'b')",
+                "(3,'a')"
+              ],
+              "caption": "התור q בסוף הפעולה"
+            }
+          ]
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה חיצונית ששמה PackAll, המקבלת תור q של עצמים מטיפוס Cube. הפעולה:\n• מחזירה תור מטיפוס Box, אחרי שכל הקוביות הוכנסו לקופסאות לפי הכללים שלמעלה (קופסה אחרי קופסה, כמו PackBox).\n• מדפיסה perfect אחרי שכל הקוביות הוכנסו לקופסאות, אם יש לפחות קופסה מושלמת אחת. אחרת היא מדפיסה not perfect\nלדוגמה: עבור התור שבציור הראשון של סעיף ב הפעולה תדפיס perfect ותחזיר תור של ארבע קופסאות (מראש התור):\nקופסה עם (1,'a') ו-(2,'a')\nקופסה עם (2,'b')\nקופסה עם שלוש קוביות (1,'a') — קופסה מושלמת\nקופסה עם (3,'b') ו-(3,'a')"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "קוביות וקופסאות",
+      "topic": "classes",
+      "mainClass": "Program",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Cube",
+          "code": "public class Cube\n{\n    private int size;    // גודל הקובייה\n    private char type;   // סוג הקובייה\n\n    public Cube(int size, char type)\n    {\n        this.size = size;\n        this.type = type;\n    }\n\n    public int GetSize() { return size; }\n    public new char GetType() { return type; }   // (new: במחלקה object יש פעולה אחרת בשם GetType)\n\n    public override string ToString()\n    {\n        return \"(\" + size + \",\" + type + \")\";\n    }\n}"
+        },
+        {
+          "name": "Box",
+          "code": "public class Box\n{\n    private Cube[] cubes;   // הקוביות שבקופסה\n    private int count;      // כמה קוביות במערך\n\n    // ---------- נתון בתרגיל — אין צורך לשנות ----------\n    public Box()\n    {\n        cubes = new Cube[3];\n        count = 0;\n    }\n\n    // מכניסה את c אם הקופסה לא מלאה, וכל הקוביות (כולל c) מאותו סוג או כולן מאותו גודל\n    public bool Add(Cube c)\n    {\n        if (count == cubes.Length)\n        {\n            return false;\n        }\n        bool sameType = true;\n        bool sameSize = true;\n        for (int i = 0; i < count; i++)\n        {\n            if (cubes[i].GetType() != c.GetType())\n            {\n                sameType = false;\n            }\n            if (cubes[i].GetSize() != c.GetSize())\n            {\n                sameSize = false;\n            }\n        }\n        if (!sameType && !sameSize)\n        {\n            return false;\n        }\n        cubes[count] = c;\n        count++;\n        return true;\n    }\n\n    public int GetCount() { return count; }\n    public Cube[] GetCubes() { return cubes; }\n\n    // למשל Box[(1,a),(2,a),null]\n    public override string ToString()\n    {\n        return \"Box[\" + Text(cubes[0]) + \",\" + Text(cubes[1]) + \",\" + Text(cubes[2]) + \"]\";\n    }\n\n    private static string Text(Cube c)\n    {\n        return c == null ? \"null\" : c.ToString();\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Box",
+          "isStatic": false,
+          "returnType": "bool",
+          "methodName": "IsPerfect",
+          "parameters": [],
+          "instructions": "קופסה נקראת \"מושלמת\" אם יש בה 3 קוביות מאותו סוג וגם מאותו גודל.\nממש במחלקה Box את הפעולה הפנימית:\npublic bool IsPerfect()\nהפעולה מחזירה true אם הקופסה מושלמת, אחרת היא מחזירה false.",
+          "solution": "public bool IsPerfect()\n{\n    if (count < 3)\n    {\n        return false;\n    }\n    for (int i = 1; i < 3; i++)\n    {\n        if (cubes[i].GetType() != cubes[0].GetType() || cubes[i].GetSize() != cubes[0].GetSize())\n        {\n            return false;   // צריך גם אותו סוג וגם אותו גודל\n        }\n    }\n    return true;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "Box",
+          "methodName": "PackBox",
+          "parameters": [
+            {
+              "type": "Queue<Cube>",
+              "name": "q"
+            }
+          ],
+          "instructions": "במפעל צעצועים אורזים קוביות בקופסאות לפי סדר ההגעה שלהן.\nממש את הפעולה החיצונית:\npublic static Box PackBox(Queue<Cube> q)\nהפעולה מקבלת תור של קוביות ומחזירה עצם מטיפוס Box. הפעולה מכניסה לקופסה קוביות מהתור (לפי הסדר שלהן בתור) כל עוד אפשר להכניס אותן. אם אי אפשר להכניס את הקובייה הבאה בתור, הפעולה עוצרת ומחזירה את הקופסה שנוצרה.\nהערה: בסוף הפעולה הסדר של הקוביות בתור נשמר, בלי הקוביות שהוכנסו לקופסה (הקובייה שלא נכנסה נשארת בראש התור).\nלדוגמה: עבור התור שבציור הראשון הפעולה תחזיר קופסה שבה count שווה 2, ובמערך Cubes הקוביות (1,'a') ו-(2,'a') (והתא האחרון null). התור בסוף הפעולה ייראה כמו בציור השני.\nהסבר: שתי הקוביות הראשונות מאותו סוג, ולכן אפשר להכניס אותן לקופסה. הקובייה השלישית מסוג אחר (וגם מגודל אחר), ולכן היא לא נכנסת.",
+          "solution": "public static Box PackBox(Queue<Cube> q)\n{\n    Box box = new Box();\n    // מסתכלים על הקובייה שבראש התור, ומוציאים אותה רק אם היא נכנסה לקופסה\n    while (!q.IsEmpty() && box.Add(q.Head()))\n    {\n        q.Remove();\n    }\n    return box;\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Program",
+          "isStatic": true,
+          "returnType": "Queue<Box>",
+          "methodName": "PackAll",
+          "parameters": [
+            {
+              "type": "Queue<Cube>",
+              "name": "q"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה PackAll, המקבלת תור q של עצמים מטיפוס Cube. הפעולה:\n• מחזירה תור מטיפוס Box, אחרי שכל הקוביות הוכנסו לקופסאות לפי הכללים שלמעלה (קופסה אחרי קופסה, כמו PackBox).\n• מדפיסה perfect אחרי שכל הקוביות הוכנסו לקופסאות, אם יש לפחות קופסה מושלמת אחת. אחרת היא מדפיסה not perfect\nלדוגמה: עבור התור שבציור הראשון של סעיף ב הפעולה תדפיס perfect ותחזיר תור של ארבע קופסאות (מראש התור):\nקופסה עם (1,'a') ו-(2,'a')\nקופסה עם (2,'b')\nקופסה עם שלוש קוביות (1,'a') — קופסה מושלמת\nקופסה עם (3,'b') ו-(3,'a')",
+          "solution": "public static Queue<Box> PackAll(Queue<Cube> q)\n{\n    Queue<Box> boxes = new Queue<Box>();\n    bool perfect = false;\n    while (!q.IsEmpty()) {   // רק כשנשארו קוביות — בלי קופסה ריקה בסוף\n        Box box = PackBox(q);\n        boxes.Insert(box);\n        if (box.IsPerfect())\n        {\n            perfect = true;\n        }\n    }\n    if (perfect)\n    {\n        Console.WriteLine(\"perfect\");\n    }\n    else\n    {\n        Console.WriteLine(\"not perfect\");\n    }\n    return boxes;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Program",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// תור קוביות לפי הסדר (הראשונה — בראש התור): sizes[i] ו-types[i] של כל קובייה\npublic static Queue<Cube> Cubes(int[] sizes, string types)\n{\n    Queue<Cube> q = new Queue<Cube>();\n    for (int i = 0; i < sizes.Length; i++)\n    {\n        q.Insert(new Cube(sizes[i], types[i]));\n    }\n    return q;\n}\n\n// קופסה שהקוביות האלה הוכנסו אליה בעזרת Add\npublic static Box MakeBox(int[] sizes, string types)\n{\n    Box b = new Box();\n    for (int i = 0; i < sizes.Length; i++)\n    {\n        b.Add(new Cube(sizes[i], types[i]));\n    }\n    return b;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (שלוש קוביות זהות): \" + Check(MakeBox(new int[] { 2, 2, 2 }, \"kkk\").IsPerfect(), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (שלוש קוביות מאותו סוג, בגדלים שונים): \" + Check(MakeBox(new int[] { 1, 2, 3 }, \"kkk\").IsPerfect(), false));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (שלוש קוביות באותו גודל, מסוגים שונים): \" + Check(MakeBox(new int[] { 4, 4, 4 }, \"abc\").IsPerfect(), false));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (שתי קוביות זהות בלבד): \" + Check(MakeBox(new int[] { 5, 5 }, \"zz\").IsPerfect(), false));\nQueue<Cube> q = Cubes(new int[] { 1, 2, 2, 1, 1, 1, 3, 3 }, \"aabaaaba\");   // התור מהציור\nBox b1 = PackBox(q);\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה: הקופסה): \" + Check(b1 + \" \" + b1.GetCount(), \"Box[(1,a),(2,a),null] 2\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (הדוגמה: התור בסוף הפעולה): \" + Check(q, \"[(2,b),(1,a),(1,a),(1,a),(3,b),(3,a)]\"));\nQueue<Cube> q2 = Cubes(new int[] { 1, 1, 1, 5 }, \"aaac\");\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (קופסה מלאה בשלוש קוביות): \" + Check(PackBox(q2), \"Box[(1,a),(1,a),(1,a)]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (הקובייה שלא נכנסה נשארה בתור): \" + Check(q2, \"[(5,c)]\"));\nQueue<Cube> q3 = Cubes(new int[] { 4 }, \"z\");\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (קובייה אחת: הראשונה תמיד נכנסת): \" + Check(PackBox(q3), \"Box[(4,z),null,null]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (התור התרוקן): \" + Check(q3.IsEmpty(), true));\nQueue<Cube> all = Cubes(new int[] { 1, 2, 2, 1, 1, 1, 3, 3 }, \"aabaaaba\");\nConsole.WriteLine(\"סעיף ג, בדיקה 1: הדוגמה, צריך להדפיס perfect:\");\nQueue<Box> boxes = PackAll(all);\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (הדוגמה: התור שהוחזר — ארבע קופסאות): \" + Check(boxes, \"[Box[(1,a),(2,a),null],Box[(2,b),null,null],Box[(1,a),(1,a),(1,a)],Box[(3,b),(3,a),null]]\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 3: אין קופסה מושלמת, צריך להדפיס not perfect:\");\nQueue<Box> boxes2 = PackAll(Cubes(new int[] { 1, 2 }, \"ab\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (שתי קופסאות): \" + Check(boxes2, \"[Box[(1,a),null,null],Box[(2,b),null,null]]\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 5: כל הקופסאות מלאות, צריך להדפיס perfect:\");\nQueue<Box> boxes3 = PackAll(Cubes(new int[] { 3, 3, 3, 1, 2, 3 }, \"xxxaaa\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 6 (שתי קופסאות מלאות): \" + Check(boxes3, \"[Box[(3,x),(3,x),(3,x)],Box[(1,a),(2,a),(3,a)]]\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (שלוש קוביות זהות): נכון\nסעיף א, בדיקה 2 (שלוש קוביות מאותו סוג, בגדלים שונים): נכון\nסעיף א, בדיקה 3 (שלוש קוביות באותו גודל, מסוגים שונים): נכון\nסעיף א, בדיקה 4 (שתי קוביות זהות בלבד): נכון\nסעיף ב, בדיקה 1 (הדוגמה: הקופסה): נכון\nסעיף ב, בדיקה 2 (הדוגמה: התור בסוף הפעולה): נכון\nסעיף ב, בדיקה 3 (קופסה מלאה בשלוש קוביות): נכון\nסעיף ב, בדיקה 4 (הקובייה שלא נכנסה נשארה בתור): נכון\nסעיף ב, בדיקה 5 (קובייה אחת: הראשונה תמיד נכנסת): נכון\nסעיף ב, בדיקה 6 (התור התרוקן): נכון\nסעיף ג, בדיקה 1: הדוגמה, צריך להדפיס perfect:\nperfect\nסעיף ג, בדיקה 2 (הדוגמה: התור שהוחזר — ארבע קופסאות): נכון\nסעיף ג, בדיקה 3: אין קופסה מושלמת, צריך להדפיס not perfect:\nnot perfect\nסעיף ג, בדיקה 4 (שתי קופסאות): נכון\nסעיף ג, בדיקה 5: כל הקופסאות מלאות, צריך להדפיס perfect:\nperfect\nסעיף ג, בדיקה 6 (שתי קופסאות מלאות): נכון"
+    }
+  }
+}
