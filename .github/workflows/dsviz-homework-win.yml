@@ -1,0 +1,72 @@
+# שיעורי בית ("שיעורי בית מהמורה" בחלון המאגר) והגשה בלי אינטרנט שנשלחת לבד — הלקוח האמיתי (Java, Swing) על Windows אמיתי,
+# מול השרת המקומי והאמולטור של Firebase (tools/test/access/homework-win.ps1 — כמו run.sh ב-Linux, בלי xvfb):
+#   HomeworkIt / OutboxIt / SubmitIt / BankHomeworkTest — אותן בדיקות כמו ב-Linux, על Windows;
+#   HomeworkWin — רק ב-Windows: שם משתמש בעברית, תיבת היוצא ב-%LOCALAPPDATA%\Lamerhav\.cache\submits, קובץ ההתקדמות
+#   ב-%USERPROFILE%\.dsviz, שליחה ברקע ומתהליך חדש, וכל תו בכפתור וברשימה מוצג בגופנים של Windows (בלי ריבועים).
+# הלקוח נבנה מהמקור ב-Linux (tools/test/access/build-client.sh — עם FlatLaf והגופנים, כמו release/dsviz.jar).
+# צילומי המסך (גם מהמסך עצמו, ‎*-screen.png‎ ו-HomeworkWin/w*.png) והיומנים — ב-Artifact ‏homework-win.
+name: DSViz homework on Windows
+on:
+  push:
+    branches: [release/public-all]
+    paths:
+      - '.github/workflows/dsviz-homework-win.yml'
+      - 'java-visualizer/access/src/**'
+      - 'java-visualizer/vs-bank/src/**'
+      - 'java-visualizer/eclipse-bank/src/il/lamerhav/dsviz/BankHomework.java'
+      - 'java-visualizer/eclipse-bank/src/il/lamerhav/dsviz/BankSubmit.java'
+      - 'java-visualizer/eclipse-bank/src/il/lamerhav/dsviz/BankProgress.java'
+      - 'java-visualizer/tools/test/access/HomeworkIt.java'
+      - 'java-visualizer/tools/test/access/OutboxIt.java'
+      - 'java-visualizer/tools/test/access/SubmitIt.java'
+      - 'java-visualizer/tools/test/access/HomeworkWin.java'
+      - 'java-visualizer/tools/test/access/homework-win.ps1'
+      - 'java-visualizer/tools/test/access/build-client.sh'
+      - 'java-visualizer/tools/test/bank/BankHomeworkTest.java'
+  workflow_dispatch:
+concurrency:
+  group: dsviz-homework-win-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: תחביר הסקריפט (PowerShell)
+        shell: pwsh
+        run: |
+          $errs = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/java-visualizer/tools/test/access/homework-win.ps1", [ref]$null, [ref]$errs)
+          foreach ($e in $errs) { Write-Host ("homework-win.ps1:{0}: {1}" -f $e.Extent.StartLineNumber, $e.Message) }
+          exit @($errs).Count
+      - name: הלקוח מהמקור (build-client.sh)
+        run: sh java-visualizer/tools/test/access/build-client.sh hw-client
+      - uses: actions/upload-artifact@v4
+        with: { name: hw-client, path: hw-client, retention-days: 3 }
+
+  windows:
+    needs: client
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: hw-client, path: hw-client }
+      - name: שיעורי בית והגשה בלי אינטרנט (Windows)
+        shell: powershell
+        run: |
+          & "$env:GITHUB_WORKSPACE\java-visualizer\tools\test\access\homework-win.ps1" -Root "$env:GITHUB_WORKSPACE\java-visualizer" -Client "$env:GITHUB_WORKSPACE\hw-client" -Out "$env:GITHUB_WORKSPACE\homework-win"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: homework-win, path: homework-win, retention-days: 14 }

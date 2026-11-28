@@ -124,6 +124,27 @@ public class HomeworkIt {
             }
         });
         ImageIO.write(img[0], "png", new File(shots, name + ".png"));
+        if (Boolean.getBoolean("hw.screen")) screen(name + "-screen");   // גם צילום מסך אמיתי (homework-win.ps1 — Windows)
+    }
+
+    /** צילום מסך אמיתי (Robot) של החלון, ושל הרשימה אם היא פתוחה — כמו שהם על המסך (ב-Windows: עם הגופנים והרינדור של המערכת) */
+    static void screen(String name) throws Exception {
+        Thread.sleep(700);
+        final java.awt.Rectangle[] r = new java.awt.Rectangle[1];
+        SwingUtilities.invokeAndWait(() -> {
+            BankVsWindow w = BankVsWindow.current;
+            if (w == null || !w.frame.isShowing()) return;
+            java.awt.Rectangle b = w.frame.getBounds();
+            JPopupMenu p = BankVsHomework.list;
+            if (p != null && p.isShowing()) b = b.union(new java.awt.Rectangle(p.getLocationOnScreen(), p.getSize()));
+            else w.frame.toFront();   // (כשהרשימה פתוחה — לא נוגעים בפוקוס, שלא תיסגר)
+            r[0] = b;
+        });
+        if (r[0] == null) return;
+        Thread.sleep(300);
+        java.awt.Rectangle s = r[0].intersection(new java.awt.Rectangle(java.awt.Toolkit.getDefaultToolkit().getScreenSize()));
+        if (s.isEmpty()) return;
+        ImageIO.write(new java.awt.Robot().createScreenCapture(s), "png", new File(shots, name + ".png"));
     }
 
     /** "הגשה למורה" כמו מחלון השאלה: השליחה, ורישום ההגשה במחשב (BankProgress.submitted) */
