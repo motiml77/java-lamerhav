@@ -1,0 +1,251 @@
+{
+  "id": "list-store-games",
+  "topic": "list",
+  "level": "hard",
+  "title": "חנות משחקי מחשב: מחיקה משרשרת",
+  "question": {
+    "intro": "נתונה המחלקה Game (משחק מחשב), ולה שתי תכונות:\nname: שם המשחק, מטיפוס מחרוזת\nprice: מחיר המשחק, מספר שלם הגדול מ-0\nהנח שיש פעולות get ו-set לתכונות המחלקה.\nנתונה המחלקה Store (חנות משחקי מחשב), ולה תכונה אחת:\nlst: הפניה לשרשרת חוליות שאינה ריקה מטיפוס Game. כל חוליה בשרשרת מכילה משחק שנמכר בחנות\nהערה: המשחקים אינם מסודרים בשרשרת בסדר מסוים, וכל משחק מופיע פעם אחת בלבד.\nבציורים כל משחק מוצג כך: (שם, מחיר)",
+    "sections": [
+      {
+        "label": "א",
+        "text": "ממש את הפעולה של ממשק המחלקה Store:\npublic int remove(int n, int pr)\nהפעולה מוחקת מהשרשרת n משחקים שהמחיר של כל אחד מהם הוא pr. אם יש יותר מ-n משחקים שמחירם pr, יימחקו רק n הראשונים מביניהם. אם יש פחות מ-n משחקים שמחירם pr, יימחקו רק הם.\nהפעולה מחזירה את מספר המשחקים שנמחקו (לכל היותר n, ואולי פחות).\nהנח ש-n ו-pr גדולים מ-0\nהערה: שאר המשחקים בשרשרת יישארו באותו הסדר. אם אין בשרשרת אף משחק במחיר pr, השרשרת לא תשתנה והפעולה תחזיר 0\nלדוגמה: עבור n = 3, pr = 30 והשרשרת שבציור הראשון, הפעולה תחזיר 3, והשרשרת תיראה בסוף הפעולה כמו בציור השני.\nהסבר: בשרשרת יש ארבעה משחקים שמחירם 30. מכיוון ש-n = 3, נמחקו שלושת המשחקים הראשונים שמחירם 30\nדוגמה נוספת: עבור אותה השרשרת המקורית ו-n = 5, pr = 30, הפעולה תחזיר 4, והשרשרת תיראה בסוף הפעולה כמו בציור השלישי.\nהסבר: יש רק ארבעה משחקים שמחירם 30, ולכן נמחקו ארבעתם.",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              "(\"a\", 30)",
+              "(\"g\", 30)",
+              "(\"b\", 27)",
+              "(\"v\", 99)",
+              "(\"k\", 30)",
+              "(\"c\", 25)",
+              "(\"p\", 30)"
+            ],
+            "caption": "השרשרת lst"
+          },
+          {
+            "type": "list",
+            "values": [
+              "(\"b\", 27)",
+              "(\"v\", 99)",
+              "(\"c\", 25)",
+              "(\"p\", 30)"
+            ],
+            "caption": "השרשרת אחרי remove(3, 30)"
+          },
+          {
+            "type": "list",
+            "values": [
+              "(\"b\", 27)",
+              "(\"v\", 99)",
+              "(\"c\", 25)"
+            ],
+            "caption": "השרשרת המקורית אחרי remove(5, 30)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "ממש את הפעולה של ממשק המחלקה Store:\npublic int removeCheap(int num)\nהפעולה מוחקת מהשרשרת את num המשחקים הזולים ביותר, ומחזירה את סכום המחירים של כל המשחקים שנמחקו. הנח ש-num גדול מ-0 וקטן ממספר המשחקים בשרשרת.\nהערות: המשחקים שלא נמחקו יישארו באותו הסדר. אם יש כמה משחקים באותו מחיר וצריך למחוק רק חלק מהם, אין חשיבות איזה מהם יימחק. אפשר להשתמש בפעולה שבסעיף א.\nלדוגמה: עבור השרשרת המקורית שבציור הראשון של סעיף א ו-num = 5, הפעולה תחזיר 142, והשרשרת תיראה כמו בציור.\nהסבר: נמחקו חמשת המשחקים הזולים ביותר, וסכום המחירים שלהם הוא:\n25 + 27 + 30 + 30 + 30 = 142\nבשרשרת נשארו משחק שמחירו 99 ומשחק שמחירו 30 (אפשר להשאיר בשרשרת משחק אחר שמחירו 30 — אין חשיבות איזה מהם יישאר).",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              "(\"v\", 99)",
+              "(\"p\", 30)"
+            ],
+            "caption": "השרשרת אחרי removeCheap(5) — אחת האפשרויות"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "חנות משחקי מחשב: מחיקה משרשרת",
+    "topic": "list",
+    "mainClass": "ListTargil14",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Game",
+        "code": "public class Game {\n    private String name;   // שם המשחק\n    private int price;     // מחיר המשחק\n\n    public Game(String name, int price) {\n        this.name = name;\n        this.price = price;\n    }\n\n    public String getName() { return name; }\n    public void setName(String name) { this.name = name; }\n    public int getPrice() { return price; }\n    public void setPrice(int price) { this.price = price; }\n\n    public String toString() {\n        return \"(\" + name + \",\" + price + \")\";\n    }\n}"
+      },
+      {
+        "name": "Store",
+        "code": "public class Store {\n    private Node<Game> lst;   // המשחקים שבחנות\n\n    public Store(Node<Game> lst) {\n        this.lst = lst;\n    }\n\n    public Node<Game> getLst() { return lst; }\n    public void setLst(Node<Game> lst) { this.lst = lst; }\n\n    // המשחקים לפי הסדר, למשל (a,30) -> (b,27) -> null\n    public String toString() {\n        String s = \"\";\n        for (Node<Game> p = lst; p != null; p = p.getNext()) {\n            s = s + p.getValue() + \" -> \";\n        }\n        return s + \"null\";\n    }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Store",
+        "isStatic": false,
+        "returnType": "int",
+        "methodName": "remove",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "n"
+          },
+          {
+            "type": "int",
+            "name": "pr"
+          }
+        ],
+        "instructions": "ממש את הפעולה של ממשק המחלקה Store:\npublic int remove(int n, int pr)\nהפעולה מוחקת מהשרשרת n משחקים שהמחיר של כל אחד מהם הוא pr. אם יש יותר מ-n משחקים שמחירם pr, יימחקו רק n הראשונים מביניהם. אם יש פחות מ-n משחקים שמחירם pr, יימחקו רק הם.\nהפעולה מחזירה את מספר המשחקים שנמחקו (לכל היותר n, ואולי פחות).\nהנח ש-n ו-pr גדולים מ-0\nהערה: שאר המשחקים בשרשרת יישארו באותו הסדר. אם אין בשרשרת אף משחק במחיר pr, השרשרת לא תשתנה והפעולה תחזיר 0\nלדוגמה: עבור n = 3, pr = 30 והשרשרת שבציור הראשון, הפעולה תחזיר 3, והשרשרת תיראה בסוף הפעולה כמו בציור השני.\nהסבר: בשרשרת יש ארבעה משחקים שמחירם 30. מכיוון ש-n = 3, נמחקו שלושת המשחקים הראשונים שמחירם 30\nדוגמה נוספת: עבור אותה השרשרת המקורית ו-n = 5, pr = 30, הפעולה תחזיר 4, והשרשרת תיראה בסוף הפעולה כמו בציור השלישי.\nהסבר: יש רק ארבעה משחקים שמחירם 30, ולכן נמחקו ארבעתם.",
+        "solution": "public int remove(int n, int pr) {\n    int count = 0;\n    // החוליות שבתחילת השרשרת: כל עוד הראשונה במחיר pr — מוחקים אותה (lst מתקדם)\n    while (lst != null && count < n && lst.getValue().getPrice() == pr) {\n        lst = lst.getNext();\n        count++;\n    }\n    // שאר השרשרת: p היא חוליה שנשארת, ובודקים את החוליה שאחריה\n    Node<Game> p = lst;\n    while (p != null && p.getNext() != null && count < n) {\n        if (p.getNext().getValue().getPrice() == pr) {\n            p.setNext(p.getNext().getNext());   // מוחקים את החוליה שאחרי p; p נשארת במקומה\n            count++;\n        } else {\n            p = p.getNext();\n        }\n    }\n    return count;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Store",
+        "isStatic": false,
+        "returnType": "int",
+        "methodName": "removeCheap",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "ממש את הפעולה של ממשק המחלקה Store:\npublic int removeCheap(int num)\nהפעולה מוחקת מהשרשרת את num המשחקים הזולים ביותר, ומחזירה את סכום המחירים של כל המשחקים שנמחקו. הנח ש-num גדול מ-0 וקטן ממספר המשחקים בשרשרת.\nהערות: המשחקים שלא נמחקו יישארו באותו הסדר. אם יש כמה משחקים באותו מחיר וצריך למחוק רק חלק מהם, אין חשיבות איזה מהם יימחק. אפשר להשתמש בפעולה שבסעיף א.\nלדוגמה: עבור השרשרת המקורית שבציור הראשון של סעיף א ו-num = 5, הפעולה תחזיר 142, והשרשרת תיראה כמו בציור.\nהסבר: נמחקו חמשת המשחקים הזולים ביותר, וסכום המחירים שלהם הוא:\n25 + 27 + 30 + 30 + 30 = 142\nבשרשרת נשארו משחק שמחירו 99 ומשחק שמחירו 30 (אפשר להשאיר בשרשרת משחק אחר שמחירו 30 — אין חשיבות איזה מהם יישאר).",
+        "solution": "public int removeCheap(int num) {\n    int sum = 0;\n    for (int i = 0; i < num; i++) {\n        // המחיר הזול ביותר שנשאר בשרשרת\n        int min = lst.getValue().getPrice();\n        for (Node<Game> p = lst.getNext(); p != null; p = p.getNext()) {\n            if (p.getValue().getPrice() < min) {\n                min = p.getValue().getPrice();\n            }\n        }\n        sum = sum + min;\n        remove(1, min);   // מוחקים משחק אחד במחיר הזה\n    }\n    return sum;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil14",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// חנות עם המשחקים לפי הסדר: names[i] ו-prices[i] של כל משחק\npublic static Store make(String[] names, int[] prices) {\n    Node<Game> first = null;\n    for (int i = names.length - 1; i >= 0; i--) {\n        first = new Node<Game>(new Game(names[i], prices[i]), first);\n    }\n    return new Store(first);\n}\n\n// לבדיקות של סעיף ב: כמה משחקים נשארו, המחירים שלהם (ממוינים), והאם הם באותו הסדר כמו בשמות order (השמות לפי הסדר המקורי)\npublic static String summary(Store s, String order) {\n    int count = 0;\n    for (Node<Game> p = s.getLst(); p != null; p = p.getNext()) {\n        count++;\n    }\n    int[] prices = new int[count];\n    int k = 0;\n    int last = -1;\n    boolean inOrder = true;\n    for (Node<Game> p = s.getLst(); p != null; p = p.getNext()) {\n        prices[k] = p.getValue().getPrice();\n        k++;\n        int at = order.indexOf(p.getValue().getName());\n        if (at <= last) {\n            inOrder = false;\n        }\n        last = at;\n    }\n    java.util.Arrays.sort(prices);\n    String text = \"\";\n    for (int i = 0; i < count; i++) {\n        text = text + prices[i] + \" \";\n    }\n    return count + \" משחקים, מחירים: \" + text + (inOrder ? \"— הסדר נשמר\" : \"— הסדר השתנה\");\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Store s1 = make(new String[] { \"a\", \"g\", \"b\", \"v\", \"k\", \"c\", \"p\" }, new int[] { 30, 30, 27, 99, 30, 25, 30 });   // השרשרת מהציור הראשון\nSystem.out.println(\"סעיף א, בדיקה 1 (הדוגמה: n = 3, pr = 30): \" + check(s1.remove(3, 30), 3));\nSystem.out.println(\"סעיף א, בדיקה 2 (הדוגמה: השרשרת אחרי המחיקה): \" + check(s1, \"(b,27) -> (v,99) -> (c,25) -> (p,30) -> null\"));\nStore s2 = make(new String[] { \"a\", \"g\", \"b\", \"v\", \"k\", \"c\", \"p\" }, new int[] { 30, 30, 27, 99, 30, 25, 30 });\nSystem.out.println(\"סעיף א, בדיקה 3 (הדוגמה השנייה: n = 5, pr = 30): \" + check(s2.remove(5, 30), 4));\nSystem.out.println(\"סעיף א, בדיקה 4 (הדוגמה השנייה: השרשרת): \" + check(s2, \"(b,27) -> (v,99) -> (c,25) -> null\"));\nStore s3 = make(new String[] { \"x\", \"y\" }, new int[] { 12, 14 });\nSystem.out.println(\"סעיף א, בדיקה 5 (אין משחק במחיר pr): \" + check(s3.remove(2, 13), 0));\nSystem.out.println(\"סעיף א, בדיקה 6 (אין משחק במחיר pr — השרשרת לא השתנתה): \" + check(s3, \"(x,12) -> (y,14) -> null\"));\nStore s4 = make(new String[] { \"x\", \"y\", \"z\" }, new int[] { 10, 20, 10 });\nSystem.out.println(\"סעיף א, בדיקה 7 (רק החוליה הראשונה נמחקת): \" + check(s4.remove(1, 10) + \" \" + s4, \"1 (y,20) -> (z,10) -> null\"));\nStore s5 = make(new String[] { \"x\", \"y\" }, new int[] { 5, 7 });\nSystem.out.println(\"סעיף א, בדיקה 8 (החוליה האחרונה נמחקת): \" + check(s5.remove(2, 7) + \" \" + s5, \"1 (x,5) -> null\"));\nStore s6 = make(new String[] { \"a\", \"b\", \"c\", \"d\" }, new int[] { 9, 9, 4, 9 });\nSystem.out.println(\"סעיף א, בדיקה 9 (כל המשחקים חוץ מאחד במחיר pr): \" + check(s6.remove(5, 9) + \" \" + s6, \"3 (c,4) -> null\"));\nStore t1 = make(new String[] { \"a\", \"g\", \"b\", \"v\", \"k\", \"c\", \"p\" }, new int[] { 30, 30, 27, 99, 30, 25, 30 });\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה: num = 5): \" + check(t1.removeCheap(5), 142));\nSystem.out.println(\"סעיף ב, בדיקה 2 (הדוגמה: מה שנשאר): \" + check(summary(t1, \"agbvkcp\"), \"2 משחקים, מחירים: 30 99 — הסדר נשמר\"));\nStore t2 = make(new String[] { \"a\", \"b\", \"c\" }, new int[] { 5, 9, 7 });\nSystem.out.println(\"סעיף ב, בדיקה 3 (num = 1, הזול בחוליה הראשונה): \" + check(t2.removeCheap(1) + \" \" + t2, \"5 (b,9) -> (c,7) -> null\"));\nStore t3 = make(new String[] { \"a\", \"b\", \"c\" }, new int[] { 8, 9, 3 });\nSystem.out.println(\"סעיף ב, בדיקה 4 (num = 1, הזול בחוליה האחרונה): \" + check(t3.removeCheap(1) + \" \" + t3, \"3 (a,8) -> (b,9) -> null\"));\nStore t4 = make(new String[] { \"a\", \"b\", \"c\", \"d\", \"e\" }, new int[] { 4, 6, 4, 4, 9 });\nSystem.out.println(\"סעיף ב, בדיקה 5 (מחירים שווים בגבול: נמחקים שניים מתוך שלושה במחיר 4): \" + check(t4.removeCheap(2), 8));\nSystem.out.println(\"סעיף ב, בדיקה 6 (מחירים שווים בגבול: מה שנשאר): \" + check(summary(t4, \"abcde\"), \"3 משחקים, מחירים: 4 6 9 — הסדר נשמר\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה: n = 3, pr = 30): נכון\nסעיף א, בדיקה 2 (הדוגמה: השרשרת אחרי המחיקה): נכון\nסעיף א, בדיקה 3 (הדוגמה השנייה: n = 5, pr = 30): נכון\nסעיף א, בדיקה 4 (הדוגמה השנייה: השרשרת): נכון\nסעיף א, בדיקה 5 (אין משחק במחיר pr): נכון\nסעיף א, בדיקה 6 (אין משחק במחיר pr — השרשרת לא השתנתה): נכון\nסעיף א, בדיקה 7 (רק החוליה הראשונה נמחקת): נכון\nסעיף א, בדיקה 8 (החוליה האחרונה נמחקת): נכון\nסעיף א, בדיקה 9 (כל המשחקים חוץ מאחד במחיר pr): נכון\nסעיף ב, בדיקה 1 (הדוגמה: num = 5): נכון\nסעיף ב, בדיקה 2 (הדוגמה: מה שנשאר): נכון\nסעיף ב, בדיקה 3 (num = 1, הזול בחוליה הראשונה): נכון\nסעיף ב, בדיקה 4 (num = 1, הזול בחוליה האחרונה): נכון\nסעיף ב, בדיקה 5 (מחירים שווים בגבול: נמחקים שניים מתוך שלושה במחיר 4): נכון\nסעיף ב, בדיקה 6 (מחירים שווים בגבול: מה שנשאר): נכון"
+  },
+  "csharp": {
+    "manual": true,
+    "question": {
+      "intro": "נתונה המחלקה Game (משחק מחשב), ולה שתי תכונות:\nname: שם המשחק, מטיפוס מחרוזת\nprice: מחיר המשחק, מספר שלם הגדול מ-0\nהנח שיש פעולות Get ו-Set לתכונות המחלקה.\nנתונה המחלקה Store (חנות משחקי מחשב), ולה תכונה אחת:\nlst: הפניה לשרשרת חוליות שאינה ריקה מטיפוס Game. כל חוליה בשרשרת מכילה משחק שנמכר בחנות\nהערה: המשחקים אינם מסודרים בשרשרת בסדר מסוים, וכל משחק מופיע פעם אחת בלבד.\nבציורים כל משחק מוצג כך: (שם, מחיר)",
+      "sections": [
+        {
+          "label": "א",
+          "text": "ממש את הפעולה של ממשק המחלקה Store:\npublic int Remove(int n, int pr)\nהפעולה מוחקת מהשרשרת n משחקים שהמחיר של כל אחד מהם הוא pr. אם יש יותר מ-n משחקים שמחירם pr, יימחקו רק n הראשונים מביניהם. אם יש פחות מ-n משחקים שמחירם pr, יימחקו רק הם.\nהפעולה מחזירה את מספר המשחקים שנמחקו (לכל היותר n, ואולי פחות).\nהנח ש-n ו-pr גדולים מ-0\nהערה: שאר המשחקים בשרשרת יישארו באותו הסדר. אם אין בשרשרת אף משחק במחיר pr, השרשרת לא תשתנה והפעולה תחזיר 0\nלדוגמה: עבור n = 3, pr = 30 והשרשרת שבציור הראשון, הפעולה תחזיר 3, והשרשרת תיראה בסוף הפעולה כמו בציור השני.\nהסבר: בשרשרת יש ארבעה משחקים שמחירם 30. מכיוון ש-n = 3, נמחקו שלושת המשחקים הראשונים שמחירם 30\nדוגמה נוספת: עבור אותה השרשרת המקורית ו-n = 5, pr = 30, הפעולה תחזיר 4, והשרשרת תיראה בסוף הפעולה כמו בציור השלישי.\nהסבר: יש רק ארבעה משחקים שמחירם 30, ולכן נמחקו ארבעתם.",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                "(\"a\", 30)",
+                "(\"g\", 30)",
+                "(\"b\", 27)",
+                "(\"v\", 99)",
+                "(\"k\", 30)",
+                "(\"c\", 25)",
+                "(\"p\", 30)"
+              ],
+              "caption": "השרשרת lst"
+            },
+            {
+              "type": "list",
+              "values": [
+                "(\"b\", 27)",
+                "(\"v\", 99)",
+                "(\"c\", 25)",
+                "(\"p\", 30)"
+              ],
+              "caption": "השרשרת אחרי remove(3, 30)"
+            },
+            {
+              "type": "list",
+              "values": [
+                "(\"b\", 27)",
+                "(\"v\", 99)",
+                "(\"c\", 25)"
+              ],
+              "caption": "השרשרת המקורית אחרי remove(5, 30)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "ממש את הפעולה של ממשק המחלקה Store:\npublic int RemoveCheap(int num)\nהפעולה מוחקת מהשרשרת את num המשחקים הזולים ביותר, ומחזירה את סכום המחירים של כל המשחקים שנמחקו. הנח ש-num גדול מ-0 וקטן ממספר המשחקים בשרשרת.\nהערות: המשחקים שלא נמחקו יישארו באותו הסדר. אם יש כמה משחקים באותו מחיר וצריך למחוק רק חלק מהם, אין חשיבות איזה מהם יימחק. אפשר להשתמש בפעולה שבסעיף א.\nלדוגמה: עבור השרשרת המקורית שבציור הראשון של סעיף א ו-num = 5, הפעולה תחזיר 142, והשרשרת תיראה כמו בציור.\nהסבר: נמחקו חמשת המשחקים הזולים ביותר, וסכום המחירים שלהם הוא:\n25 + 27 + 30 + 30 + 30 = 142\nבשרשרת נשארו משחק שמחירו 99 ומשחק שמחירו 30 (אפשר להשאיר בשרשרת משחק אחר שמחירו 30 — אין חשיבות איזה מהם יישאר).",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                "(\"v\", 99)",
+                "(\"p\", 30)"
+              ],
+              "caption": "השרשרת אחרי removeCheap(5) — אחת האפשרויות"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "חנות משחקי מחשב: מחיקה משרשרת",
+      "topic": "list",
+      "mainClass": "ListTargil14",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Game",
+          "code": "public class Game\n{\n    private string name;   // שם המשחק\n    private int price;     // מחיר המשחק\n\n    public Game(string name, int price)\n    {\n        this.name = name;\n        this.price = price;\n    }\n\n    public string GetName() { return name; }\n    public void SetName(string name) { this.name = name; }\n    public int GetPrice() { return price; }\n    public void SetPrice(int price) { this.price = price; }\n\n    public override string ToString()\n    {\n        return \"(\" + name + \",\" + price + \")\";\n    }\n}"
+        },
+        {
+          "name": "Store",
+          "code": "public class Store\n{\n    private Node<Game> lst;   // המשחקים שבחנות\n\n    public Store(Node<Game> lst)\n    {\n        this.lst = lst;\n    }\n\n    public Node<Game> GetLst() { return lst; }\n    public void SetLst(Node<Game> lst) { this.lst = lst; }\n\n    // המשחקים לפי הסדר, למשל (a,30) -> (b,27) -> null\n    public override string ToString()\n    {\n        string s = \"\";\n        for (Node<Game> p = lst; p != null; p = p.GetNext())\n        {\n            s = s + p.GetValue() + \" -> \";\n        }\n        return s + \"null\";\n    }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Store",
+          "isStatic": false,
+          "returnType": "int",
+          "methodName": "Remove",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "n"
+            },
+            {
+              "type": "int",
+              "name": "pr"
+            }
+          ],
+          "instructions": "ממש את הפעולה של ממשק המחלקה Store:\npublic int Remove(int n, int pr)\nהפעולה מוחקת מהשרשרת n משחקים שהמחיר של כל אחד מהם הוא pr. אם יש יותר מ-n משחקים שמחירם pr, יימחקו רק n הראשונים מביניהם. אם יש פחות מ-n משחקים שמחירם pr, יימחקו רק הם.\nהפעולה מחזירה את מספר המשחקים שנמחקו (לכל היותר n, ואולי פחות).\nהנח ש-n ו-pr גדולים מ-0\nהערה: שאר המשחקים בשרשרת יישארו באותו הסדר. אם אין בשרשרת אף משחק במחיר pr, השרשרת לא תשתנה והפעולה תחזיר 0\nלדוגמה: עבור n = 3, pr = 30 והשרשרת שבציור הראשון, הפעולה תחזיר 3, והשרשרת תיראה בסוף הפעולה כמו בציור השני.\nהסבר: בשרשרת יש ארבעה משחקים שמחירם 30. מכיוון ש-n = 3, נמחקו שלושת המשחקים הראשונים שמחירם 30\nדוגמה נוספת: עבור אותה השרשרת המקורית ו-n = 5, pr = 30, הפעולה תחזיר 4, והשרשרת תיראה בסוף הפעולה כמו בציור השלישי.\nהסבר: יש רק ארבעה משחקים שמחירם 30, ולכן נמחקו ארבעתם.",
+          "solution": "public int Remove(int n, int pr)\n{\n    int count = 0;\n    // החוליות שבתחילת השרשרת: כל עוד הראשונה במחיר pr — מוחקים אותה (lst מתקדם)\n    while (lst != null && count < n && lst.GetValue().GetPrice() == pr)\n    {\n        lst = lst.GetNext();\n        count++;\n    }\n    // שאר השרשרת: p היא חוליה שנשארת, ובודקים את החוליה שאחריה\n    Node<Game> p = lst;\n    while (p != null && p.GetNext() != null && count < n)\n    {\n        if (p.GetNext().GetValue().GetPrice() == pr)\n        {\n            p.SetNext(p.GetNext().GetNext());   // מוחקים את החוליה שאחרי p; p נשארת במקומה\n            count++;\n        }\n        else\n        {\n            p = p.GetNext();\n        }\n    }\n    return count;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Store",
+          "isStatic": false,
+          "returnType": "int",
+          "methodName": "RemoveCheap",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "ממש את הפעולה של ממשק המחלקה Store:\npublic int RemoveCheap(int num)\nהפעולה מוחקת מהשרשרת את num המשחקים הזולים ביותר, ומחזירה את סכום המחירים של כל המשחקים שנמחקו. הנח ש-num גדול מ-0 וקטן ממספר המשחקים בשרשרת.\nהערות: המשחקים שלא נמחקו יישארו באותו הסדר. אם יש כמה משחקים באותו מחיר וצריך למחוק רק חלק מהם, אין חשיבות איזה מהם יימחק. אפשר להשתמש בפעולה שבסעיף א.\nלדוגמה: עבור השרשרת המקורית שבציור הראשון של סעיף א ו-num = 5, הפעולה תחזיר 142, והשרשרת תיראה כמו בציור.\nהסבר: נמחקו חמשת המשחקים הזולים ביותר, וסכום המחירים שלהם הוא:\n25 + 27 + 30 + 30 + 30 = 142\nבשרשרת נשארו משחק שמחירו 99 ומשחק שמחירו 30 (אפשר להשאיר בשרשרת משחק אחר שמחירו 30 — אין חשיבות איזה מהם יישאר).",
+          "solution": "public int RemoveCheap(int num)\n{\n    int sum = 0;\n    for (int i = 0; i < num; i++)\n    {\n        // המחיר הזול ביותר שנשאר בשרשרת\n        int min = lst.GetValue().GetPrice();\n        for (Node<Game> p = lst.GetNext(); p != null; p = p.GetNext())\n        {\n            if (p.GetValue().GetPrice() < min)\n            {\n                min = p.GetValue().GetPrice();\n            }\n        }\n        sum = sum + min;\n        Remove(1, min);   // מוחקים משחק אחד במחיר הזה\n    }\n    return sum;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil14",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// חנות עם המשחקים לפי הסדר: names[i] ו-prices[i] של כל משחק\npublic static Store Make(string[] names, int[] prices)\n{\n    Node<Game> first = null;\n    for (int i = names.Length - 1; i >= 0; i--)\n    {\n        first = new Node<Game>(new Game(names[i], prices[i]), first);\n    }\n    return new Store(first);\n}\n\n// לבדיקות של סעיף ב: כמה משחקים נשארו, המחירים שלהם (ממוינים), והאם הם באותו הסדר כמו בשמות order (השמות לפי הסדר המקורי)\npublic static string Summary(Store s, string order)\n{\n    int count = 0;\n    for (Node<Game> p = s.GetLst(); p != null; p = p.GetNext())\n    {\n        count++;\n    }\n    int[] prices = new int[count];\n    int k = 0;\n    int last = -1;\n    bool inOrder = true;\n    for (Node<Game> p = s.GetLst(); p != null; p = p.GetNext())\n    {\n        prices[k] = p.GetValue().GetPrice();\n        k++;\n        int at = order.IndexOf(p.GetValue().GetName());\n        if (at <= last)\n        {\n            inOrder = false;\n        }\n        last = at;\n    }\n    Array.Sort(prices);\n    string text = \"\";\n    for (int i = 0; i < count; i++)\n    {\n        text = text + prices[i] + \" \";\n    }\n    return count + \" משחקים, מחירים: \" + text + (inOrder ? \"— הסדר נשמר\" : \"— הסדר השתנה\");\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Store s1 = Make(new string[] { \"a\", \"g\", \"b\", \"v\", \"k\", \"c\", \"p\" }, new int[] { 30, 30, 27, 99, 30, 25, 30 });   // השרשרת מהציור הראשון\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה: n = 3, pr = 30): \" + Check(s1.Remove(3, 30), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (הדוגמה: השרשרת אחרי המחיקה): \" + Check(s1, \"(b,27) -> (v,99) -> (c,25) -> (p,30) -> null\"));\nStore s2 = Make(new string[] { \"a\", \"g\", \"b\", \"v\", \"k\", \"c\", \"p\" }, new int[] { 30, 30, 27, 99, 30, 25, 30 });\nConsole.WriteLine(\"סעיף א, בדיקה 3 (הדוגמה השנייה: n = 5, pr = 30): \" + Check(s2.Remove(5, 30), 4));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (הדוגמה השנייה: השרשרת): \" + Check(s2, \"(b,27) -> (v,99) -> (c,25) -> null\"));\nStore s3 = Make(new string[] { \"x\", \"y\" }, new int[] { 12, 14 });\nConsole.WriteLine(\"סעיף א, בדיקה 5 (אין משחק במחיר pr): \" + Check(s3.Remove(2, 13), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (אין משחק במחיר pr — השרשרת לא השתנתה): \" + Check(s3, \"(x,12) -> (y,14) -> null\"));\nStore s4 = Make(new string[] { \"x\", \"y\", \"z\" }, new int[] { 10, 20, 10 });\nConsole.WriteLine(\"סעיף א, בדיקה 7 (רק החוליה הראשונה נמחקת): \" + Check(s4.Remove(1, 10) + \" \" + s4, \"1 (y,20) -> (z,10) -> null\"));\nStore s5 = Make(new string[] { \"x\", \"y\" }, new int[] { 5, 7 });\nConsole.WriteLine(\"סעיף א, בדיקה 8 (החוליה האחרונה נמחקת): \" + Check(s5.Remove(2, 7) + \" \" + s5, \"1 (x,5) -> null\"));\nStore s6 = Make(new string[] { \"a\", \"b\", \"c\", \"d\" }, new int[] { 9, 9, 4, 9 });\nConsole.WriteLine(\"סעיף א, בדיקה 9 (כל המשחקים חוץ מאחד במחיר pr): \" + Check(s6.Remove(5, 9) + \" \" + s6, \"3 (c,4) -> null\"));\nStore t1 = Make(new string[] { \"a\", \"g\", \"b\", \"v\", \"k\", \"c\", \"p\" }, new int[] { 30, 30, 27, 99, 30, 25, 30 });\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה: num = 5): \" + Check(t1.RemoveCheap(5), 142));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (הדוגמה: מה שנשאר): \" + Check(Summary(t1, \"agbvkcp\"), \"2 משחקים, מחירים: 30 99 — הסדר נשמר\"));\nStore t2 = Make(new string[] { \"a\", \"b\", \"c\" }, new int[] { 5, 9, 7 });\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (num = 1, הזול בחוליה הראשונה): \" + Check(t2.RemoveCheap(1) + \" \" + t2, \"5 (b,9) -> (c,7) -> null\"));\nStore t3 = Make(new string[] { \"a\", \"b\", \"c\" }, new int[] { 8, 9, 3 });\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (num = 1, הזול בחוליה האחרונה): \" + Check(t3.RemoveCheap(1) + \" \" + t3, \"3 (a,8) -> (b,9) -> null\"));\nStore t4 = Make(new string[] { \"a\", \"b\", \"c\", \"d\", \"e\" }, new int[] { 4, 6, 4, 4, 9 });\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (מחירים שווים בגבול: נמחקים שניים מתוך שלושה במחיר 4): \" + Check(t4.RemoveCheap(2), 8));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (מחירים שווים בגבול: מה שנשאר): \" + Check(Summary(t4, \"abcde\"), \"3 משחקים, מחירים: 4 6 9 — הסדר נשמר\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה: n = 3, pr = 30): נכון\nסעיף א, בדיקה 2 (הדוגמה: השרשרת אחרי המחיקה): נכון\nסעיף א, בדיקה 3 (הדוגמה השנייה: n = 5, pr = 30): נכון\nסעיף א, בדיקה 4 (הדוגמה השנייה: השרשרת): נכון\nסעיף א, בדיקה 5 (אין משחק במחיר pr): נכון\nסעיף א, בדיקה 6 (אין משחק במחיר pr — השרשרת לא השתנתה): נכון\nסעיף א, בדיקה 7 (רק החוליה הראשונה נמחקת): נכון\nסעיף א, בדיקה 8 (החוליה האחרונה נמחקת): נכון\nסעיף א, בדיקה 9 (כל המשחקים חוץ מאחד במחיר pr): נכון\nסעיף ב, בדיקה 1 (הדוגמה: num = 5): נכון\nסעיף ב, בדיקה 2 (הדוגמה: מה שנשאר): נכון\nסעיף ב, בדיקה 3 (num = 1, הזול בחוליה הראשונה): נכון\nסעיף ב, בדיקה 4 (num = 1, הזול בחוליה האחרונה): נכון\nסעיף ב, בדיקה 5 (מחירים שווים בגבול: נמחקים שניים מתוך שלושה במחיר 4): נכון\nסעיף ב, בדיקה 6 (מחירים שווים בגבול: מה שנשאר): נכון"
+    }
+  }
+}
