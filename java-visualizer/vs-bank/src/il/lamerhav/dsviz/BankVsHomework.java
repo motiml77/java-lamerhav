@@ -207,21 +207,28 @@ final class BankVsHomework extends JButton {
     /** לבדיקות: מה מוצג ברשימה האחרונה ("SHEET כותרת | מועד", "ITEM מזהה שם · נושא · מצב"), והרשימה עצמה */
     static final List<String> listShown = new ArrayList<String>();
     static JPopupMenu list;
+    /** גודל הרשימה הנפתחת ביחס לגודל הרגיל של החלון (הבעלים ביקש קטנה ב-10%): הרוחב, גובה השורות, הגופנים והמרווחים */
+    static final float LIST = 0.9f;
+
+    /** px של BankZoom, כפול LIST */
+    static int lp(int v) {
+        return Math.max(1, Math.round(BankZoom.px(v) * LIST));
+    }
 
     /** הרשימה מתחת לכפתור: לכל שיעורי בית — הכותרת והמועד, ומתחת שורה לכל שאלה; בחירה — select(מזהה השאלה) */
     static void showList(final Component anchor, BankHomework hw, final Consumer<String> select) {
         final JPopupMenu p = new JPopupMenu();
         p.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
-        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(RtlDialog.LINE), BorderFactory.createEmptyBorder(6, 0, 6, 0)));
+        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(RtlDialog.LINE), BorderFactory.createEmptyBorder(lp(6), 0, lp(6), 0)));
         p.setBackground(Color.WHITE);
         listShown.clear();
-        int width = Math.max(anchor.getWidth() + BankZoom.px(60), BankZoom.px(hw.waiting().isEmpty() ? 380 : 540));   // "נשמר במחשב — …" ארוך יותר
+        int width = Math.max(Math.round(anchor.getWidth() * LIST) + lp(60), lp(hw.waiting().isEmpty() ? 380 : 540));   // "נשמר במחשב — …" ארוך יותר
         boolean first = true;
         for (BankHomework.Sheet s : hw.sheets) {
             String due = hw.dueLine(s);
-            JLabel head = RtlDialog.label(s.title + (due.isEmpty() ? "" : "  ·  " + due), Theme.z(RtlDialog.bold().deriveFont(12.5f)),
+            JLabel head = RtlDialog.label(s.title + (due.isEmpty() ? "" : "  ·  " + due), Theme.z(RtlDialog.bold().deriveFont(12.5f * LIST)),
                     due.equals("עבר המועד") ? RtlDialog.RED : RtlDialog.INK_2);
-            head.setBorder(BorderFactory.createEmptyBorder(first ? 2 : 10, 14, 4, 14));
+            head.setBorder(BorderFactory.createEmptyBorder(first ? lp(2) : lp(10), lp(14), lp(4), lp(14)));
             head.setHorizontalAlignment(JLabel.RIGHT);
             head.setAlignmentX(Component.RIGHT_ALIGNMENT);
             p.add(head);
@@ -238,7 +245,18 @@ final class BankVsHomework extends JButton {
         }
         RtlDialog.rtl(p);
         list = p;
-        p.show(anchor, anchor.getWidth() - width - halo(), anchor.getHeight() - halo() + BankZoom.px(2));
+        // הרוחב בפועל (כולל המסגרת והשוליים של הרשימה), והקצה הימני מתחת לקצה הימני של הכפתור — ולא יוצא מהחלון
+        int pw = p.getPreferredSize().width, x = anchor.getWidth() - halo() - pw;
+        java.awt.Window win = javax.swing.SwingUtilities.getWindowAncestor(anchor);
+        if (win != null) {
+            java.awt.Point a = javax.swing.SwingUtilities.convertPoint(anchor, 0, 0, win);
+            java.awt.Insets in = win.getInsets();
+            int over = a.x + x + pw - (win.getWidth() - in.right - BankZoom.px(4));
+            if (over > 0) x -= over;
+            int under = in.left + BankZoom.px(4) - (a.x + x);
+            if (under > 0) x += under;
+        }
+        p.show(anchor, x, anchor.getHeight() - halo() + BankZoom.px(2));
     }
 
     /** שורה ברשימה: מימין — השם (מודגש אם עוד לא הוגש) והנושא; משמאל — תגית המצב */
@@ -251,7 +269,7 @@ final class BankVsHomework extends JButton {
             this.item = item;
             this.onPick = onPick;
             putClientProperty("dsviz.id", "hw-item-" + item.bankId);
-            setPreferredSize(new Dimension(width, BankZoom.px(32)));
+            setPreferredSize(new Dimension(width, lp(32)));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setToolTipText(RtlDialog.rtl("לחיצה — השאלה בחלון המאגר"));
             addMouseListener(new MouseAdapter() {
@@ -285,17 +303,17 @@ final class BankVsHomework extends JButton {
             String st = BankHomework.status(item);
             Color fg = item.waiting ? new Color(0x4A5568) : !item.done ? AMBER_INK : item.grade != null ? new Color(0x3F3A8F) : new Color(0x1F7A44);
             Color bg = item.waiting ? new Color(0xEEF1F5) : !item.done ? AMBER_FILL : item.grade != null ? new Color(0xECEBFB) : new Color(0xE3F4EA);
-            Font sf = Theme.z(RtlDialog.bold().deriveFont(11.5f));
+            Font sf = Theme.z(RtlDialog.bold().deriveFont(11.5f * LIST));
             g.setFont(sf);
             FontMetrics fm = g.getFontMetrics();
-            int pw = fm.stringWidth(st) + BankZoom.px(16), ph = fm.getAscent() + fm.getDescent() + BankZoom.px(2), px = BankZoom.px(14);
+            int pw = fm.stringWidth(st) + lp(16), ph = fm.getAscent() + fm.getDescent() + lp(2), px = lp(14);
             g.setColor(bg);
             g.fillRoundRect(px, cy - ph / 2, pw, ph, ph, ph);
             g.setColor(fg);
-            g.drawString(RtlDialog.rtl(st), px + BankZoom.px(8), cy - ph / 2 + BankZoom.px(1) + fm.getAscent());
+            g.drawString(RtlDialog.rtl(st), px + lp(8), cy - ph / 2 + lp(1) + fm.getAscent());
             // השם והנושא (מימין)
-            int right = w - BankZoom.px(16), left = px + pw + BankZoom.px(12);
-            Font tf = Theme.z((item.done || item.waiting ? RtlDialog.ui() : RtlDialog.bold()).deriveFont(13f)), mf = Theme.z(RtlDialog.small().deriveFont(12f));
+            int right = w - lp(16), left = px + pw + lp(12);
+            Font tf = Theme.z((item.done || item.waiting ? RtlDialog.ui() : RtlDialog.bold()).deriveFont(13f * LIST)), mf = Theme.z(RtlDialog.small().deriveFont(12f * LIST));
             g.setFont(tf);
             FontMetrics tm = g.getFontMetrics();
             g.setFont(mf);
