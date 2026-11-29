@@ -92,13 +92,15 @@
       if (this.langPanel && this.langPanel.isOpen && this.langPanel.isOpen()) this.langPanel.renderFoot();
       if (this.bank && this.bank.isOpen && this.bank.isOpen()) this.bank.render();
       if (this.bankFloat && this.bankFloat.q && this.bankFloat.isOpen()) this.bankFloat.render();
-      this.toast(on ? 'מסעי ε דלוקים: אפשר מעברי ε באסל"ד, ובאוטומט מחסנית מעבר שלא קורא אות' : 'מסעי ε כבויים: באסל"ד אין מעברי ε, ובאוטומט מחסנית כל מעבר קורא אות', 'ok');
+      this.toast(on ? 'מסעי ε דלוקים: מותר מעבר בלי לקרוא אות' : 'מסעי ε כבויים: כל מעבר קורא אות', 'ok');
     },
     renderSettings() {
       const on = M.epsMoves();
       const b = $('[data-cmd=toggle-eps]');
       b.setAttribute('aria-checked', String(on));
       b.querySelector('.switch-text').textContent = on ? 'דלוק' : 'כבוי';
+      // שורה אחת שאומרת מה קורה עכשיו (ולא רק מה קורה כשכבוי)
+      $('#eps-sub').textContent = on ? 'דלוק: מותר מעבר בלי לקרוא אות, באסל"ד ובאוטומט מחסנית' : 'כבוי: כל מעבר קורא אות, באסל"ד ובאוטומט מחסנית';
       $('#type-tabs [data-type=nfa]').title = 'אוטומט סופי לא דטרמיניסטי' + (on ? ', כולל מעברי ε' : '') + ' (Alt+2)';
     },
 

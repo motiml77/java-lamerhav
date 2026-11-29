@@ -153,7 +153,7 @@
         (this.app.machine.type === 'dfa' && is.some((x) => x.code === 'MISSING_TRANSITIONS')
           ? '<div class="trap-box"><p>במקום מעברים חסרים אפשר להוסיף <b>מצב מלכודת</b>: מצב לא מקבל שכל מעבר חסר מוביל אליו, ומשם אין יציאה. השפה לא משתנה.</p><button type="button" class="btn secondary sm" data-act="trap">' + I.get('plus', 16) + '<span>השלמה עם מצב מלכודת</span></button></div>' : '') +
         (is.some((x) => x.code === 'EPSILON_DISABLED')
-          ? '<div class="trap-box eps-box"><p>במכונה יש מסעי ε, אבל ההגדרה <b>מסעי אפסילון (ε)</b> כבויה: ' + (this.app.machine.type === 'nfa' ? 'באסל"ד אין מעברי ε' : 'באוטומט מחסנית כל מעבר קורא אות') + '. המכונה לא שונתה. אפשר להדליק את ההגדרה (היא נשמרת במחשב הזה), או לתקן את המעברים המסומנים.</p><button type="button" class="btn secondary sm" data-act="eps-on"><span>הדלקת מסעי ε</span></button></div>' : '') +
+          ? '<div class="trap-box eps-box"><p>המכונה לא שונתה. אפשר לתקן את המעברים המסומנים, או להדליק את <b>מסעי ε</b> (ההגדרה נשמרת במחשב הזה).</p><button type="button" class="btn secondary sm" data-act="eps-on"><span>הדלקת מסעי ε</span></button></div>' : '') +
         '<p class="muted small pad">שגיאה (אדום) עוצרת את ההרצה. אזהרה (כתום) לא.</p>';
     }
 
