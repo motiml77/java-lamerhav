@@ -126,6 +126,22 @@
     return m;
   }
 
+  /**
+   * "אוטומט סופי דטרמיניסטי מלא" (complete: true בסעיף): מכל מצב יש מעבר בכל אחת מהאותיות של הא"ב של השאלה.
+   * null: מלא. אחרת { missing: ['q0: b, c', ...] } (מצב, והאותיות שחסרות בו)
+   */
+  function completeCheck(q, s, machine) {
+    if (!s || !s.complete || machine.type !== 'dfa') return null;
+    const missing = [];
+    for (const st of machine.states) {
+      const have = new Set(machine.transitions.filter((t) => t.from === st.id).flatMap((t) => t.labels.map((l) => l.read)));
+      const lack = q.alphabet.filter((c) => !have.has(c));
+      if (lack.length) missing.push(st.name + ': ' + lack.join(', '));
+    }
+    return missing.length ? { missing } : null;
+  }
+  const completeCheckText = (r) => (r ? 'בסעיף הזה האוטומט צריך להיות מלא: מכל מצב יש מעבר בכל אחת מהאותיות. חסרים מעברים: ' + r.missing.slice(0, 4).join('; ') + (r.missing.length > 4 ? '; ...' : '') + '. אפשר להוסיף מצב מלכודת.' : '');
+
   /* ---------- בדיקות ---------- */
   const parse = (s) => L.parse(s.language);
   /**
@@ -280,5 +296,5 @@
   }
 
   return { LEVELS, levelTitle, topics, questions, question, section, sec, ofTopic, machineSections, machineType, matches,
-    machineFromSpec, referenceMachine, givenSpec, givenType, givenMachine, givenCheck, givenCheckText, emptyMachine, checkBuild, checkWords, RULES, INPUTS, outputCases, tapeOutput, checkTmOutput, Progress, KEY, access, setAccess, denied };
+    machineFromSpec, referenceMachine, givenSpec, givenType, givenMachine, givenCheck, givenCheckText, completeCheck, completeCheckText, emptyMachine, checkBuild, checkWords, RULES, INPUTS, outputCases, tapeOutput, checkTmOutput, Progress, KEY, access, setAccess, denied };
 });

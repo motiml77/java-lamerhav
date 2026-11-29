@@ -21,6 +21,26 @@ test('בדיקה מדויקת: אוטומט נכון מקבל "שווה" (הוכ
   assert.ok(r.exact && r.ok, 'אסל"ד עם מעברי ε');
 });
 
+test('בדיקה מדויקת: אותן אותיות בסדר אחר (הנוסחה מתחילה ב-1, ובאוטומט Σ = {0, 1}) לא מבלבלות את ההשוואה', () => {
+  // אסל"ד ל-1 0ⁱ (11)ʲ ∪ 1 0ᵏ 1 (שאלה מהמאגר). פעם ההשוואה החליפה בין 0 ל-1, כי לשפה יצא א"ב ['1', '0']
+  const m = M.createMachine('nfa', { alphabet: ['0', '1'] });
+  for (const [id, acc] of [['q0', false], ['q1', true], ['q2', true], ['q3', true], ['q4', false]]) M.addState(m, { id, name: id, accepting: acc });
+  m.start = 'q0';
+  for (const [a, b, c] of [['q0', 'q1', '1'], ['q1', 'q2', '1'], ['q2', 'q3', '1'], ['q3', 'q4', '1'], ['q1', 'q1', '0'], ['q4', 'q3', '1']]) M.addTransition(m, a, b, [{ read: c }]);
+  for (const f of ['1 0^i (11)^j ∪ 1 0^k 1', '1 0* (11)* ∪ 1 0* 1']) {
+    const r = L.check(m, P(f));
+    assert.deepEqual([r.exact, r.ok, r.missing, r.extra], [true, true, [], []], f);
+  }
+  assert.deepEqual(P('1 0^i (11)^j ∪ 1 0^k 1').alphabet, ['1', '0']);
+  // ובכיוון השני: הטעות האמיתית נמצאת, והמילים שלה נכונות
+  const r = L.check(m, P('1 0^i'));
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.missing, []);
+  assert.deepEqual(r.extra.slice(0, 3), ['11', '101', '111']);
+  const d = L.toDFA(P('b a^n'));
+  assert.deepEqual(L.compare(d, L.toDFA(P('ba*')), 5), { equal: true, missing: [], extra: [] });
+});
+
 test('בדיקה מדויקת: דוגמאות נגדיות, הקצרות ביותר קודם, וכל אחת באמת מבדילה', () => {
   const ast = P('w ∈ {a,b}* | #a(w) אי-זוגי');
   const m = ex('even-a');

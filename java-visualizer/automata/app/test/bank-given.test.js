@@ -150,3 +150,40 @@ test('שאלה בלי סעיף שבונים בו: מותרת, ויש לה הסב
   const q = B.question('dfa-given-last-two'), m = B.givenMachine(q, null);
   assert.deepEqual(['aaba', 'bbaabb', 'abaa', 'bb'].map((w) => S.run(m, w, { record: false }).result), ['reject', 'accept', 'accept', 'accept']);
 });
+
+/** 54 השאלות מהבגרות (סבב 16) */
+const EXAM = ['dfa-aaa-once', 'dfa-last-even', 'dfa-given-last-two', 'dfa-ends-1x', 'dfa-given-square', 'dfa-given-claims-bb', 'dfa-digits-product-10', 'dfa-0n1k-even', 'dfa-given-claims-ab', 'dfa-count-01-10', 'dfa-mod3-equal', 'dfa-diff-one', 'dfa-prefix-c-d', 'dfa-0n1k2-proof', 'dfa-dist-anbncn', 'dfa-dist-vv', 'dfa-dist-vvr', 'dfa-dist-max', 'dfa-dist-0nx', 'dfa-dist-anbmc', 'dfa-dist-count01', 'dfa-closure-anbn', 'dfa-closure-examples', 'dfa-closure-equal-length', 'dfa-closure-cnbkaj', 'dfa-closure-empty', 'dfa-closure-four-rules', 'dfa-anbmck-parity', 'dfa-anbm-mod4', 'dfa-four-languages', 'nfa-given-fourth-last', 'nfa-given-01', 'nfa-complete-10i11j', 'nfa-anbk-parity', 'pda-anb3k1ck', 'pda-aba-c-bab', 'pda-anbn-cmod3', 'pda-ai-j-bi-cj', 'pda-as-b2s-blocks', 'pda-aabkan', 'pda-mod3-two-languages', 'pda-blocks-sep-b', 'pda-anb2kck', 'pda-c1kn-bk-a2n', 'pda-anbmak', 'pda-tm-anbmcnm', 'tm-min-complete', 'tm-half-given', 'tm-compare-given', 'tm-copy-q', 'tm-plus-minus-one', 'tm-remove-zeros', 'tm-f-xyz', 'tm-third-of-sum'];
+
+test('שאלות הבגרות: רמז מוביל (שאלה, בלי ε, בלי שמות של סמלים), ומשפט על הסמל שבתחתית בכל אוטומט מחסנית', () => {
+  assert.equal(EXAM.length, 54);
+  for (const id of EXAM) {
+    const q = B.question(id);
+    assert.ok(q, id);
+    for (const s of B.machineSections(q)) {
+      assert.doesNotMatch(s.hint, /ε|\bX\b|\bY\b|מצב ההתחלה מקבל|עובר למצב מקבל/, id + ' ' + s.label + ': הרמז לא נותן את הפתרון');
+      assert.ok(s.hint.includes('?'), id + ' ' + s.label + ': ברמז יש שאלה לתלמיד');
+    }
+  }
+  // כל פתרון של אוטומט מחסנית עם סמל מסומן (X או Y, כמו בבנייה מהנוסחה) מסביר אותו במשפט אחד
+  for (const q of B.questions) for (const s of B.machineSections(q)) {
+    if (B.machineType(s) !== 'pda') continue;
+    const marks = /[XY]/.test(JSON.stringify(s.reference.edges));
+    assert.equal(!!s.reference.note, marks, q.id + ': משפט על הסמל המסומן');
+    if (marks) assert.match(s.reference.note, /^[XY] .*בתחתית\. כש.* נשלף, המחסנית שוב ריקה\.$/, q.id);
+  }
+});
+
+test('"אוטומט סופי דטרמיניסטי מלא": מעבר בכל אות מכל מצב', () => {
+  const q = B.question('dfa-anbm-mod4'), s = B.section(q, 'ב');
+  assert.equal(s.complete, true);
+  const ref = B.referenceMachine(q, s);
+  assert.equal(B.completeCheck(q, s, ref), null, 'הפתרון מלא');
+  // בלי המלכודת: אותה שפה, אבל לא מלא
+  const trap = ref.states.find((x) => x.name === 'מלכודת').id;
+  M.removeStates(ref, [trap]);
+  const r = B.completeCheck(q, s, ref);
+  assert.ok(r.missing.includes('s: b') && r.missing.includes('C0: a'), JSON.stringify(r));
+  assert.match(B.completeCheckText(r), /צריך להיות מלא.*s: b/);
+  assert.equal(B.completeCheck(q, B.section(B.question('dfa-four-languages'), 'ו'), ref), null, 'אוטומט "לא מלא": אין דרישה');
+  for (const q2 of B.questions) for (const s2 of B.machineSections(q2)) if (s2.complete) assert.equal(B.completeCheck(q2, s2, B.referenceMachine(q2, s2)), null, q2.id);
+});

@@ -33,8 +33,8 @@
         const s = this.section;
         if (!(this.q && this.isOpen() && s && s.kind === 'build' && m === this.app.machine)) return;
         // "השלימו את השרטוט": השפה נכונה, אבל הוסיפו או הורידו מצבים (או מחקו מעבר נתון) - הסעיף עוד לא נפתר
-        const rules = res.ok ? B.givenCheck(this.q, s, m) : null;
-        if (rules) { this.results[this.label] = { note: B.givenCheckText(rules), err: true }; this.scrollTo = this.label; this.render(); return; }
+        const rules = res.ok ? B.givenCheck(this.q, s, m) : null, full = res.ok ? B.completeCheck(this.q, s, m) : null;   // ושאוטומט "מלא" באמת מלא
+        if (rules || full) { this.results[this.label] = { note: rules ? B.givenCheckText(rules) : B.completeCheckText(full), err: true }; this.scrollTo = this.label; this.render(); return; }
         if (res.ok && !this.progress.sectionDone(this.q.id, this.label)) { this.passed(this.label); this.render(); }
       });
     }
