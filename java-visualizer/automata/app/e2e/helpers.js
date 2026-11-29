@@ -47,4 +47,11 @@ async function check(p, timeout) {
   return p.$eval('#task-card', (e) => e.className.replace('task-card', '').trim());
 }
 
-module.exports = { openEditor, closeEditor, write, build, start, check };
+/**
+ * מדליק את ההגדרה "מסעי אפסילון (ε)" (ברירת מחדל: כבויה) דרך האפליקציה, כמו המתג ב"הגדרות", ומנקה את ההודעה הקצרה.
+ * לתסריטים שבודקים התנהגות עם ε, כמו אוטומט מחסנית שהתוכנה בונה (עם מעברים שלא קוראים אות). ההגדרה נשמרת בדפדפן.
+ * (לא addInitScript שכותב ל-localStorage: עם file:// ו-reload זה גרם לפעמים לאחסון ריק אחרי הטעינה.)
+ */
+const epsOn = (p) => p.evaluate(() => { App.setEps(true); document.querySelectorAll('.toast').forEach((t) => t.remove()); });
+
+module.exports = { openEditor, closeEditor, write, build, start, check, epsOn };

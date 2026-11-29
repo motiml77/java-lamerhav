@@ -23,6 +23,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   await p.waitForSelector('#guide:not([hidden])');
   await p.evaluate(() => document.fonts.ready);
   await p.click('#guide [data-g=close]');
+  await H.epsOn(p);              // אוטומט מחסנית שהתוכנה בונה לאיחוד (מתחיל במעברי ε): מסעי ε דלוקים
   await p.evaluate(() => { App.loadFirstExample(); App.history[App.active] = { past: [], future: [] }; document.querySelectorAll('.toast').forEach((t) => t.remove()); });   // פתיחה ראשונה ריקה (סבב 11): הדוגמה הראשונה כמו פעם
   const text = async (sel) => (await p.textContent(sel)).replace(/\s+/g, ' ').trim();
   const rows = () => p.$$eval('#machine-view .p-row', (els) => els.map((e) => Array.from(e.children).map((c) => c.textContent).join(' ')));

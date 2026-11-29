@@ -25,6 +25,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   await p.waitForSelector('#guide:not([hidden])');
   await p.evaluate(() => document.fonts.ready);
   await p.click('#guide [data-g=close]');
+  await H.epsOn(p);              // אוטומטי מחסנית עם ε (לולאת ε שדוחפת): מסעי ε דלוקים
   const shot = async (name) => { await p.waitForTimeout(350); await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove())); await p.screenshot({ path: path.join(OUT, name + '.png') }); };
   const text = (sel) => p.textContent(sel);
   const chips = (sel) => p.$$eval(sel + ' .w-chip', (els) => els.map((e) => e.textContent));

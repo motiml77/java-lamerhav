@@ -51,7 +51,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.equal(await p.evaluate(() => App.active), 'pda');
     assert.equal(await text(p, '#ls-formula'), 'L = { anbn }');
     assert.equal(await p.$$eval('#ls-formula sup', (e) => e.length), 2);
-    assert.equal(await text(p, '#lang-strip .ls-desc'), 'מספר שווה של a ו-b, כל ה-a לפני ה-b.');
+    assert.equal(await text(p, '#lang-strip .ls-desc'), 'מספר שווה של a ו-b, כל ה-a לפני ה-b. ה-a הראשון דוחף X, וה-b ששולף אותו מגיע למצב המקבל.');   // מסעי ε כבויים: הגרסה בלי ε
     assert.deepEqual(await chips(p), [['ε', true], ['ab', true], ['aabb', true], ['aaabbb', true], ['a', false], ['aab', false], ['abb', false], ['ba', false]]);
     assert.equal(await p.inputValue('#word-input'), 'aabb');
     assert.equal(await p.$$eval('.tests-table tbody tr', (e) => e.length), 8);
