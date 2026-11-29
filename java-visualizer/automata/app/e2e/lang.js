@@ -28,7 +28,6 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     await p.waitForSelector('#guide:not([hidden])');
     await p.evaluate(() => document.fonts.ready);
     await p.click('#guide [data-g=close]');
-    await H.epsOn(p);            // "התוכנה בונה" אוטומט מחסנית (עם מעברים שלא קוראים אות): מסעי ε דלוקים
     await p.evaluate(() => { App.loadFirstExample(); App.history[App.active] = { past: [], future: [] }; document.querySelectorAll('.toast').forEach((t) => t.remove()); });   // פתיחה ראשונה ריקה (סבב 11): הדוגמה הראשונה כמו פעם
     await H.openEditor(p);
     return p;
@@ -139,7 +138,12 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     await write(p, 'a^n b^n', 'auto');
     await H.build(p);
     const m = await machine(p);
-    assert.deepEqual([m.type, m.states], ['pda', 3]);
+    // ההגדרה "מסעי ε" כבויה (ברירת המחדל): 4 מצבים, כל מעבר קורא אות, והמכונה תקינה. בפס: מה הסמל המסומן X אומר
+    assert.deepEqual([m.type, m.states], ['pda', 4]);
+    assert.equal(await p.evaluate(() => AutomataModel.epsMoves()), false);
+    assert.equal(await p.evaluate(() => AutomataModel.epsMovesIn(App.machine).length), 0, 'בלי מסעי ε');
+    assert.deepEqual(await p.evaluate(() => App.issues.map((i) => i.code)), []);
+    assert.equal(await text(p, '#ls-note'), 'X הוא A שנדחף כשהמחסנית ריקה, ולכן הוא תמיד בתחתית. כש-X נשלף, המחסנית שוב ריקה.');
     await p.click('#ts-pill');
     await p.waitForSelector('#task-card.ok', { timeout: 20000 });
     const t = await text(p, '#task-card');

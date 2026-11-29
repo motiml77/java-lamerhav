@@ -56,7 +56,7 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     assert.equal(await p.getAttribute(row, 'role'), 'menuitemcheckbox');
     assert.equal(await p.getAttribute(row, 'aria-checked'), 'false');
     assert.equal(await p.textContent(row + ' b'), 'מסעי אפסילון (ε)');
-    assert.equal(await p.textContent(row + ' small'), 'כשכבוי: באסל"ד אין מעברי ε, ובאוטומט מחסנית כל מעבר קורא אות');
+    assert.equal(await p.textContent(row + ' small'), 'כבוי: כל מעבר קורא אות');
     assert.equal(await p.textContent(row + ' .switch-text'), 'כבוי');
     assert.match(await p.textContent('#settings-menu .menu-title'), /נשמרות במחשב הזה/);
     await shot('eps-settings-off', await near('#settings-menu', 40));
@@ -95,6 +95,7 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     await p.click('#settings-menu [data-cmd=toggle-eps]');
     assert.equal(await p.getAttribute('#settings-menu [data-cmd=toggle-eps]', 'aria-checked'), 'true');
     assert.equal(await p.textContent('#settings-menu .switch-text'), 'דלוק');
+    assert.equal(await p.textContent('#settings-menu [data-cmd=toggle-eps] small'), 'דלוק: מותר מעבר בלי לקרוא אות');
     assert.equal(await stored(), '1');
     assert.equal(await epsOn(), true);
     await shot('eps-settings-on', await near('#settings-menu', 40));
@@ -132,7 +133,8 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     assert.match(mv, /מסעי ε כבויים/);
     assert.equal(await p.evaluate(() => !!(App.run && App.run.trace)), false, 'לא רצה');
     assert.equal(await p.getAttribute('.side-tabs [data-tab=issues]', 'aria-selected'), 'true', 'לשונית "בעיות" נפתחה');
-    assert.match(await p.textContent('#side-body .issues'), /במעבר q1 → q0 יש ε, אבל מסעי ε כבויים\. אפשר להדליק אותם בהגדרות/);
+    assert.equal((await p.textContent('#side-body .issues')).trim(), 'במעבר q1 → q0 יש ε, אבל מסעי ε כבויים. אפשר להדליק אותם בהגדרות שבסרגל העליון, או להחליף את ה-ε באות.');
+    assert.equal((await p.textContent('#side-body .eps-box p')).trim(), 'המכונה לא שונתה. אפשר לתקן את המעברים המסומנים, או להדליק את מסעי ε (ההגדרה נשמרת במחשב הזה).');
     assert.ok(await p.isVisible('#side-body [data-act=eps-on]'));
     await shot('eps-machine-off-error');
     // החלון של המעבר עם ε: הצ'יפ מסומן כאסור, והאישור נעצר (לא מוחקים בשקט)
@@ -159,7 +161,7 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     await p.fill('#tpop [data-k=pop]', 'Z');
     await p.fill('#tpop [data-k=push]', 'Z');
     await p.keyboard.press('Enter');
-    assert.match(await p.textContent('#tpop .pop-err'), /^מסעי ε כבויים, ולכן באוטומט מחסנית כל מעבר קורא אות/);
+    assert.equal(await p.textContent('#tpop .pop-err'), 'ב"קוראים" צריכה להיות אות: מסעי ε כבויים, ולכן כל מעבר קורא אות. אפשר להדליק אותם בהגדרות שבסרגל העליון.');
     assert.match(await p.getAttribute('#tpop [data-k=read]', 'class') || '', /bad/);
     await p.waitForTimeout(400);                    // אחרי הרעידה (היא מזיזה את החלון)
     await shot('eps-pda-read-off', await near('#tpop', 70));
@@ -195,17 +197,51 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     assert.deepEqual(await errorCodes(), ['EPSILON_DISABLED', 'EPSILON_DISABLED'], 'הדוגמה עם ε שכבר על הקנבס מסומנת (שני מעברים עם ε,Z/Z)');
   });
 
-  await step('"התוכנה בונה" אוטומט מחסנית: לפני הבנייה אומרים שהוא משתמש ב-ε, עם קישור להדלקה', async () => {
+  await step('"התוכנה בונה" אוטומט מחסנית כשמסעי ε כבויים: בלי מעבר שלא קורא אות, תקין, ועם הסבר על הסמל המסומן X', async () => {
     assert.equal(await epsOn(), false);
     await H.write(p, 'a^n b^n', 'auto');
-    await p.waitForSelector('#ld-foot .ld-eps');
-    assert.match(await p.textContent('#ld-foot .ld-eps'), /מעברים שלא קוראים אות \(ε\)\. מסעי ε כבויים/);
-    await shot('eps-lang-build-note', await near('#ld-foot', 20));
-    await p.click('#ld-foot [data-l=eps-on]');
-    assert.equal(await epsOn(), true);
-    assert.equal(await p.$('#ld-foot .ld-eps'), null, 'דלוקים: אין הערה');
-    await H.closeEditor(p);
+    assert.equal(await p.$('#ld-foot .ld-eps'), null, 'אין הערה על מסעי ε: הבנייה לא צריכה אותם');
+    assert.equal(await p.$('#ld-foot [data-l=eps-on]'), null);
+    assert.match(await p.textContent('#ld-foot'), /ייבנה אוטומט מחסנית/);
+    await H.build(p);
+    const built = () => p.evaluate(() => ({ states: App.machine.states.map((s) => s.name + (s.accepting ? '*' : '')), eps: AutomataModel.epsMovesIn(App.machine).length, stack: App.machine.stackAlphabet.join(''),
+      rules: App.machine.transitions.map((t) => AutomataModel.stateName(App.machine, t.from) + '>' + AutomataModel.stateName(App.machine, t.to) + ' ' + AutomataModel.formatLabels('pda', t.labels)).sort() }));
+    const off = await built();
+    assert.deepEqual(off.states, ['q0*', 'q1', 'q2', 'q3*']);
+    assert.equal(off.eps, 0);
+    assert.equal(off.stack, 'ZAX');
+    assert.deepEqual(off.rules, ['q0>q1 a,ε/X', 'q1>q1 a,ε/A', 'q1>q2 b,A/ε', 'q1>q3 b,X/ε', 'q2>q2 b,A/ε', 'q2>q3 b,X/ε']);
+    assert.deepEqual(await errorCodes(), [], 'המכונה תקינה כשמסעי ε כבויים');
+    assert.equal(await p.textContent('#ls-note'), 'X הוא A שנדחף כשהמחסנית ריקה, ולכן הוא תמיד בתחתית. כש-X נשלף, המחסנית שוב ריקה.');
+    assert.match(await p.textContent('#ts-pill'), /נבדק מול הנוסחה/);
+    assert.deepEqual(await p.evaluate(() => ['', 'ab', 'aabb', 'a', 'aab', 'abab', 'ba'].map((w) => AutomataSim.run(App.machine, w).result)), ['accept', 'accept', 'accept', 'reject', 'reject', 'reject', 'reject']);
+    await p.fill('#word-input', 'aabb');
+    await p.press('#word-input', 'Enter');
+    await p.click('[data-run=end]');
+    await p.waitForSelector('#result-banner.ok:not([hidden])');
+    assert.match(await p.textContent('#result-banner'), /מתקבלת/);
+    await shot('eps-built-anbn');
+    await p.keyboard.press('Escape');
+    // "הצגת פתרון" למשימה עם נוסחה: אותו אוטומט בלי מסעי ε, עם אותו הסבר
+    const sol = await p.evaluate(() => { App.langPanel.draft = { text: 'a^n b^n', desc: '', descOwn: false, mode: 'practice' }; const m = AutomataModel.createMachine('pda', { alphabet: ['a', 'b'] }); AutomataTask.attach(m, 'a^n b^n', 'practice'); App.loadMachine(m, 'משימה', ''); const s = App.taskUI.solutionMachine().machine; return { eps: AutomataModel.epsMovesIn(s).length, n: s.states.length, note: s.language.note, mode: s.language.mode }; });
+    assert.deepEqual(sol, { eps: 0, n: 4, note: 'X הוא A שנדחף כשהמחסנית ריקה, ולכן הוא תמיד בתחתית. כש-X נשלף, המחסנית שוב ריקה.', mode: 'solution' });
+    // אסל"ד לביטוי רגולרי: האסל"ד המוכר (לולאה על a,b ואחריה a, b, b), בלי ε
+    await H.write(p, '(a|b)*abb', 'auto');
+    await p.click('.ld-kind input[value=nfa]');
+    await H.build(p);
+    assert.deepEqual(await p.evaluate(() => [App.machine.type, App.machine.states.length, App.machine.transitions.reduce((n, t) => n + t.labels.length, 0), AutomataModel.epsMovesIn(App.machine).length]), ['nfa', 4, 5, 0]);
+    assert.match(await p.textContent('#ts-pill'), /נבדק מול הנוסחה/);
+    await shot('eps-built-nfa');
+    // דלוקים: הבנייה הקלאסית, כמו תמיד (3 מצבים, עם ε,Z/Z)
     await settings(true); await p.click('#settings-menu [data-cmd=toggle-eps]'); await settings(false);
+    await H.write(p, 'a^n b^n', 'auto');
+    await H.build(p);
+    const on = await built();
+    assert.deepEqual([on.states.length, on.eps > 0, on.stack], [3, true, 'ZAM']);
+    assert.equal(await p.$('#ls-note'), null, 'עם מסעי ε אין סמל מסומן ואין הסבר');
+    assert.deepEqual(await errorCodes(), []);
+    await settings(true); await p.click('#settings-menu [data-cmd=toggle-eps]'); await settings(false);
+    assert.equal(await epsOn(), false);
   });
 
   await step('מאגר: שאלת אוטומט מחסנית נפתרת עם ברירת המחדל; מכונה עם ε מקבלת "הדלקת מסעי ε"', async () => {
@@ -222,8 +258,11 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     await create('pda', 'pda-anbn');
     await p.click('#bf-sec-א [data-bf-hint]');
     const hint = await p.textContent('#bf-sec-א .bf-hint');
-    assert.doesNotMatch(hint, /מעבר ε/, 'הרמז לא אומר להשתמש ב-ε');
-    assert.match(hint, /X/);
+    assert.doesNotMatch(hint, /ε/, 'הרמז לא אומר להשתמש ב-ε');
+    assert.match(hint, /סמל שונה מהשאר/, 'הרמז מוביל לרעיון (סמל שונה בתחתית), בלי לתת את הפתרון');
+    assert.doesNotMatch(hint, /מצב ההתחלה מקבל|X/);
+    // הפתרון השמור מוצג עם משפט אחד על X
+    assert.match(await p.evaluate(() => App.taskUI.solutionMachine().machine.language.note), /^X הוא A שנדחף כשהמחסנית ריקה/);
     await put(false);
     assert.deepEqual(await errorCodes(), []);
     await p.click('#bf-sec-א [data-bf-check]');

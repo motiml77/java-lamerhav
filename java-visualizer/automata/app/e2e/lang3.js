@@ -23,7 +23,6 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   await p.waitForSelector('#guide:not([hidden])');
   await p.evaluate(() => document.fonts.ready);
   await p.click('#guide [data-g=close]');
-  await H.epsOn(p);              // אוטומט מחסנית שהתוכנה בונה (עם מעברים שלא קוראים אות): מסעי ε דלוקים
   await p.evaluate(() => { App.loadFirstExample(); App.history[App.active] = { past: [], future: [] }; document.querySelectorAll('.toast').forEach((t) => t.remove()); });   // פתיחה ראשונה ריקה (סבב 11): הדוגמה הראשונה כמו פעם
   await H.openEditor(p);
   const text = async (sel) => (await p.textContent(sel)).replace(/\s+/g, ' ').trim();
@@ -71,6 +70,8 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.equal(await text('#lang-class'), 'חסרת הקשר, לא רגולרית');
     await build();
     assert.equal((await machine()).type, 'pda');
+    // ההגדרה "מסעי ε" כבויה (ברירת המחדל): כל מעבר קורא אות, והמכונה תקינה
+    assert.deepEqual(await p.evaluate(() => [AutomataModel.epsMoves(), AutomataModel.epsMovesIn(App.machine).length, App.issues.filter((i) => i.level === 'error').length]), [false, 0, 0]);
     await p.fill('#word-input', 'abb');
     await p.press('#word-input', 'Enter');
     await p.click('[data-run=end]');
