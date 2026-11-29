@@ -3,6 +3,8 @@
  *   רגולרית -> אס"ד מינימלי (ביטוי רגולרי / בלוקים עם תנאים על משתנה אחד / תכונות של מילה).
  *   חסרת הקשר -> אוטומט מחסנית (pda.js). מעבר לזה -> מכונת טיורינג למשפחה הקלאסית (tm.js).
  * כל מכונה נבדקת מול בדיקת השייכות (oracle) על כל המילים עד אורך מסוים לפני שהיא מוצגת. מכונה שנכשלת לא מוצגת.
+ * מסעי ε (opts.eps; ברירת מחדל: ההגדרה, AutomataModel.epsMoves()): כשהם כבויים, אוטומט מחסנית נבנה בלי מעבר שלא קורא אות
+ * (noeps.js). כשהם דלוקים הבנייה היא בדיוק כמו תמיד.
  */
 (function (root, f) {
   const node = typeof module === 'object' && module.exports;
@@ -12,6 +14,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (L, M, S) {
   'use strict';
   const UNSUPPORTED = 'בנייה אוטומטית לשפה כזו עוד לא נתמכת. אפשר לבנות לבד, ולבדוק מול השפה.';
+  const NEEDS_EPS = 'לשפה הזו התוכנה יודעת לבנות רק אוטומט מחסנית עם מסעי ε, והם כבויים.';
   const sym = (c) => ({ t: 'sym', c });
   const word = (w, times) => { const a = []; for (let i = 0; i < times; i++) for (const c of w) a.push(sym(c)); return a.length ? { t: 'cat', a } : { t: 'eps' }; };
 
@@ -132,35 +135,53 @@
    * למכונה מצורפות בדיקות (המילים הקצרות בשפה ומחוצה לה), והשפה עצמה (machine.language).
    */
   /** המכונה לשפה, לפי הסיווג (בלי בדיקה עצמית). null אם הבנייה לא נתמכת. */
-  function machineFor(ast) {
-    const an = L.analyze(ast);
-    if (an.cls === 'regular') return L.dfaToMachine(toDFA(ast));
-    if (an.cls === 'cf' || an.cls === 'cfany') {
-      if (an.viaUnion) return L.combinedPDA(an.viaUnion, an);
-      if (an.engine === 'vec') return L.vecPDA(ast, an);
-      if (L.isCombined(ast)) return L.combinedPDA(ast, an);
-      let m = ast.kind === 'blocks' && an.links ? L.buildPDA(ast, an) : null;
-      if (!m) m = L.buildExtraPDA(ast);
-      if (!m && ast.kind === 'blocks') { const v = L.analyzeVec(ast); if (v && v.mode === 'C1') m = L.vecPDA(ast, v); }
-      return m;
-    }
-    if (an.cls === 'noncf') return L.buildTM(ast, an);
-    return null;
+  let mode = null;                 // בזמן בנייה: האם מסעי ε מותרים (חלקים של איחוד ושרשור נבנים באותו מצב כמו השלם)
+  const epsOf = (opts) => (opts && opts.eps != null ? !!opts.eps : mode != null ? mode : M.epsMoves());
+  function machineFor(ast, opts) {
+    if (!epsOf(opts)) return L.machineNoEps(ast);
+    const prev = mode;
+    mode = true;
+    try {
+      const an = L.analyze(ast);
+      if (an.cls === 'regular') return L.dfaToMachine(toDFA(ast));
+      if (an.cls === 'cf' || an.cls === 'cfany') {
+        if (an.viaUnion) return L.combinedPDA(an.viaUnion, an);
+        if (an.engine === 'vec') return L.vecPDA(ast, an);
+        if (L.isCombined(ast)) return L.combinedPDA(ast, an);
+        let m = ast.kind === 'blocks' && an.links ? L.buildPDA(ast, an) : null;
+        if (!m) m = L.buildExtraPDA(ast);
+        if (!m && ast.kind === 'blocks') { const v = L.analyzeVec(ast); if (v && v.mode === 'C1') m = L.vecPDA(ast, v); }
+        return m;
+      }
+      if (an.cls === 'noncf') return L.buildTM(ast, an);
+      return null;
+    } finally { mode = prev; }
   }
 
-  function build(ast) {
-    const an = L.analyze(ast);
+  /**
+   * opts.eps: האם מסעי ε מותרים (ברירת מחדל: ההגדרה). כשהם כבויים ואין בנייה בלי מסעי ε, אבל עם מסעי ε יש:
+   * { ok: false, reason, needsEps: true } (הממשק מציע להדליק).
+   */
+  function build(ast, opts) {
+    const an = L.analyze(ast), eps = epsOf(opts);
     let m = null;
-    try { m = machineFor(ast); } catch (e) { return { ok: false, reason: e.message || UNSUPPORTED }; }
+    try { m = machineFor(ast, { eps }); } catch (e) { m = null; if (eps) return { ok: false, reason: e.message || UNSUPPORTED }; }
+    if (m && !eps && M.epsMovesIn(m).length) m = null;
+    let v = m && verify(m, ast, m.type === 'dfa' ? 3000 : 700);
+    if (!eps && (!m || !v.ok)) {          // בלי מסעי ε לא יצא: אומרים את זה במדויק רק אם עם מסעי ε הבנייה קיימת
+      const on = build(ast, { eps: true });
+      return on.ok ? { ok: false, reason: NEEDS_EPS, needsEps: true } : on;
+    }
     if (!m) return { ok: false, reason: UNSUPPORTED };
-    const v = verify(m, ast, m.type === 'dfa' ? 3000 : 700);
     if (!v.ok) return { ok: false, reason: UNSUPPORTED, selfCheckFailed: v.word };
     const smp = L.sample(ast, { nIn: 4, nOut: 3 });
     m.tests = smp.ins.map((w) => ({ word: w, expect: true })).concat(smp.outs.map((w) => ({ word: w, expect: false })));
     m.name = L.pretty(ast).text;
     m.language = { text: ast.text };
-    return { ok: true, machine: m, kind: m.type, checked: { maxLen: v.maxLen, count: v.count } };
+    const note = L.marksNote(m);          // בלי מסעי ε: מה הסמל המסומן (X) אומר
+    if (note) m.language.note = note;
+    return { ok: true, machine: m, kind: m.type, checked: { maxLen: v.maxLen, count: v.count }, note };
   }
 
-  Object.assign(L, { toDFA, build, machineFor, verify, UNSUPPORTED });
+  Object.assign(L, { toDFA, build, machineFor, verify, UNSUPPORTED, NEEDS_EPS });
 });

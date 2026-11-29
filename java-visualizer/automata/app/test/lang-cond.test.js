@@ -9,10 +9,13 @@ const P = (s) => L.parse(s);
 const err = (s) => { try { P(s); } catch (e) { assert.ok(e instanceof L.LangError, s + ': ' + e.message); return e; } assert.fail('ציפיתי לשגיאה: ' + s); };
 /** בונה, ובודק שהמכונה מקבלת בדיוק את מה שבדיקת השייכות מקבלת על כל המילים הקצרות. */
 function builds(f, type) {
-  const ast = P(f), r = L.build(ast);
-  assert.ok(r.ok, f + ': ' + r.reason);
-  assert.equal(r.machine.type, type, f);
-  for (const w of L.words(ast.alphabet, ast.alphabet.length === 1 ? 20 : 9)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"');
+  const ast = P(f);
+  for (const eps of [false, true]) {             // ההגדרה "מסעי ε": כבויה (ברירת המחדל) ודלוקה
+    const r = L.build(ast, { eps });
+    assert.ok(r.ok, f + ': ' + r.reason);
+    assert.equal(r.machine.type, type, f);
+    for (const w of L.words(ast.alphabet, ast.alphabet.length === 1 ? 20 : 9)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"' + (eps ? ' (מסעי ε דלוקים)' : ''));
+  }
 }
 
 // [נוסחה, כתיבה יפה, מילים בשפה, מילים לא בשפה, סיווג, מה נבנה]
@@ -118,9 +121,11 @@ test('fuzz עם זרע קבוע: גבולות ויחסים אקראיים; כל 
     const ast = P(f), an = L.analyze(ast);
     seen[an.cls] = (seen[an.cls] || 0) + 1;
     if (an.cls === 'regular' || an.cls === 'cf' || an.cls === 'cfany') {
-      const r = L.build(ast);
-      assert.ok(r.ok, f + ': ' + r.reason);
-      for (const w of L.words(ast.alphabet, ast.alphabet.length === 2 ? 9 : 6)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"');
+      for (const eps of [false, true]) {
+        const r = L.build(ast, { eps });
+        assert.ok(r.ok, f + ': ' + r.reason);
+        for (const w of L.words(ast.alphabet, ast.alphabet.length === 2 ? 9 : 6)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"' + (eps ? ' (מסעי ε דלוקים)' : ''));
+      }
     }
   }
   assert.ok(seen.regular >= 5 && seen.cf >= 5, JSON.stringify(seen));
