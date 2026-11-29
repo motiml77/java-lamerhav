@@ -65,7 +65,7 @@ test('כל התבניות: הסיווג נכון, והמכונה שנבנית ש
     if (!t.builds) { assert.equal(r.ok, false, t.name); assert.match(r.reason, /עוד לא נתמכת/); continue; }
     assert.ok(r.ok, t.name + ': ' + r.reason);
     assert.equal(r.machine.type, t.builds, t.name);
-    assert.deepEqual(M.validate(r.machine).filter((i) => i.level === 'error'), [], t.name + ' בלי שגיאות תקינות');
+    assert.deepEqual(M.validate(r.machine, { eps: true }).filter((i) => i.level === 'error'), [], t.name + ' בלי שגיאות תקינות');   // הבנייה של אוטומט מחסנית משתמשת במסעי ε
     const v = sameAsOracle(r.machine, ast, t.builds === 'dfa' ? 2500 : 1200, t.name);
     assert.ok(v.maxLen >= (ast.alphabet.length >= 4 ? 4 : ast.alphabet.length === 3 ? 6 : 9) && (v.count > 300 || ast.alphabet.length === 1), t.name + ': נבדק עד אורך ' + v.maxLen);
     assert.ok(r.machine.tests.length >= 3 && S.runTests(r.machine, r.machine.tests).every((x) => x.pass), t.name + ': הבדיקות שצורפו עוברות');

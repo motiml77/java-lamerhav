@@ -8,6 +8,8 @@
  *   words      רושמים 3 מילים בשפה ו-3 מחוצה לה
  *   explain    הסבר במילים. אין בדיקה אוטומטית: תשובה לדוגמה ב-💡, והתלמיד מסמן שסיים
  * התקדמות (כמו BankProgress בתוכנות של Java ו-C#): V לשאלה (רק "סיימתי"), V לכל סעיף, והמכונה של כל סעיף. נשמר בדפדפן.
+ * מסעי ε (ההגדרה המקומית, ברירת מחדל כבויים): כל פתרון שמור (reference) בנוי בלי מסעי ε. לסעיף שיש לו "eps" (הנוסח, הרמז
+ * והפתרון של פעם, עם ε), sec(s) מחזיר אותם כשההגדרה דלוקה. checkBuild לא בודק מכונה עם מסעי ε כשהם כבויים: הוא מסביר איך מדליקים.
  */
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
@@ -40,6 +42,8 @@
   /** הסעיפים שבונים בהם מכונה (build, tm-output), לפי הסדר */
   const machineSections = (q) => q.question.sections.filter((s) => s.kind === 'build' || s.kind === 'tm-output');
   const machineType = (s) => (s.kind === 'tm-output' ? 'tm' : s.machine);
+  /** הסעיף כמו שמציגים אותו עכשיו: עם מסעי ε דלוקים, מה שב-s.eps (נוסח, רמז, פתרון) גובר. eps: בלי, לפי ההגדרה */
+  const sec = (s, eps) => (s && s.eps && (eps == null ? M.epsMoves() : eps) ? Object.assign({}, s, s.eps) : s);
 
   /** חיפוש: בשם, בנוסח ובנוסחאות */
   function matches(q, text, level) {
@@ -57,7 +61,7 @@
     for (const [id, x, y, flags, loop] of spec.states) M.addState(m, Object.assign({ id, name: id, x, y, accepting: /A/.test(flags || '') }, loop != null ? { loopAngle: loop } : {}));
     m.start = spec.states[0][0];
     for (const [from, to, text] of spec.edges) {
-      const r = M.parseLabels(type, text);
+      const r = M.parseLabels(type, text, { eps: true });   // מה מותר בהגדרה הנוכחית בודק validate (test/bank.test.js: הפתרונות בלי ε)
       if (r.errors.length) throw new Error(name + ': ' + r.errors[0]);
       M.addTransition(m, from, to, r.labels);
     }
@@ -66,7 +70,7 @@
     if (type === 'tm') { m.blank = spec.blank || '_'; m.tapeAlphabet = uniq(alphabet.concat(labels.flatMap((l) => [l.read, l.write]), [m.blank])); }
     return m;
   }
-  const referenceMachine = (q, s) => machineFromSpec(s.reference, machineType(s), q.alphabet, q.title + ', סעיף ' + s.label + ' (פתרון)');
+  const referenceMachine = (q, s, eps) => machineFromSpec(sec(s, eps).reference, machineType(s), q.alphabet, q.title + ', סעיף ' + s.label + ' (פתרון)');
 
   /** מכונה ריקה לסעיף: הסוג והא"ב הנכונים, והשפה של הסעיף נעולה (מוצגת בפס שמעל הקנבס, כמו בקובץ תרגיל) */
   function emptyMachine(q, s) {
@@ -77,9 +81,17 @@
 
   /* ---------- בדיקות ---------- */
   const parse = (s) => L.parse(s.language);
-  /** בדיקה מלאה (סינכרונית) של סעיף build: כמו L.check, ועוד בדיקה של סוג המכונה */
-  function checkBuild(machine, s) {
+  /**
+   * בדיקה מלאה (סינכרונית) של סעיף build: כמו L.check, ועוד בדיקה של סוג המכונה.
+   * מסעי ε כבויים (opts.eps, ברירת מחדל ההגדרה) ובמכונה יש כאלה: לא בודקים, ומחזירים { epsOff, text } עם ההסבר איך מדליקים.
+   */
+  function checkBuild(machine, s, opts) {
     if (machine.type !== s.machine) return { ok: false, wrongType: true };
+    const eps = opts && opts.eps != null ? opts.eps : M.epsMoves();
+    if (!eps && M.epsMovesIn(machine).length) {
+      const err = M.validate(machine, { eps: false }).find((i) => i.code === 'EPSILON_DISABLED');
+      return { ok: false, epsOff: true, text: err.text };
+    }
     return L.check(machine, parse(s));
   }
 
@@ -180,6 +192,6 @@
     return api;
   }
 
-  return { LEVELS, levelTitle, topics, questions, question, section, ofTopic, machineSections, machineType, matches,
+  return { LEVELS, levelTitle, topics, questions, question, section, sec, ofTopic, machineSections, machineType, matches,
     machineFromSpec, referenceMachine, emptyMachine, checkBuild, checkWords, RULES, outputCases, checkTmOutput, Progress, KEY, access, setAccess, denied };
 });

@@ -18,6 +18,21 @@
   const EPS_ALIASES = new Set(['', 'ε', 'eps', 'epsilon', 'λ', 'lambda', 'אפסילון']);
   const MOVES = ['L', 'R', 'S'];
 
+  /*
+   * מסעי ε (הגדרה מקומית, "הגדרות" בסרגל העליון; נשמרת ב-js/settings.js). ברירת מחדל: כבויים.
+   * כבויים: באסל"ד אין מעברי ε, ובאוטומט מחסנית כל מעבר קורא אות (שליפה ודחיפה של ε עדיין מותרות).
+   * אס"ד אף פעם לא מקבל ε, ומכונת טיורינג לא מושפעת. מכונה שכבר יש בה מסעי ε לא משתנה: validate מסמן אותה.
+   */
+  let epsOn = false;
+  function epsMoves() { return epsOn; }
+  function setEpsMoves(on) { epsOn = !!on; return epsOn; }
+  const EPS_HOW = 'אפשר להדליק אותם בהגדרות שבסרגל העליון';
+  const EPS_OFF = {
+    nfa: 'מסעי ε כבויים, ולכן באסל"ד אין מעברי ε. ' + EPS_HOW + '.',
+    pda: 'מסעי ε כבויים, ולכן באוטומט מחסנית כל מעבר קורא אות (בשליפה ובדחיפה ε מותר). ' + EPS_HOW + '.',
+  };
+  const epsAllowed = (opts) => (opts && opts.eps != null ? !!opts.eps : epsOn);
+
   const TYPE_INFO = {
     dfa: { short: 'אס"ד', long: 'אוטומט סופי דטרמיניסטי', en: 'DFA' },
     nfa: { short: 'אסל"ד', long: 'אוטומט סופי לא דטרמיניסטי', en: 'NFA' },
@@ -185,18 +200,22 @@
    * FA:  "a, b"  /  "a b"  /  "ε"
    * PDA: "a,Z/AZ"  או  "a,Z→AZ" ; כמה כללים: שורה לכל כלל או מפריד "|"
    * TM:  "1/0,R"  או  "1→0,R"  או  "1/0R" ; כמה כללים: שורה לכל כלל או "|"
+   * opts.eps: האם מסעי ε מותרים (ברירת מחדל: ההגדרה, epsMoves()). כבויים: ε באסל"ד וקריאה של ε באוטומט מחסנית הן שגיאה.
    * מחזיר { labels, errors }.
    */
-  function parseLabels(type, text) {
+  function parseLabels(type, text, opts) {
     const errors = [];
     const labels = [];
+    const eps = epsAllowed(opts);
+    const once = (e) => { if (!errors.includes(e)) errors.push(e); };
     text = String(text == null ? '' : text);
     if (type === 'dfa' || type === 'nfa') {
       const parts = text.split(/[,\s]+/).filter((p) => p !== '');
       if (!parts.length) errors.push('צריך לפחות סמל אחד');
       for (const p of parts) {
-        if (type === 'dfa' && isEps(p)) { if (!errors.includes('באס"ד אין מעברי ε')) errors.push('באס"ד אין מעברי ε'); continue; }
-        const s = oneSymbol(p, 'הסמל', errors, type === 'nfa');
+        if (type === 'dfa' && isEps(p)) { once('באס"ד אין מעברי ε'); continue; }
+        if (type === 'nfa' && !eps && isEps(p)) { once(EPS_OFF.nfa); continue; }
+        const s = oneSymbol(p, 'הסמל', errors, type === 'nfa' && eps);
         if (s != null) labels.push({ read: s });
       }
       return { labels, errors };
@@ -207,7 +226,8 @@
       if (type === 'pda') {
         const mm = r.match(/^(.*?),(.*?)(?:\/|→|->)(.*)$/);
         if (!mm) { errors.push('הכלל "' + r + '" צריך להיראות כך: a,Z/AZ (קוראים a, שולפים Z, דוחפים AZ)'); continue; }
-        const read = oneSymbol(mm[1], 'סמל הקלט', errors, true);
+        if (!eps && isEps(mm[1])) { once(EPS_OFF.pda); continue; }
+        const read = oneSymbol(mm[1], 'סמל הקלט', errors, eps);
         const pop = oneSymbol(mm[2], 'הסמל שנשלף', errors, true);
         const pushRaw = mm[3].replace(/\s+/g, '');
         const push = isEps(pushRaw) ? EPS : pushRaw.replace(/ε/g, '');
@@ -223,6 +243,20 @@
       }
     }
     return { labels, errors };
+  }
+
+  /**
+   * מסעי ε שאסורים כשההגדרה כבויה: באסל"ד תווית ε, באוטומט מחסנית כלל שקורא ε.
+   * מחזיר [{ t, labels }] (המעבר והכללים האלה בו). באס"ד (שגיאה משלו) ובמכונת טיורינג: תמיד [].
+   */
+  function epsMovesIn(m) {
+    if (m.type !== 'nfa' && m.type !== 'pda') return [];
+    const out = [];
+    for (const t of m.transitions) {
+      const labels = t.labels.filter((l) => l.read === EPS);
+      if (labels.length) out.push({ t, labels });
+    }
+    return out;
   }
 
   /* ---------- אלפבית ---------- */
@@ -339,6 +373,7 @@
 
   return {
     FORMAT, VERSION, TYPES, TYPE_INFO, EPS, EPS_CHAR, MOVES,
+    epsMoves, setEpsMoves, EPS_OFF, EPS_HOW, epsMovesIn,
     symbols, isEps, showSym,
     createMachine, clone, uid,
     getState, stateName, nextStateName, addState, removeStates, renameState, setStart, setAccepting, moveState,

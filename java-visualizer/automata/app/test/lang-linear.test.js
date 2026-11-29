@@ -16,7 +16,7 @@ function sameAsOracle(f, type, maxLen) {
   const ast = P(f), r = L.build(ast);
   assert.ok(r.ok, f + ': ' + r.reason);
   if (type) assert.equal(r.machine.type, type, f);
-  assert.deepEqual(M.validate(r.machine).filter((i) => i.level === 'error'), [], f + ': בלי שגיאות תקינות');
+  assert.deepEqual(M.validate(r.machine, { eps: true }).filter((i) => i.level === 'error'), [], f + ': בלי שגיאות תקינות');   // בנייה של אוטומט מחסנית: עם מסעי ε
   const len = maxLen || (ast.alphabet.length === 1 ? 30 : ast.alphabet.length === 2 ? 10 : 7);
   for (const w of L.words(ast.alphabet, len)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"');
   return r.machine;

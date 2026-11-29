@@ -16,7 +16,7 @@ function machine(type, spec, opts) {
   const m = M.createMachine(type, Object.assign({ alphabet: ['a', 'b'] }, type === 'pda' ? { stackAlphabet: ['Z', 'A', 'B'] } : {}, opts));
   const ids = {};
   for (const [name, acc] of spec.states) ids[name] = M.addState(m, { name, accepting: !!acc }).id;
-  for (const [f, t, lab] of spec.edges) { const r = M.parseLabels(type, lab); assert.deepEqual(r.errors, [], lab); M.addTransition(m, ids[f], ids[t], r.labels); }
+  for (const [f, t, lab] of spec.edges) { const r = M.parseLabels(type, lab, { eps: true }); assert.deepEqual(r.errors, [], lab); M.addTransition(m, ids[f], ids[t], r.labels); }
   return m;
 }
 const ANBN = { states: [['q0'], ['q1'], ['q2', 1]], edges: [['q0', 'q0', 'a,Z/AZ | a,A/AA'], ['q0', 'q1', 'b,A/ε'], ['q1', 'q1', 'b,A/ε'], ['q1', 'q2', 'ε,Z/Z'], ['q0', 'q2', 'ε,Z/Z']] };
