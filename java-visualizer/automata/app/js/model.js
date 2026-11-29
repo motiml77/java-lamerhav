@@ -29,7 +29,7 @@
   const EPS_HOW = 'אפשר להדליק אותם בהגדרות שבסרגל העליון';
   const EPS_OFF = {
     nfa: 'מסעי ε כבויים, ולכן באסל"ד אין מעברי ε. ' + EPS_HOW + '.',
-    pda: 'מסעי ε כבויים, ולכן באוטומט מחסנית כל מעבר קורא אות (בשליפה ובדחיפה ε מותר). ' + EPS_HOW + '.',
+    pda: 'ב"קוראים" צריכה להיות אות: מסעי ε כבויים, ולכן כל מעבר קורא אות. ' + EPS_HOW + '.',
   };
   const epsAllowed = (opts) => (opts && opts.eps != null ? !!opts.eps : epsOn);
 
@@ -331,6 +331,8 @@
     // השפה שהמכונה אמורה לקבל (לשונית "שפה"): הנוסחה כטקסט, והאם זה קובץ תרגיל של מורה
     if (o.language && typeof o.language.text === 'string') {
       m.language = { text: o.language.text, allowBuild: o.language.allowBuild !== false, locked: !!o.language.locked, ...(o.language.desc ? { desc: String(o.language.desc) } : {}) };
+      // הסבר קצר על מכונה שהתוכנה בנתה (למשל מה הסמל המסומן X אומר, כשמסעי ε כבויים). מוצג בפס שמעל הקנבס
+      if (typeof o.language.note === 'string' && o.language.note) m.language.note = o.language.note.slice(0, 300);
       // המשימה (סבב 14, js/task.js): מי בונה, והבדיקה האחרונה
       if (['auto', 'practice', 'solution'].includes(o.language.mode)) m.language.mode = o.language.mode;
       if (o.language.check && typeof o.language.check === 'object' && typeof o.language.check.status === 'string') m.language.check = JSON.parse(JSON.stringify(o.language.check));

@@ -36,14 +36,6 @@
 
   const TT = (t) => M.TYPE_INFO[t].short;
   /** אסל"ד מאס"ד: אותה מכונה בלי מצב המלכודת והקשתות אליו (קטן יותר, ועדיין מקבל בדיוק את השפה) */
-  function nfaOf(dfa) {
-    const m = JSON.parse(JSON.stringify(dfa)), trap = M.trapStates(dfa);
-    m.type = 'nfa';
-    m.states = m.states.filter((s) => !trap.has(s.id));
-    m.transitions = m.transitions.filter((t) => !trap.has(t.from) && !trap.has(t.to));
-    return m;
-  }
-
   class LangPanel {
     constructor(app) {
       this.app = app;
@@ -253,14 +245,12 @@
       const an = L.analyze(ast);
       if (this.draft.mode === 'auto') {
         const r = this.plan = L.build(ast);
-        if (!r.ok) { el.innerHTML = flash + '<p class="ld-why">' + mixed(r.reason) + '</p><span class="ld-sp"></span><button type="button" class="btn primary" data-l="to-practice">לבנות לבד ולבדוק</button>'; return; }
+        // אין בנייה בלי מסעי ε, אבל עם מסעי ε יש (לא אמור לקרות בנוסחאות שהתוכנה מכירה): אומרים בדיוק את זה, ומציעים להדליק
+        if (!r.ok) { el.innerHTML = flash + '<p class="ld-why">' + mixed(r.reason) + (r.needsEps ? ' <button type="button" class="link" data-l="eps-on">הדלקת מסעי ε</button>' : '') + '</p><span class="ld-sp"></span><button type="button" class="btn primary" data-l="to-practice">לבנות לבד ולבדוק</button>'; return; }
         const kind = this.kind || 'dfa';
         const choice = r.kind === 'dfa' ? '<span class="ld-kind" role="radiogroup" aria-label="סוג האוטומט"><label><input type="radio" name="ld-kind" value="dfa"' + (kind === 'dfa' ? ' checked' : '') + '><span>אס"ד מינימלי</span></label>' +
           '<label><input type="radio" name="ld-kind" value="nfa"' + (kind === 'nfa' ? ' checked' : '') + '><span>אסל"ד</span></label></span>' : '<span class="muted small">ייבנה ' + esc(TT(r.kind)) + '</span>';
-        // הבנייה של אוטומט מחסנית משתמשת במעברים שלא קוראים אות. מסעי ε כבויים: אומרים את זה לפני הבנייה (המכונה תסומן כשגויה)
-        const epsNote = !M.epsMoves() && r.machine && M.epsMovesIn(r.machine).length
-          ? '<p class="ld-why ld-eps">באוטומט שהתוכנה בונה יש מעברים שלא קוראים אות (ε). מסעי ε כבויים, ולכן הוא יסומן כשגוי עד שמדליקים אותם. <button type="button" class="link" data-l="eps-on">הדלקת מסעי ε</button></p>' : '';
-        el.innerHTML = flash + epsNote + choice + '<span class="ld-sp"></span><button type="button" class="btn primary" data-l="build">' + I.get('transition', 16) + '<span>בנה אוטומט</span></button>';
+        el.innerHTML = flash + choice + '<span class="ld-sp"></span><button type="button" class="btn primary" data-l="build">' + I.get('transition', 16) + '<span>בנה אוטומט</span></button>';
       } else {
         const type = this.pickType || root.AutomataTask.typeFor(an.cls === 'unknown' && this.plan && this.plan.ok ? (this.plan.kind === 'dfa' ? 'regular' : 'cf') : an.cls);
         el.innerHTML = flash + '<label class="ld-type"><span>בונים</span><select id="ld-type">' + M.TYPES.map((t) => '<option value="' + t + '"' + (t === type ? ' selected' : '') + '>' + esc(M.TYPE_INFO[t].long) + '</option>').join('') + '</select></label>' +
@@ -304,10 +294,11 @@
       const app = this.app, r = L.build(ast);
       if (!r.ok) { this.flash = { text: r.reason, kind: 'err' }; this.renderFoot(); return; }
       let m = r.machine;
-      if (r.kind === 'dfa' && (this.kind || 'dfa') === 'nfa') m = nfaOf(m);
+      if (r.kind === 'dfa' && (this.kind || 'dfa') === 'nfa') m = L.nfaOf(ast, m);
       const how = await this.askTarget(m.type);
       if (!how) return;
-      root.AutomataTask.attach(m, this.draft.text, 'auto', this.draft.desc ? { desc: this.draft.desc } : {});
+      // note: בלי מסעי ε, מה הסמל המסומן (X) אומר. מוצג בפס שמעל הקנבס
+      root.AutomataTask.attach(m, this.draft.text, 'auto', Object.assign(this.draft.desc ? { desc: this.draft.desc } : {}, r.note ? { note: r.note } : {}));
       app.loadMachine(m, 'בניית אוטומט מהשפה', (m.tests[0] || { word: '' }).word);
       // הבדיקה של הבנייה: הוכחה כשאפשר, אחרת הבדיקה היסודית (כמו למכונה של תלמיד, בתקציב קטן יותר כדי שהבנייה לא תתעכב)
       let res = null, deep = null;
