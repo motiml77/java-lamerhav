@@ -84,7 +84,7 @@ final class BankVsHomework extends JButton {
     void show(BankHomework h) {
         hw = h;
         setText(h.label());   // לא מצויר (הציור שלנו) — לנגישות ולבדיקות
-        setToolTipText(RtlDialog.rtl(glowing() && h.pending().size() == 1 ? "לחיצה — השאלה שעוד לא הוגשה" : "לחיצה — רשימת השאלות של שיעורי הבית"));
+        setToolTipText(RtlDialog.rtl(glowing() && h.pending().size() == 1 ? "לחיצה — ישר לתרגיל שעוד לא הוגש" : "לחיצה — רשימת השאלות; בחירה בשאלה — ישר לתרגיל"));
         int height = 2 * halo() + BankZoom.px(46);
         setPreferredSize(new Dimension(BankVsWindow.SIDEBAR - 28, height));
         setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
@@ -271,7 +271,7 @@ final class BankVsHomework extends JButton {
             putClientProperty("dsviz.id", "hw-item-" + item.bankId);
             setPreferredSize(new Dimension(width, lp(32)));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setToolTipText(RtlDialog.rtl("לחיצה — השאלה בחלון המאגר"));
+            setToolTipText(RtlDialog.rtl("לחיצה — ישר לתרגיל (נוצר, או נפתח אם כבר נוצר)"));
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) { hover = true; repaint(); }

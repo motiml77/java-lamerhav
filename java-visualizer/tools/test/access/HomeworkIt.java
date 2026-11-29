@@ -169,6 +169,7 @@ public class HomeworkIt {
     }
 
     public static void main(String[] a) throws Exception {
+        BankVsWindow.goToExerciseDry = true;   // שיעורי הבית שולחים ישר לתרגיל — בבדיקה רק בודקים לאן (lastGoTo), בלי ליצור באמת
         AccountIt.server = a[0];
         AccountIt.auth = a[1];
         File work = new File(a[2]);
@@ -240,7 +241,7 @@ public class HomeworkIt {
                         && list.get(4).startsWith("SHEET שיעורי בית ") && list.get(5).equals("ITEM list-evens-remove שרשרת חדשה והוצאת חוליות · שרשרת חוליות · להגשה"), list);
         shot("h2-swing-popup");
         pick("tree-count-sum");
-        check("בחירה ברשימה — השאלה נבחרת בחלון (והרשימה נסגרת)", "tree-count-sum".equals(selected()) && !popupShown(), selected());
+        check("בחירה ברשימה — ישר לתרגיל (השאלה נבחרת, ונשלחת ליצירה / פתיחה), והרשימה נסגרת", "tree-count-sum".equals(selected()) && "tree-count-sum".equals(BankVsWindow.lastGoTo) && !popupShown(), selected());
 
         // ---------------------------------------------------------------- חלון המאגר של C# (Visual Studio): אותם מזהים
         ui(() -> { BankVsWindow.current.frame.dispose(); return null; });
@@ -262,7 +263,7 @@ public class HomeworkIt {
                 && buttonText().endsWith("שאלה אחת להגשה · להגשה עד " + dueShort), buttonText());
         ui(() -> { BankVsWindow.current.select("stack-brackets"); return null; });
         clickButton();
-        check("שאלה אחת שנשארה: לחיצה בוחרת אותה ישר (בלי רשימה)", "tree-count-sum".equals(selected()) && !popupShown(), selected());
+        check("שאלה אחת שנשארה: לחיצה — ישר לתרגיל שלה (בלי רשימה)", "tree-count-sum".equals(selected()) && "tree-count-sum".equals(BankVsWindow.lastGoTo) && !popupShown(), selected());
         sync();
         String pf = new String(Files.readAllBytes(new File(work, "progress.json").toPath()), StandardCharsets.UTF_8);
         check("השרת אישר: שלוש הוגשו (בקובץ ההתקדמות, מהשרת)", pf.split("\"done\":true", -1).length - 1 >= 3, pf.length());

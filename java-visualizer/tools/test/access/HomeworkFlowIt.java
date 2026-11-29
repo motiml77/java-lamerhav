@@ -37,6 +37,7 @@ public class HomeworkFlowIt {
     static PrintStream out;
 
     public static void main(String[] a) throws Exception {
+        BankVsWindow.goToExerciseDry = true;   // שיעורי הבית שולחים ישר לתרגיל — בבדיקה רק בודקים לאן (lastGoTo), בלי ליצור באמת
         out = new PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8");
         real = a[0];
         AccountIt.server = a[0];

@@ -546,7 +546,7 @@ public class BankDialog extends Dialog {
         hwShown.clear();
         if (show) {
             hwShown.add("HW " + state(homework) + homework.label());
-            hwButton.setToolTipText(homework.pending().size() == 1 ? "לחיצה — השאלה שעוד לא הוגשה" : "לחיצה — רשימת השאלות של שיעורי הבית");
+            hwButton.setToolTipText(homework.pending().size() == 1 ? "לחיצה — ישר לתרגיל שעוד לא הוגש" : "לחיצה — רשימת השאלות; בחירה בשאלה — ישר לתרגיל");
         }
         if (layout && changed) hwButton.getParent().layout(true, true);
         hwButton.redraw();
@@ -563,7 +563,7 @@ public class BankDialog extends Dialog {
         return homework == null || !homework.has(id) ? 0 : homework.isPending(id) ? 2 : 1;
     }
 
-    /** שאלה אחת שעוד לא הוגשה — נבחרת מיד; אחרת (כמה, או שהכול הוגש) — הרשימה */
+    /** שאלה אחת שעוד לא הוגשה — ישר לתרגיל שלה; אחרת (כמה, או שהכול הוגש) — הרשימה, ובחירה בה — ישר לתרגיל */
     void homeworkClicked() {
         BankHomework h = homework;
         if (h == null) return;
@@ -596,10 +596,20 @@ public class BankDialog extends Dialog {
         hwMenu.setVisible(true);
     }
 
-    /** בוחרים את השאלה (פותחים את הנושא שלה בעץ ומציגים אותה) */
+    /** לבדיקות: השאלה האחרונה ששיעורי הבית שלחו אליה ישר, ו"בלי ליצור באמת" (החלון לא נסגר) */
+    static volatile String lastGoTo;
+    static volatile boolean goToExerciseDry;
+
+    /**
+     * משיעורי הבית ישר לתרגיל — בלי ללכת לחפש אותו בעץ: השאלה נבחרת, ומיד כמו "צור תרגיל" (או "פתח את התרגיל" אם כבר
+     * נוצר) — החלון נסגר והתרגיל נוצר / נפתח ב-Eclipse
+     */
     void pickHomework(String id) {
         BankStore.Question q = store.find(id);
-        if (q != null) select(q.topic, q.id);
+        if (q == null) return;
+        select(q.topic, q.id);
+        lastGoTo = id;
+        if (!goToExerciseDry) finish(existing() != null ? Action.OPEN : Action.CREATE);
     }
 
     /** ההילה פועמת רק כשיש מה להגיש והחלון מוצג (לא ממוזער) */

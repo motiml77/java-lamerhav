@@ -90,6 +90,7 @@ public class BankDialogHw {
     }
 
     public static void main(String[] a) throws Exception {
+        BankDialog.goToExerciseDry = true;   // שיעורי הבית שולחים ישר לתרגיל — בבדיקה רק בודקים לאן (lastGoTo), החלון לא נסגר
         File work = new File(a[1]);
         shots = new File(a[2]);
         shots.mkdirs();
@@ -152,7 +153,7 @@ public class BankDialogHw {
         dlg.select("stack", "stack-brackets");
         dlg.homeworkClicked();
         pump(300);
-        check("שאלה אחת שנשארה — לחיצה בוחרת אותה ישר", "tree-count-sum".equals(dlg.question().id), dlg.question().id);
+        check("שאלה אחת שנשארה — לחיצה: ישר לתרגיל שלה (נבחרת ונשלחת ליצירה / פתיחה)", "tree-count-sum".equals(dlg.question().id) && "tree-count-sum".equals(BankDialog.lastGoTo), dlg.question().id + " / " + BankDialog.lastGoTo);
         check("בעץ: ש״ב כתומה לשאלה שנשארה, ואפורה לשאלה שהוגשה", dlg.treeShown.contains("Q tree-count-sum easy hw") && dlg.treeShown.contains("Q stack-sum-size easy hw-done"), dlg.treeShown);
         p.submitted("tree-count-sum", "רינה אברהם", false);
         check("הכול הוגש — רגוע: 'שיעורי הבית הוגשו ✓', בלי פעימה", until(() -> dlg.hwShown.size() == 1 && dlg.hwShown.get(0).startsWith("HW calm שיעורי הבית הוגשו ✓") && !dlg.hwAnimating, 3000), dlg.hwShown);

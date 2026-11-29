@@ -94,6 +94,7 @@ public class HomeworkWin {
     }
 
     public static void main(String[] a) throws Exception {
+        BankVsWindow.goToExerciseDry = true;   // שיעורי הבית שולחים ישר לתרגיל — בבדיקה רק בודקים לאן (lastGoTo), בלי ליצור באמת
         if (a.length > 0 && a[0].equals("--child")) { child(a); return; }
         if (!System.getProperty("os.name", "").toLowerCase().contains("win")) { System.out.println("HomeworkWin — רק ב-Windows"); System.exit(2); }
         AccountIt.server = a[0];

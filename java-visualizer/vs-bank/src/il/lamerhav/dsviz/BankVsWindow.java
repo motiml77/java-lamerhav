@@ -544,13 +544,36 @@ final class BankVsWindow {
         hwHolder.repaint();
     }
 
-    /** שאלה אחת שעוד לא הוגשה — נבחרת מיד; אחרת (כמה, או שהכול הוגש) — הרשימה */
+    /** שאלה אחת שעוד לא הוגשה — ישר לתרגיל שלה; אחרת (כמה, או שהכול הוגש) — הרשימה, ובחירה בה — ישר לתרגיל */
     void homeworkClicked() {
         BankHomework h = homework;
         if (h == null) return;
         List<BankHomework.Item> p = h.pending();
-        if (p.size() == 1) select(p.get(0).bankId);
-        else BankVsHomework.showList(hwButton, h, this::select);
+        if (p.size() == 1) goToExercise(p.get(0).bankId);
+        else BankVsHomework.showList(hwButton, h, this::goToExercise);
+    }
+
+    /** לבדיקות: השאלה האחרונה ששיעורי הבית שלחו אליה ישר (בלי ליצור באמת — goToExerciseDry) */
+    static volatile String lastGoTo;
+    static volatile boolean goToExerciseDry;
+
+    /**
+     * משיעורי הבית ישר לתרגיל — בלי ללכת לחפש אותו בעץ: התרגיל כבר קיים — נפתח (כמו "פתח את התרגיל"); אחרת — נוצר
+     * (כמו "צור תרגיל"). השאלה גם נבחרת בחלון, כך שרואים אותה בזמן היצירה
+     */
+    void goToExercise(String id) {
+        select(id);
+        if (selected == null || !selected.id.equals(id)) return;
+        lastGoTo = id;
+        if (goToExerciseDry) return;
+        if (BankVs.projects(selected).isEmpty()) create(selected);
+        else openExisting(selected);
+    }
+
+    void openExisting(BankStore.Question q) {
+        BankVs.openSolution();
+        BankVsFloat.show(q);
+        frame.dispose();
     }
 
     // ------------------------------------------------------------------ התצוגה
@@ -593,11 +616,7 @@ final class BankVsWindow {
         } else {
             JButton openIt = RtlDialog.primary("פתח את התרגיל");
             openIt.setToolTipText(RtlDialog.rtl("הפרויקט " + projects.get(projects.size() - 1).getName() + " כבר ב-" + BankVs.ide() + " — ממשיכים מאיפה שעצרתם"));
-            openIt.addActionListener(e -> {
-                BankVs.openSolution();
-                BankVsFloat.show(q);
-                frame.dispose();
-            });
+            openIt.addActionListener(e -> openExisting(q));
             buttons.add(openIt);
             JButton again = RtlDialog.secondary("צור עותק חדש");
             again.addActionListener(e -> create(q));
