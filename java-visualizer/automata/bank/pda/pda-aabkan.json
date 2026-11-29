@@ -1,0 +1,42 @@
+{
+  "id": "pda-aabkan",
+  "topic": "pda",
+  "level": "medium",
+  "order": 13,
+  "title": "a²bᵏaⁿ עם n < k",
+  "alphabet": ["a", "b"],
+  "question": {
+    "intro": "נתון הא\"ב Σ = {a, b}.",
+    "sections": [
+      {
+        "label": "א",
+        "kind": "build",
+        "machine": "pda",
+        "language": "aa b^k a^n | n >= 1, k > n",
+        "text": "בנו אוטומט מחסנית בעבור השפה L.",
+        "hint": "קוראים בדיוק שני a בלי המחסנית. כל b דוחף סמל (הראשון מסומן F). כל a אחריהם שולף X ועובר למצב המקבל. a כש-F בראש המחסנית אין לה מעבר, כי אז n היה שווה ל-k. בלי מסעי ε: כל מעבר קורא אות.",
+        "examples": {
+          "in": ["aabba", "aabbba", "aabbbaa"],
+          "out": ["aaba", "aabbaa", "aabb", "abba", "aaabba"]
+        },
+        "reference": {
+          "states": [
+            ["q0", 0, 0],
+            ["q1", 160, 0],
+            ["q2", 320, 0],
+            ["q3", 480, 0, "", -90],
+            ["s", 640, 0, "A", -90]
+          ],
+          "edges": [
+            ["q0", "q1", "a,ε/ε"],
+            ["q1", "q2", "a,ε/ε"],
+            ["q2", "q3", "b,Z/FZ"],
+            ["q3", "q3", "b,ε/X"],
+            ["q3", "s", "a,X/ε"],
+            ["s", "s", "a,X/ε"]
+          ]
+        }
+      }
+    ]
+  }
+}

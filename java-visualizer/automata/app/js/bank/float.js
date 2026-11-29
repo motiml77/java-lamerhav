@@ -31,7 +31,11 @@
       // בדיקה שהסתיימה בפס המשימה (מהכפתור כאן, מהפס או מ-Ctrl+Enter): סעיף "בונים" שעבר מקבל V
       app.taskUI.onResult((res, m) => {
         const s = this.section;
-        if (this.q && this.isOpen() && s && s.kind === 'build' && m === this.app.machine && res.ok && !this.progress.sectionDone(this.q.id, this.label)) { this.passed(this.label); this.render(); }
+        if (!(this.q && this.isOpen() && s && s.kind === 'build' && m === this.app.machine)) return;
+        // "השלימו את השרטוט": השפה נכונה, אבל הוסיפו או הורידו מצבים (או מחקו מעבר נתון) - הסעיף עוד לא נפתר
+        const rules = res.ok ? B.givenCheck(this.q, s, m) : null;
+        if (rules) { this.results[this.label] = { note: B.givenCheckText(rules), err: true }; this.scrollTo = this.label; this.render(); return; }
+        if (res.ok && !this.progress.sectionDone(this.q.id, this.label)) { this.passed(this.label); this.render(); }
       });
     }
 
@@ -42,7 +46,9 @@
     start(id) {
       const q = B.question(id);
       const ms = B.machineSections(q), act = this.progress.active();
-      const pick = act && act.id === id ? act.label : (ms.find((s) => this.progress.work(id, s.label) && !this.progress.sectionDone(id, s.label)) || ms.find((s) => !this.progress.sectionDone(id, s.label)) || ms[0]).label;
+      // שאלה בלי סעיף שבונים בו (ניתוח של מכונה נתונה, הוכחה): הסעיף הראשון, והקנבס מקבל את המכונה הנתונה או מכונה ריקה לטיוטה
+      const pick = act && act.id === id && B.section(q, act.label) ? act.label : !ms.length ? q.question.sections[0].label :
+        (ms.find((s) => this.progress.work(id, s.label) && !this.progress.sectionDone(id, s.label)) || ms.find((s) => !this.progress.sectionDone(id, s.label)) || ms[0]).label;
       this.persist();                              // העבודה של תרגיל קודם שהיה פתוח
       this.q = q; this.label = null; this.results = {}; this.hints.clear(); this.confirm = null;
       this.app.bank.remember(id);
@@ -56,7 +62,7 @@
       this.q = q; this.label = a.label;
       this.app.bank.remember(q.id);
       const t = B.machineType(this.section);
-      if (this.app.active !== t) this.app.switchType(t);
+      if (t && this.app.active !== t) this.app.switchType(t);
       this.show();
     }
     show() { this.setOpen(true); this.render(); this.win.apply(); }
@@ -67,7 +73,11 @@
     openSection(label) {
       this.persist();
       const s = B.section(this.q, label), saved = this.progress.work(this.q.id, label);
-      const m = (saved && M.deserialize(saved).machine) || B.emptyMachine(this.q, s);
+      const isM = s.kind === 'build' || s.kind === 'tm-output';
+      if (!isM && this.label && this.label !== label) { this.label = label; this.progress.setActive({ id: this.q.id, label }); return; }
+      // סעיף בלי מכונה (רק כשמתחילים): המכונה הנתונה של השאלה (אפשר להריץ עליה מילים), או מכונה ריקה מסוג הנושא לטיוטה
+      const m = isM ? (saved && M.deserialize(saved).machine) || B.emptyMachine(this.q, s)
+        : B.givenMachine(this.q, null, this.q.title + ' (נתון)') || M.createMachine(this.q.topic, { name: this.q.title + ' (טיוטה)', alphabet: this.q.alphabet.slice() });
       this.label = label;
       this.loading = true;
       try { this.app.loadMachine(m, 'תרגיל מהמאגר: ' + this.q.title + ', סעיף ' + label, ''); } finally { this.loading = false; }
@@ -101,7 +111,7 @@
       this.rendering = true;
       const q = this.q, p = this.progress, topic = B.topics.find((t) => t.id === q.topic);
       const scroll = this.el.querySelector('.bf-body') ? this.el.querySelector('.bf-body').scrollTop : 0;
-      const ms = B.machineSections(q), s0 = this.section, done = p.done(q.id);
+      const s0 = this.section, done = p.done(q.id), t0 = B.machineType(s0);
       const head = '<header class="bf-head" title="גרירה מזיזה את החלון"><span class="bf-hicon">' + I.get('bank', 15) + '</span><b>השאלה: ' + rtl(q.title) + '</b>' +
         '<button type="button" class="btn icon ghost sm" data-bf="bank" title="מאגר שאלות" aria-label="מאגר שאלות">' + I.get('list', 15) + '</button>' +
         '<button type="button" class="btn icon ghost sm" data-bf="min" title="מזעור" aria-label="מזעור">' + I.get('zoomOut', 15) + '</button>' +
@@ -111,9 +121,9 @@
       else {
         body = '<div class="bf-title">' + V.dot(q.level) + '<h3>' + rtl(q.title) + '</h3>' + V.vMark(done, 'סיימתי את השאלה') + '</div>' +
           '<p class="bk-qsub ' + q.level + '">' + esc(topic.title) + ' · רמה: ' + B.levelTitle(q.level) + '</p>' +
-          '<div class="bf-info"><b>על הקנבס: ' + esc(TYPE(B.machineType(s0)).long) + (q.question.sections.length > 1 ? ' של סעיף ' + this.label + '\'' : '') + '</b><span>בונים את המכונה, ובודקים כל סעיף בכפתור "בדיקה".</span></div>' +
+          this.infoHTML(s0, t0) +
           (q.question.sections.length > 1 ? '<nav class="bf-nav" aria-label="סעיפים">' + q.question.sections.map((s) => '<button type="button" class="bf-jump' + (s.label === this.label ? ' on' : '') + '" data-bf-jump="' + s.label + '">סעיף ' + s.label + '\'' + V.vMark(p.sectionDone(q.id, s.label)) + '</button>').join('') + '</nav>' : '') +
-          '<div class="bk-card bk-intro">' + rtl(q.question.intro) + '</div>' + q.question.sections.map((s) => this.sectionHTML(s)).join('');
+          V.introHTML(q) + q.question.sections.map((s) => this.sectionHTML(s)).join('');
       }
       const foot = this.confirm ? '' : '<footer class="bf-foot"><button type="button" class="bf-finish' + (done ? ' done' : '') + '" data-bf="finish" title="' + (done ? 'לחיצה מבטלת את הסימון' : 'סימון ירוק לשאלה במאגר') + '">' + I.get('check', 18) + '<span>' + (done ? 'עשיתי את התרגיל' : 'סיימתי את התרגיל') + '</span></button></footer>';
       this.el.innerHTML = head + '<div class="bf-body">' + body + '</div>' + foot;
@@ -121,6 +131,17 @@
       const res = this.scrollTo && this.el.querySelector('#bf-sec-' + this.scrollTo + ' .bf-result');
       if (res) { res.scrollIntoView({ block: 'nearest' }); this.scrollTo = null; }
       this.rendering = false;
+    }
+
+    /** מה יש עכשיו על הקנבס, ומה עושים */
+    infoHTML(s0, t0) {
+      const q = this.q, many = q.question.sections.length > 1;
+      if (t0) {
+        const what = s0.given ? 'השרטוט של סעיף ' + this.label + '\', להשלמה' : esc(TYPE(t0).long) + (many ? ' של סעיף ' + this.label + '\'' : '');
+        return '<div class="bf-info"><b>על הקנבס: ' + what + '</b><span>' + (s0.given ? 'משלימים את השרטוט בלי להוסיף מצבים ובלי להוריד מצבים, ובודקים בכפתור "בדיקה".' : 'בונים את המכונה, ובודקים כל סעיף בכפתור "בדיקה".') + '</span></div>';
+      }
+      if (q.question.given) { const gt = B.givenType(q, null); return '<div class="bf-info"><b>על הקנבס: ' + esc(TYPE(gt).long) + (gt === 'tm' ? ' הנתונה' : ' הנתון') + '</b><span>אפשר להריץ ' + (gt === 'tm' ? 'עליה קלטים' : 'עליו מילים') + ' ולראות את המסלול. עונים בכל סעיף כאן בחלון.</span></div>'; }
+      return '<div class="bf-info"><b>עונים בתוך החלון</b><span>בשאלה הזו אין מכונה לבנות. כותבים את התשובה בכל סעיף, ומשווים לתשובה לדוגמה. הקנבס פנוי לטיוטה.</span></div>';
     }
 
     sectionHTML(s) {
@@ -132,7 +153,10 @@
       if (s.kind === 'words') act = '<button type="button" class="btn primary sm" data-bf-check="' + L0 + '">' + I.get('beaker', 15) + '<span>בדיקה</span></button>';
       act += '<button type="button" class="btn secondary sm" data-bf-hint="' + L0 + '">💡 ' + (s.kind === 'explain' ? 'תשובה לדוגמה' : 'רמז') + '</button>';
       let extra = '';
-      if (isM && !active && !p.work(q.id, L0) && !p.sectionDone(q.id, L0)) extra = '<p class="bf-note">' + esc(TYPE(B.machineType(s)).long) + ' חדש לסעיף הזה נפתח על הקנבס. המכונה של סעיף ' + this.label + '\' נשמרת, ואפשר לחזור אליה.</p>';
+      if (isM && !active && !p.work(q.id, L0) && !p.sectionDone(q.id, L0)) {
+        const cur = B.machineType(this.section) ? ' המכונה של סעיף ' + this.label + '\' נשמרת, ואפשר לחזור אליה.' : '';
+        extra = '<p class="bf-note">' + (s.given ? 'השרטוט החלקי של הסעיף הזה נטען לקנבס.' : esc(TYPE(B.machineType(s)).long) + ' חדש לסעיף הזה נפתח על הקנבס.') + cur + '</p>';
+      }
       if (s.kind === 'words') {
         const w = p.words(q.id, L0), field = (k, i, ph) => '<input type="text" dir="ltr" class="bf-word" data-bf-word="' + L0 + '" data-k="' + k + '" data-i="' + i + '" value="' + esc(w[k][i]) + '" placeholder="' + ph + '" spellcheck="false" autocomplete="off">';
         extra = '<div class="bf-words"><div><span class="bk-ex-t in">מתקבלות</span>' + [0, 1, 2].map((i) => field('in', i, 'מילה')).join('') + '</div><div><span class="bk-ex-t out">נדחות</span>' + [0, 1, 2].map((i) => field('out', i, 'מילה')).join('') + '</div><small>למילה הריקה כותבים ε</small></div>';
@@ -166,6 +190,8 @@
       const errs = app.issues.filter((i) => i.level === 'error');
       if (errs.length) { this.results[label] = { note: 'קודם צריך לתקן את המכונה: ' + errs[0].text, err: true }; this.render(); return; }
       const sig = app.machineSig();
+      const rules = B.givenCheck(this.q, s, m);       // "השלימו את השרטוט": בלי להוסיף מצבים ובלי להוריד
+      if (rules) { this.results[label] = { note: B.givenCheckText(rules), err: true }; this.scrollTo = label; this.render(); return; }
       if (s.kind === 'tm-output') {
         this.results[label] = { note: 'בודק...', busy: true };
         this.render();
@@ -230,6 +256,7 @@
     async onClick(e) {
       const app = this.app, d = (k) => { const x = e.target.closest('[data-' + k + ']'); return x && x.getAttribute('data-' + k); };
       let v;
+      if (e.target.closest('[data-bk-zoom]')) { V.zoom(e.target.closest('.bk-fig')); return; }
       if ((v = d('bf-check'))) return this.check(v);
       if ((v = d('bf-open'))) { this.openSection(v); this.render(); return; }
       if ((v = d('bf-hint'))) { if (!this.hints.delete(v)) this.hints.add(v); this.render(); return; }

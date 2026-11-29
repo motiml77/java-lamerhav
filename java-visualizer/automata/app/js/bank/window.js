@@ -10,8 +10,22 @@
   const B = root.AutomataBank, M = root.AutomataModel, L = root.AutomataLang, I = root.Icons;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   /** טקסט עברי עם קטעים לטיניים / מתמטיים: כל קטע כזה יחידה אחת משמאל לימין (כמו RtlText ב-Java). שורה חדשה נשמרת. */
-  const RUN = /([A-Za-z0-9Σεᴿⁿᵐᵏ²⁺_#({[∪∩∈|=≥≤<>+*/·−'"][A-Za-z0-9Σεᴿⁿᵐᵏ²⁺_#(){}[\]∪∩∈|=≥≤<>+*/·−'", ]*[A-Za-z0-9Σεᴿⁿᵐᵏ²⁺_#)}\]∪∩'"]|[A-Za-z0-9Σεᴿⁿᵐᵏ²_#])/;
-  const rtl = (t) => String(t || '').split('\n').map((line) => line.split(RUN).map((x, i) => (i % 2 ? '<bdi dir="ltr" class="bk-sym">' + esc(x) + '</bdi>' : esc(x))).join('')).join('<br>');
+  // גם סימני הסרט של מכונת טיורינג (Δ ריק, ⊢, $), חזקות ואינדקסים (aⁱ, L₁, L̄), ו-? באמצע (w?w), כדי שסרט כמו "a[1]1Δ" או "aⁱbʲ"
+  // יוצגו כולם משמאל לימין
+  const SUP = 'ᴿⁿᵐᵏ²⁺ⁱʲˢʳˣʸᶻᵖᵗ⁰¹³⁴⁵⁶⁷⁸⁹⁻₀₁₂₃₄₅₆₇₈₉ₖₙ';
+  const C = 'A-Za-z0-9Σε' + SUP + '_#Δ⊢$∅';
+  const RUN = new RegExp('([' + C + '({[⌊∪∩∈∉|=≠≡≥≤<>+*/·−\'"][' + C + '(){}[\\]⌊⌋∪∩∈∉|=≠≡≥≤<>+*/·−%\'", ?̄]*[' + C + ')}\\]⌋∪∩*\'"̄]|[' + C + '])');
+  /** קטע לטיני שמתחיל ב-( או נגמר ב-) בלי בן זוג בתוכו (למשל "aaa)" בתוך "(אין בה aaa)"): הסוגר נשאר מחוץ לקטע, כדי שיתהפך כמו בעברית */
+  const OPEN = '({[', CLOSE = ')}]';
+  const count = (x, ch) => x.split(ch).length - 1;
+  function runHTML(x) {
+    let pre = '', post = '';
+    while (x.length > 1 && OPEN.includes(x[0]) && count(x, x[0]) > count(x, CLOSE[OPEN.indexOf(x[0])])) { pre += x[0]; x = x.slice(1); }
+    while (x.length > 1 && CLOSE.includes(x[x.length - 1]) && count(x, x[x.length - 1]) > count(x, OPEN[CLOSE.indexOf(x[x.length - 1])])) { post = x[x.length - 1] + post; x = x.slice(0, -1); }
+    const t = x.replace(/[\s,]+$/, ''), tail = x.slice(t.length);
+    return esc(pre) + '<bdi dir="ltr" class="bk-sym">' + esc(t) + '</bdi>' + esc(tail) + esc(post);
+  }
+  const rtl = (t) => String(t || '').split('\n').map((line) => line.split(RUN).map((x, i) => (i % 2 ? runHTML(x) : esc(x))).join('')).join('<br>');
   const formula = (s) => { try { return L.pretty(L.parse(s)).html; } catch (e) { return esc(s); } };
   const word = (w) => (w === '' ? 'ε' : esc(w));
   const chips = (ws, cls) => '<span class="bk-words" dir="ltr">' + ws.map((w) => '<span class="w-chip ' + cls + '">' + word(w) + '</span>').join('') + '</span>';
@@ -20,18 +34,64 @@
   const dot = (level) => '<span class="bk-dot ' + level + '" aria-hidden="true"></span>';
   const vMark = (on, title) => (on ? '<span class="bk-v" title="' + esc(title || 'סיימתי') + '">' + I.get('check', 12) + '</span>' : '');
 
+  /**
+   * מכונה נתונה (given) של השאלה (s חסר) או של סעיף: שרטוט לקריאה בלבד, עם כותרת, מקרא קטן, ו"הגדלה" (חלון גדול מעל הכול).
+   * בסעיף שבונים בו ("השלימו את השרטוט") נאמר גם שהשרטוט נטען לקנבס כשמתחילים.
+   */
+  function givenHTML(q, s) {
+    const g = B.givenSpec(q, s), D = root.BankDiagram;
+    if (!g || !D) return '';
+    if (s && s.given === 'question') return '<p class="bk-fig-note">' + I.get('info', 13) + '<span>כשמתחילים את הסעיף, ' + (B.givenType(q, s) === 'tm' ? 'המכונה הנתונה' : 'האוטומט הנתון') + ' שבפתיחה כבר על הקנבס. משלימים אותו שם.</span></p>';
+    const type = B.givenType(q, s), build = !!(s && (s.kind === 'build' || s.kind === 'tm-output'));
+    const caption = g.caption || (build ? 'השרטוט החלקי' : type === 'tm' ? 'המכונה הנתונה' : 'האוטומט הנתון');
+    const d = D.render(g, type, { label: caption });
+    if (!d) return '';
+    const acc = g.states.some((x) => /A/.test(x[3] || ''));
+    const keys = '<span class="bk-key"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h17"/><path class="ah" d="M17 3l6 4-6 4z"/></svg>מצב התחלתי</span>' +
+      (acc ? '<span class="bk-key"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><circle cx="8" cy="8" r="4.2"/></svg>מצב מקבל</span>' : '') +
+      (d.missing ? '<span class="bk-key miss"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h22"/></svg>מעבר שחסרים בו סימני הקלט</span>' : '') +
+      (type === 'tm' && g.blank && g.blank !== '_' ? '<span class="bk-key">ריק: <bdi dir="ltr" class="bk-sym">' + esc(g.blank) + '</bdi></span>' : '');
+    return '<figure class="bk-fig' + (build ? ' partial' : '') + '"><figcaption><span class="bk-fig-t">' + I.get(build ? 'pencilBox' : 'book', 15) + esc(caption) + '</span>' + typeTag(type) +
+      '<button type="button" class="btn icon ghost sm bk-fig-zoom" data-bk-zoom title="הגדלה" aria-label="הגדלה של השרטוט">' + I.get('zoomIn', 15) + '</button></figcaption>' +
+      '<button type="button" class="bk-fig-box" data-bk-zoom title="לחיצה מגדילה" aria-label="' + esc(caption) + ': לחיצה מגדילה">' + d.svg + '</button>' +
+      '<div class="bk-keys">' + keys + '</div>' + (build ? '<p class="bk-fig-note">' + I.get('info', 13) + '<span>כשמתחילים את הסעיף, השרטוט הזה כבר על הקנבס. משלימים אותו שם.</span></p>' : '') + '</figure>';
+  }
+
+  /** "הגדלה": השרטוט בחלון גדול מעל הכול. Esc, לחיצה בחוץ או "סגירה" סוגרים */
+  function zoom(fig) {
+    const svg = fig && fig.querySelector('svg.bk-diagram');
+    if (!svg) return;
+    const t = fig.querySelector('.bk-fig-t');
+    const el = document.createElement('div');
+    el.className = 'bk-zoom';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', t ? t.textContent : 'שרטוט');
+    el.innerHTML = '<div class="bk-zoom-win"><header><b>' + esc(t ? t.textContent : 'שרטוט') + '</b><button type="button" class="btn icon ghost sm" data-z="close" title="סגירה (Esc)" aria-label="סגירה">' + I.get('x', 16) + '</button></header><div class="bk-zoom-box"></div></div>';
+    const big = svg.cloneNode(true);       // פי 1.6 מהגודל הטבעי (ולא יותר מהחלון)
+    big.setAttribute('width', Math.round(svg.getAttribute('width') * 1.6));
+    big.setAttribute('height', Math.round(svg.getAttribute('height') * 1.6));
+    el.querySelector('.bk-zoom-box').appendChild(big);
+    const close = () => { el.remove(); if (fig.isConnected) { const b = fig.querySelector('.bk-fig-box'); if (b) b.focus(); } };
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-z=close]')) close(); });
+    el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+    document.body.appendChild(el);
+    el.querySelector('[data-z=close]').focus();
+  }
+
   /** הכרטיס של סעיף (בחלון המאגר ובחלון הצף). extra: מה שבא אחרי הנוסח (כפתורים, בדיקה) */
   function sectionBody(q, s) {
     s = B.sec(s);        // מסעי ε דלוקים: הנוסח של פעם (עם ε), אם יש לסעיף
-    let h = '<div class="bk-text">' + rtl(s.text) + '</div>';
+    let h = '<div class="bk-text">' + rtl(s.text) + '</div>' + givenHTML(q, s);
     if (s.language) {
-      h += '<div class="bk-lang"><div class="bk-formula" dir="ltr">' + formula(s.language) + '</div>' +
+      // display: כתיבה קריאה של שפה שהנוסחה שלה ארוכה מדי לתצוגה (למשל ביטוי רגולרי מקונן). הבדיקה תמיד מול language
+      h += '<div class="bk-lang"><div class="bk-formula" dir="ltr">' + (s.display ? '<span class="bk-display" dir="rtl">' + rtl(s.display) + '</span>' : formula(s.language)) + '</div>' +
         '<div class="bk-meta"><span>הא"ב: <bdi dir="ltr" class="bk-sym">Σ = {' + esc(q.alphabet.join(', ')) + '}</bdi></span>' +
         (s.kind === 'build' ? '<span class="bk-need">' + typeTag(s.machine) + 'נדרש: ' + esc(TYPE(s.machine).long) + '</span>' : '') + '</div></div>';
     }
     if (s.kind === 'tm-output') {
       h += '<div class="bk-meta"><span>הא"ב: <bdi dir="ltr" class="bk-sym">Σ = {' + esc(q.alphabet.join(', ')) + '}</bdi></span><span class="bk-need">' + typeTag('tm') + 'נדרש: מכונת טיורינג שמחשבת</span></div>' +
-        '<table class="bk-cases"><thead><tr><th>קלט</th><th>הפלט על הסרט</th></tr></thead><tbody>' +
+        '<table class="bk-cases"><thead><tr><th>קלט</th><th>' + (s.between ? 'הפלט (בין שני סימני ' + esc(s.between) + ')' : 'הפלט על הסרט') + '</th></tr></thead><tbody>' +
         s.cases.map(([i, o]) => '<tr><td dir="ltr">' + word(i) + '</td><td dir="ltr">' + word(o) + '</td></tr>').join('') + '</tbody></table>';
     }
     if (s.examples) {
@@ -41,7 +101,12 @@
     return h;
   }
 
-  root.BankView = { esc, rtl, formula, word, chips, typeTag, dot, vMark, sectionBody };
+  /** הפתיחה של שאלה: הנוסח, ואחריו המכונה הנתונה של השאלה (אם יש) */
+  /** קוד שמופיע בשאלה (למשל אותה פעולה ב-Java וב-C#), זה לצד זה, משמאל לימין */
+  const codeHTML = (q) => (q.question.code ? '<div class="bk-code">' + q.question.code.map((c) => '<figure><figcaption>' + esc(c.lang) + '</figcaption><pre dir="ltr"><code>' + esc(c.text) + '</code></pre></figure>').join('') + '</div>' : '');
+  const introHTML = (q) => '<div class="bk-card bk-intro">' + rtl(q.question.intro) + codeHTML(q) + givenHTML(q, null) + '</div>';
+
+  root.BankView = { esc, rtl, formula, word, chips, typeTag, dot, vMark, sectionBody, givenHTML, introHTML, zoom };
 
   class BankWindow {
     constructor(app) {
@@ -123,7 +188,7 @@
       const cards = q.question.sections.map((s) => '<section class="bk-card"><h3>סעיף ' + s.label + '\'' + vMark(p.sectionDone(q.id, s.label), 'הסעיף נפתר') + '</h3>' + sectionBody(q, s) + '</section>').join('');
       return head + '<div class="bk-scroll"><div class="bk-qtitle">' + dot(q.level) + '<h2>' + rtl(q.title) + '</h2>' + vMark(p.done(q.id), 'סיימתי את השאלה') + '</div>' +
         '<p class="bk-qsub ' + q.level + '">' + esc(topic.title) + ' · רמה: ' + B.levelTitle(q.level) + '</p>' +
-        '<div class="bk-card bk-intro">' + rtl(q.question.intro) + '</div>' + cards + '</div><footer class="bk-foot">' + this.buttons(q) + '</footer>';
+        introHTML(q) + cards + '</div><footer class="bk-foot">' + this.buttons(q) + '</footer>';
     }
 
     buttons(q) {
@@ -135,6 +200,8 @@
 
     onClick(e) {
       if (e.target === this.el) { this.close(); return; }
+      const z = e.target.closest('[data-bk-zoom]');
+      if (z) { zoom(z.closest('.bk-fig')); return; }
       const t = e.target.closest('[data-bk-topic]');
       if (t) { const id = t.dataset.bkTopic; if (!this.open.delete(id)) this.open.add(id); this.renderTree(); return; }
       const q = e.target.closest('[data-bk-q]');
