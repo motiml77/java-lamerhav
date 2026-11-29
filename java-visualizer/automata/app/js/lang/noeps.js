@@ -589,12 +589,37 @@
   }
 
   /**
+   * תכונה של מילה שהיא "מתחילה ב- / מסתיימת ב- / מכילה", או "או" של כאלה, כביטוי רגולרי: uΣ*, Σ*u, Σ*uΣ*. אחרת null.
+   * כך "מכילה aba או מסתיימת ב-bb" יוצא האסל"ד שמנחש: לולאה על כל האותיות במצב ההתחלה, ושני מסלולים.
+   */
+  function propRegex(ast) {
+    if (ast.kind !== 'prop' || !ast.cond) return null;
+    const any = () => ({ t: 'star', a: { t: 'any' } }), word = (w) => Array.from(w).map((c) => ({ t: 'sym', c }));
+    const atoms = ast.cond.op === 'or' ? ast.cond.args : [ast.cond], alts = [];
+    for (const a of atoms) {
+      if (!['starts', 'ends', 'has'].includes(a.op) || !a.word) return null;
+      alts.push({ t: 'cat', a: (a.op === 'starts' ? [] : [any()]).concat(word(a.word), a.op === 'ends' ? [] : [any()]) });
+    }
+    return alts.length === 1 ? alts[0] : { t: 'alt', a: alts };
+  }
+  /** r·x ∪ r·y = r·(x ∪ y): כשכל האפשרויות של איחוד מתחילות באותו ביטוי, הוא יוצא החוצה (ואז ההתחלה משותפת גם באסל"ד). */
+  function factor(re) {
+    if (re.t !== 'alt') return re;
+    const parts = re.a.map((x) => (x.t === 'cat' ? x.a : [x])), key = (x) => JSON.stringify(x);
+    let k = 0;
+    while (parts.every((p) => p.length > k + 1) && parts.every((p) => key(p[k]) === key(parts[0][k]))) k++;
+    if (!k) return re;
+    return { t: 'cat', a: parts[0].slice(0, k).concat([{ t: 'alt', a: parts.map((p) => (p.length - k === 1 ? p[k] : { t: 'cat', a: p.slice(k) })) }]) };
+  }
+
+  /**
    * אסל"ד לביטוי רגולרי כשמסעי ε כבויים: בניית המקומות, אם היא לא גדולה מהאס"ד המינימלי בלי המלכודת (dfa: המכונה שלו).
    * מחזיר מכונה, או null (ואז האסל"ד הוא האס"ד המינימלי בלי המלכודת, כמו תמיד). השקילות לאס"ד המינימלי נבדקת כאן, במלואה.
    */
   function regexNFA(ast, dfa) {
-    if (ast.kind !== 'regex') return null;
-    const nfa = positionNFA(ast.re, ast.alphabet);
+    const re = ast.kind === 'regex' ? ast.re : propRegex(ast);
+    if (!re) return null;
+    const nfa = positionNFA(factor(re), ast.alphabet);
     if (!nfa || !nfa.n) return null;
     const trap = M.trapStates(dfa), states = dfa.states.length - trap.size;
     const rules = (x) => x.transitions.filter((t) => !trap.has(t.from) && !trap.has(t.to)).reduce((k, t) => k + t.labels.length, 0);

@@ -140,6 +140,29 @@ test('מסעי ε כבויים במאגר: מכונה עם ε מקבלת הסב�
 const REWRITTEN = ['nfa-only-a-or-b', 'nfa-union', 'pda-anbn', 'pda-anbn-1', 'pda-anb2n', 'pda-n-le-m', 'pda-balanced', 'pda-wcwr', 'pda-wwr', 'pda-equal-ab'];
 const MAX_LEN = { 2: 10, 3: 9 };
 
+test('הנוסחים לתלמידים: הודעת "קוראים", השגיאה על מעבר ε, והרמזים של המאגר (מובילים לרעיון, בלי ε ובלי הפתרון)', () => {
+  M.setEpsMoves(false);
+  assert.equal(M.EPS_OFF.nfa, 'מסעי ε כבויים, ולכן באסל"ד אין מעברי ε. אפשר להדליק אותם בהגדרות שבסרגל העליון.');
+  assert.equal(M.EPS_OFF.pda, 'ב"קוראים" צריכה להיות אות: מסעי ε כבויים, ולכן כל מעבר קורא אות. אפשר להדליק אותם בהגדרות שבסרגל העליון.');
+  const one = (type, labels) => errs(M.deserialize(file(type, labels)).machine)[0].text;
+  assert.equal(one('nfa', [{ read: '' }]), 'במעבר q0 → q1 יש ε, אבל מסעי ε כבויים. אפשר להדליק אותם בהגדרות שבסרגל העליון, או להחליף את ה-ε באות.');
+  assert.equal(one('pda', [{ read: '', pop: 'Z', push: 'Z' }]), 'במעבר q0 → q1 הכלל ε,Z/Z לא קורא אות, אבל מסעי ε כבויים. אפשר להדליק אותם בהגדרות שבסרגל העליון, או לתת לכלל אות לקרוא.');
+  assert.match(one('pda', [{ read: '', pop: 'Z', push: 'Z' }, { read: '', pop: '', push: 'A' }]), /הכללים ε,Z\/Z ; ε,ε\/A לא קוראים אות/);
+  // המאגר: ברמז של ברירת המחדל אין ε, אין שמות של סמלים ואין "מצב ... מקבל"; בפתרון של אוטומט מחסנית עם סמל מסומן יש משפט אחד על X
+  let pda = 0;
+  for (const q of B.questions) for (const s of B.machineSections(q)) {
+    if (!s.eps) continue;
+    assert.doesNotMatch(s.hint, /ε|\bX\b|\bY\b|מצב ההתחלה מקבל|עובר למצב מקבל/, q.id + ': הרמז מוביל לרעיון ולא נותן את הפתרון');
+    assert.ok(s.hint.includes('?') || q.id === 'pda-anb2n' || q.id === 'pda-wwr' || q.id === 'nfa-only-a-or-b', q.id + ': ברמז יש שאלה לתלמיד');
+    if (s.machine !== 'pda') continue;
+    pda++;
+    const marks = /X/.test(JSON.stringify(s.reference.edges));
+    assert.equal(!!s.reference.note, marks, q.id + ': משפט על הסמל המסומן');
+    if (marks) assert.match(s.reference.note, /^X .*בתחתית\. כש.* נשלף, המחסנית שוב ריקה\.$/, q.id);
+  }
+  assert.equal(pda, 8);
+});
+
 test('המאגר: כל פתרון שמור בלי מסעי ε, ואין שאלה שצריכה אותם', () => {
   const withEps = [];
   for (const q of B.questions) for (const s of q.question.sections) {

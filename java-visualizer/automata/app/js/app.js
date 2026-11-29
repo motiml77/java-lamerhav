@@ -83,7 +83,8 @@
         if (M.TYPES.includes(data.active)) this.active = data.active;
         if (data.words) Object.assign(this.words, data.words);
         if (data.speed) this.speed = data.speed;
-        for (const type of M.TYPES) if (data.machines && data.machines[type] && data.machines[type].view) this.machines[type].view.placed = true;
+        // מכונה שמורה נשארת איפה שהמשתמש השאיר אותה. פתרון לדוגמה (חלון נפרד) עוד לא הוצב: הוא ממורכז בקנבס אחרי הטעינה
+        if (!sol) for (const type of M.TYPES) if (data.machines && data.machines[type] && data.machines[type].view) this.machines[type].view.placed = true;
       }
     },
 
