@@ -117,13 +117,16 @@ async function studentJoin(request, env) {
   }
   await badCodeLimit(env, request, false, request.headers.get('x-dsviz-machine') || u.email);
   const at = nowIso();
-  const res = await store.tx(async t => {
-    const c = await t.get('teacherCodes/' + code);
-    if (!c) return { status: 'bad-code' };
-    const [teacher, st] = await t.getMany(['teachers/' + c.teacher, 'students/' + u.email]);
-    if (!teacher || teacher.code !== code) return { status: 'bad-code' };
-    if (!teacher.active) return { status: 'blocked', teacher };
-    if (teacher.joinOpen === false) return { status: 'closed', teacher };
+  // המורה והקוד נקראים מחוץ לטרנזקציה: כשכיתה שלמה מצטרפת באותה דקה, כולם קוראים אותו מסמך של מורה — קריאה בתוך
+  // טרנזקציה נועלת אותו, והשאר נתקעים ("תקלה בשרת"). בטרנזקציה נשארים רק המסמכים של התלמיד עצמו, והמונה של המורה
+  // מתעדכן בה בהוספה (increment) — בלי לקרוא את המסמך שלו
+  const c = await store.get('teacherCodes/' + code);
+  const teacher = c ? await store.get('teachers/' + c.teacher) : null;
+  const res = !c || !teacher || teacher.code !== code ? { status: 'bad-code' }
+    : !teacher.active ? { status: 'blocked', teacher }
+    : teacher.joinOpen === false ? { status: 'closed', teacher }
+    : await store.tx(async t => {
+    const st = await t.get('students/' + u.email);
     const prev = st && st.teacher || '';
     const shown = clip(st && st.fullName || u.name, 80);   // המורה רואה את השם המלא מההרשמה (בחשבון Google לפעמים כינוי / בלי שם)
     const m = await t.get('members/' + memberId(c.teacher, u.email));
