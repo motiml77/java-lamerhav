@@ -113,6 +113,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   });
 
   await step('הרצה עם דרכים (bbaa): הצעד וההסבר בחלק הכהה, ולפחות 5 שורות של דרכים', async () => {
+    await H.epsOn(p);            // מסעי ε דלוקים: הבנייה הקלאסית של האיחוד (עם מעברי ε) פותחת כמה דרכים, וזה מה שנבדק כאן
     await H.write(p, 'a^n b^n ∪ b^n a^n');
     await p.waitForTimeout(300);
     await p.click('[data-l=build]');

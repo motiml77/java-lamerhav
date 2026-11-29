@@ -4,6 +4,8 @@
  *   - לכל דוגמה יש שפה (machine.language: הנוסחה ותיאור במילים), והיא מוצגת בפס שמעל הקנבס
  *   - התוצאה הצפויה של כל מילה בטבלת הבדיקות מחושבת מהנוסחה (AutomataLang.accepts), לא נכתבת ביד
  * הבדיקה test/examples.test.js מוודאת שכל מכונה מקבלת בדיוק את השפה של הנוסחה שלה, על כל המילים עד אורך 10.
+ * שתי רשימות, לפי ההגדרה "מסעי ε": EXAMPLES (דלוקים: כמו קודם, גם דוגמאות עם ε) ו-EXAMPLES_NOEPS (כבויים, ברירת המחדל:
+ * לדוגמה עם noEps במפרט נכנסת הגרסה בלי ε, עם אותו id). list(eps) / get(id, eps): בלי eps, לפי ההגדרה הנוכחית (M.epsMoves()).
  */
 (function (root, factory) {
   const node = typeof module === 'object' && module.exports;
@@ -22,7 +24,7 @@
       states: s.states.map(([id, x, y, flags, loop]) => Object.assign({ id, name: id, x, y, accepting: /A/.test(flags || '') }, loop != null ? { loopAngle: loop } : {})),
       start: s.states[0][0],
       transitions: s.edges.map(([from, to, text], i) => {
-        const r = M.parseLabels(s.type, text);
+        const r = M.parseLabels(s.type, text, { eps: true });   // המפרט נכתב ביד; מה מותר בהגדרה הנוכחית בודק validate
         if (r.errors.length) throw new Error('דוגמה ' + s.id + ': ' + r.errors[0]);
         return { id: 't' + (i + 1), from, to, labels: r.labels };
       }),
@@ -40,5 +42,7 @@
   }
 
   const EXAMPLES = SPECS.map(make);
-  return { EXAMPLES, get: (id) => EXAMPLES.find((e) => e.id === id) || null };
+  const EXAMPLES_NOEPS = SPECS.map((s, i) => (s.noEps ? Object.assign(make(Object.assign({}, s, s.noEps)), { noEps: true }) : EXAMPLES[i]));
+  const list = (eps) => ((eps == null ? M.epsMoves() : eps) ? EXAMPLES : EXAMPLES_NOEPS);
+  return { EXAMPLES, EXAMPLES_NOEPS, list, get: (id, eps) => list(eps).find((e) => e.id === id) || null };
 });

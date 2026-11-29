@@ -190,6 +190,9 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.match(await sol.textContent('.view-banner'), /פתרון לדוגמה, לצפייה/);
     assert.equal(await sol.evaluate(() => App.viewOnly && App.machine.states.length), 2);
     assert.equal(await sol.textContent('#lang-strip .ts-chip'), 'פתרון לדוגמה');
+    // הפתרון ממורכז בקנבס: כל המצבים בתוך אזור השרטוט (פעם הוא נפתח בפינה, רובו מחוץ למסך)
+    await sol.waitForTimeout(300);
+    assert.ok(await sol.evaluate(() => { const r = document.querySelector('.stage').getBoundingClientRect(); return Array.from(document.querySelectorAll('.st')).every((e) => { const b = e.getBoundingClientRect(); return b.left >= r.left && b.right <= r.right && b.top >= r.top && b.bottom <= r.bottom; }); }), 'כל המצבים של הפתרון נראים');
     await sol.evaluate(() => App.change('x', () => App.machine.states.pop()));
     await sol.waitForTimeout(400);
     await sol.close();

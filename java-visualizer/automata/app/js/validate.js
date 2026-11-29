@@ -13,8 +13,11 @@
   /**
    * מחזיר רשימת בעיות: { level: 'error'|'warning', code, text, states: [ids], transitions: [ids] }.
    * שגיאה חוסמת הרצה; אזהרה לא.
+   * opts.eps: האם מסעי ε מותרים (ברירת מחדל: ההגדרה, M.epsMoves()). כבויים: כל מעבר ε באסל"ד, וכל כלל שקורא ε
+   * באוטומט מחסנית, הם שגיאה EPSILON_DISABLED (ראשונה ברשימה, כדי שההסבר איך מדליקים יופיע בכל מקום שמראה את השגיאה הראשונה).
+   * המכונה עצמה לא משתנה.
    */
-  function validate(m) {
+  function validate(m, opts) {
     const issues = [];
     const add = (level, code, text, states, transitions) => issues.push({ level, code, text, states: states || [], transitions: transitions || [] });
     if (!m.states.length) { add('error', 'NO_STATES', 'אין עדיין מצבים. לחיצה כפולה על הקנבס מוסיפה מצב.'); return issues; }
@@ -23,6 +26,18 @@
     const sigma = new Set(m.alphabet || []);
     const declared = sigma.size > 0;
     const name = (id) => stateName(m, id);
+
+    // מסעי ε כשההגדרה כבויה (קובץ, דוגמה, תרגיל, היסטוריה, או מכונה שנבנתה כשההגדרה הייתה דלוקה)
+    const eps = opts && opts.eps != null ? !!opts.eps : M.epsMoves();
+    if (!eps) {
+      for (const { t, labels } of M.epsMovesIn(m)) {
+        const where = name(t.from) + ' → ' + name(t.to);
+        add('error', 'EPSILON_DISABLED', m.type === 'nfa'
+          ? 'במעבר ' + where + ' יש ε, אבל מסעי ε כבויים. ' + M.EPS_HOW + ', או להחליף את ה-ε באות.'
+          : 'במעבר ' + where + ' ' + (labels.length === 1 ? 'הכלל ' : 'הכללים ') + labels.map((l) => M.formatLabel('pda', l)).join(' ; ') + (labels.length === 1 ? ' לא קורא אות' : ' לא קוראים אות') + ', אבל מסעי ε כבויים. ' + M.EPS_HOW + ', או לתת לכלל אות לקרוא.',
+        [], [t.id]);
+      }
+    }
 
     // סמלים מחוץ לאלפבית
     if (declared) {

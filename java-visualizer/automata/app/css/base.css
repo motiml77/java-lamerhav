@@ -143,6 +143,17 @@ code { font-family: var(--mono); font-size: 0.95em; background: var(--sunk); pad
 .mi-f sup { font-size: 0.75em; line-height: 0; }
 .mi-f .he { font-family: var(--sans); }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 10px; }
+/* "הגדרות": שורה עם מתג (role=menuitemcheckbox) */
+.settings-menu { width: 340px; }
+.set-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: var(--r-sm); text-align: start; color: var(--ink); }
+.set-row:hover, .set-row:focus-visible { background: var(--sunk); box-shadow: none; }
+.set-row .mi-text { flex: 1; min-width: 0; }
+.switch { position: relative; flex: none; width: 54px; height: 24px; border-radius: 12px; background: var(--line-strong); transition: background var(--t) var(--ease); }
+.switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-1); transition: inset-inline-start var(--t) var(--ease); }
+.switch-text { position: absolute; top: 0; inset-inline-end: 7px; font: 600 9.5px/24px var(--sans); color: var(--ink-2); }
+[aria-checked="true"] > .switch { background: var(--accent); }
+[aria-checked="true"] > .switch::after { inset-inline-start: 33px; }
+[aria-checked="true"] > .switch .switch-text { inset-inline-end: auto; inset-inline-start: 8px; color: var(--on-accent); }
 @media (max-width: 1100px) { #examples-menu:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(520px, calc(100vw - 32px)); } }
 .type-tag { flex: none; font: 600 10px/18px var(--mono); padding: 0 6px; border-radius: var(--r-xs); margin-top: 1px; letter-spacing: 0.03em; }
 .type-tag.dfa { background: #EAF1FE; color: #1D4FB8; }

@@ -11,15 +11,24 @@ const cls = (s) => L.analyze(P(s)).cls;
 const yes = (f, ws) => ws.forEach((w) => assert.equal(L.accepts(P(f), w), true, f + ' צריך לקבל "' + w + '"'));
 const no = (f, ws) => ws.forEach((w) => assert.equal(L.accepts(P(f), w), false, f + ' צריך לדחות "' + w + '"'));
 const err = (s) => { try { P(s); } catch (e) { assert.ok(e instanceof L.LangError, s + ': ' + e.message); return e; } assert.fail('ציפיתי לשגיאה: ' + s); };
-/** המכונה שנבנית מקבלת בדיוק את מה שבדיקת השייכות מקבלת, על כל המילים עד האורך. */
+/**
+ * המכונה שנבנית מקבלת בדיוק את מה שבדיקת השייכות מקבלת, על כל המילים עד האורך. בשני המצבים של ההגדרה "מסעי ε":
+ * דלוקה (הבנייה הקלאסית), וכבויה (ברירת המחדל: אוטומט מחסנית בלי מעבר שלא קורא אות). מחזיר את המכונה של ברירת המחדל.
+ */
 function sameAsOracle(f, type, maxLen) {
-  const ast = P(f), r = L.build(ast);
-  assert.ok(r.ok, f + ': ' + r.reason);
-  if (type) assert.equal(r.machine.type, type, f);
-  assert.deepEqual(M.validate(r.machine).filter((i) => i.level === 'error'), [], f + ': בלי שגיאות תקינות');
-  const len = maxLen || (ast.alphabet.length === 1 ? 30 : ast.alphabet.length === 2 ? 10 : 7);
-  for (const w of L.words(ast.alphabet, len)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"');
-  return r.machine;
+  const ast = P(f);
+  let out = null;
+  for (const eps of [true, false]) {
+    const r = L.build(ast, { eps });
+    assert.ok(r.ok, f + ': ' + r.reason);
+    if (type) assert.equal(r.machine.type, type, f);
+    assert.deepEqual(M.validate(r.machine, { eps }).filter((i) => i.level === 'error'), [], f + ': בלי שגיאות תקינות (מסעי ε ' + (eps ? 'דלוקים' : 'כבויים') + ')');
+    if (!eps) assert.equal(M.epsMovesIn(r.machine).length, 0, f + ': בלי מסעי ε');
+    const len = maxLen || (ast.alphabet.length === 1 ? 30 : ast.alphabet.length === 2 ? 10 : 7);
+    for (const w of L.words(ast.alphabet, len)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"' + (eps ? ' (מסעי ε דלוקים)' : ' (מסעי ε כבויים)'));
+    out = r.machine;
+  }
+  return out;
 }
 
 test('חזקות בכמה משתנים: פענוח וכתיבה יפה', () => {

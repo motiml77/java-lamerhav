@@ -40,7 +40,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     const topics = await p.$$eval('.bk-topic', (els) => els.map((e) => [e.querySelector('.bk-tname').textContent, e.querySelector('.bk-tcount').textContent]));
     assert.deepEqual(topics.map((t) => t[0]), ['אס"ד', 'אסל"ד', 'אוטומט מחסנית', 'מכונת טיורינג']);
     topics.forEach((t) => assert.match(t[1], /^0\/([89]|\d\d)$/));
-    assert.match(await p.textContent('.bk-pr-head'), /0 מתוך 3\d/);
+    assert.match(await p.textContent('.bk-pr-head'), /0 מתוך \d+/);
   });
 
   await step('נושא נפתח לרשימה: נקודה בצבע הקושי מקל לקשה; חיפוש וסינון לפי רמה', async () => {

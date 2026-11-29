@@ -13,6 +13,8 @@
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* אין אחסון: ההעדפה לא נשמרת */ } },
   };
+  /** אותיות לטיניות בתוך משפט בעברית (X, A): כל אחת יחידה משמאל לימין, כדי שהמקף והנקודה שלידן לא יקפצו */
+  const rtl = (s) => esc(s).replace(/[A-Za-z0-9]+/g, (x) => '<bdi dir="ltr" class="ls-sym">' + x + '</bdi>');
   const chip = (w, cls, title) => '<button type="button" class="w-chip ' + cls + '" data-word="' + esc(w) + '" title="' + esc(title) + '">' + (w === '' ? 'ε' : esc(w)) + '</button>';
 
   class LangStrip {
@@ -84,6 +86,7 @@
           '<span class="ts-acts">' + acts + '</span>' +
           '<button type="button" class="btn icon ghost sm ls-toggle" data-s="toggle" aria-expanded="' + !this.collapsed + '" aria-controls="ls-sub" title="' + (this.collapsed ? 'הצגת התיאור והמילים' : 'קיפול הפס') + '" aria-label="' + (this.collapsed ? 'הצגת התיאור והמילים' : 'קיפול הפס') + '">' + I.get('chevronDown', 16) + '</button></div>' +
           '<div class="ls-sub" id="ls-sub">' + (task.desc ? '<p class="ls-desc">' + esc(task.desc) + '</p>' : '') +
+          (task.note ? '<p class="ls-note" id="ls-note">' + I.get('info', 14) + '<span>' + rtl(task.note) + '</span></p>' : '') +
           (words.length ? '<div class="ls-words"><span class="ls-wlabel">מילים להרצה</span><span class="ls-chips" dir="ltr">' + group(true) + group(false) + '</span></div>' : '') + '</div>' +
           this.cardHTML(m, st);
       } else { el.innerHTML = ''; this.card = { open: false, note: null }; }

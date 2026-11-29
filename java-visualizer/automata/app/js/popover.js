@@ -3,6 +3,8 @@
  * נפתח אחרי "לוחצים על מצב ואז על מצב אחר", ובלחיצה על קשת קיימת.
  *   אס"ד / אסל"ד: צ'יפים של Σ (בחירה מרובה), ε באסל"ד, ושדה "אות חדשה".
  *   אוטומט מחסנית: שורה לכל כלל (קוראים, שולפים, דוחפים). מכונת טיורינג: קוראים, כותבים, כיוון.
+ *   מסעי ε כבויים (ההגדרה, ברירת מחדל): באסל"ד אין צ'יפ ε (אלא אם המעבר כבר עם ε: אז הוא מסומן כאסור, ולחיצה מבטלת),
+ *   ובאוטומט מחסנית "קוראים" לא יכול להיות ריק. אף פעם לא מוחקים ε בשקט: האישור נעצר עם ההסבר איך מדליקים.
  * Enter = אישור, Esc = ביטול (בלי שורת הסבר בחלון, סבב 11). מעבר חדש לא נוצר עד האישור. החלון קומפקטי: כותרת "q0 → q1", שורה אחת של הסבר.
  */
 (function (root) {
@@ -20,7 +22,7 @@
       el.addEventListener('pointerdown', (e) => e.stopPropagation());
       el.addEventListener('click', (e) => this.onClick(e));
       el.addEventListener('keydown', (e) => this.onKey(e));
-      el.addEventListener('input', (e) => { if (e.target.matches('.rule input')) this.readRows(); this.setError(''); });
+      el.addEventListener('input', (e) => { if (e.target.matches('.rule input')) { this.readRows(); e.target.classList.remove('bad'); } this.setError(''); });
     }
     get m() { return this.app.machine; }
     isOpen() { return !this.el.hidden; }
@@ -73,7 +75,9 @@
     faHTML() {
       const sig = this.sigma();
       let h = '<p class="pop-q">' + (sig.length ? 'בוחרים אותיות למעבר' : 'אין אותיות ב-Σ: בוחרים הצעה או מקלידים אות') + '</p>';
-      const eps = this.m.type === 'nfa' ? '<button type="button" class="sym-chip eps" data-sym="" aria-pressed="' + this.picked.has('') + '" title="מעבר בלי לקרוא אות">ε</button>' : '';
+      const on = M.epsMoves();
+      const eps = this.m.type === 'nfa' && (on || this.picked.has(''))
+        ? '<button type="button" class="sym-chip eps' + (on ? '' : ' off') + '" data-sym="" aria-pressed="' + this.picked.has('') + '" title="' + (on ? 'מעבר בלי לקרוא אות' : 'מסעי ε כבויים. לחיצה מבטלת את ה-ε במעבר הזה') + '">ε</button>' : '';
       // כשהאלפבית היה ריק בפתיחה: הצעות מוכנות (a, b, 0, 1) עד שבוחרים
       const sugg = this.suggest ? ['a', 'b', '0', '1'].filter((x) => !sig.includes(x)).map((x) => '<button type="button" class="sym-chip ghost" data-add="' + x + '" title="הוספה לאלפבית">+ ' + x + '</button>').join('') : '';
       h += '<div class="chips-pick" dir="ltr">' + sig.map((x) => '<button type="button" class="sym-chip" data-sym="' + esc(x) + '" aria-pressed="' + this.picked.has(x) + '">' + esc(x) + '</button>').join('') + eps + sugg + '</div>';
@@ -89,13 +93,13 @@
       const head = pda ? '<span>קוראים</span><span>שולפים</span><span>דוחפים</span>' : '<span>קוראים</span><span>כותבים</span><span>זזים</span>';
       const rows = this.rows.map((r, i) => {
         const f = (k, ph, max) => '<input type="text" dir="ltr" data-k="' + k + '" value="' + esc(r[k] === '' ? '' : r[k]) + '" placeholder="' + ph + '"' + (max ? ' maxlength="' + max + '"' : '') + ' spellcheck="false" autocomplete="off" aria-label="' + k + '">';
-        const cells = pda ? f('read', 'ε', 2) + f('pop', 'ε', 2) + f('push', 'ε', 12)
+        const cells = pda ? f('read', M.epsMoves() ? 'ε' : '', 2) + f('pop', 'ε', 2) + f('push', 'ε', 12)
           : f('read', blank, 1) + f('write', blank, 1) + '<span class="moves">' + [['L', '←'], ['S', '•'], ['R', '→']].map(([mv, ar]) => '<button type="button" data-move="' + mv + '" aria-pressed="' + (r.move === mv) + '" title="' + ({ L: 'שמאלה', S: 'נשאר', R: 'ימינה' })[mv] + '">' + ar + ' ' + mv + '</button>').join('') + '</span>';
         return '<div class="rule" data-i="' + i + '" dir="ltr">' + cells + '<button type="button" class="rule-del" data-act="del-row" aria-label="מחיקת הכלל"' + (this.rows.length < 2 ? ' disabled' : '') + '>' + I.get('x', 14) + '</button></div>';
       }).join('');
       return '<div class="rules ' + (pda ? 'pda' : 'tm') + '"><div class="rule-head" dir="ltr">' + head + '</div>' + rows + '</div>' +
         '<div class="pop-more"><button type="button" class="btn ghost sm add-rule" data-act="add-row">' + I.get('plus', 14) + '<span>כלל נוסף</span></button>' +
-        '<span class="pop-hint">' + (pda ? 'ריק = ε. בדחיפה, השמאלי בראש.' : 'ריק = <bdi class="sym">' + esc(blank) + '</bdi>') + '</span></div>';
+        '<span class="pop-hint">' + (pda ? (M.epsMoves() ? 'ריק = ε. בדחיפה, השמאלי בראש.' : 'קוראים אות. בשליפה ובדחיפה ריק = ε.') : 'ריק = <bdi class="sym">' + esc(blank) + '</bdi>') + '</span></div>';
     }
 
     /** מעדכן את rows מהשדות (בלי לצייר מחדש, כדי לא לאבד פוקוס). */
@@ -130,7 +134,13 @@
       const s = Array.from(String(raw || '').trim())[0];
       if (!s) return;
       if (s === ',' || s === '/' || s === '|') { this.setError('התו "' + s + '" שמור ואי אפשר להשתמש בו כאות'); return; }
-      if (M.isEps(s)) { if (this.m.type === 'nfa') this.picked.add(''); else this.setError('באס"ד אין מעברי ε'); this.draw(); return; }
+      if (M.isEps(s)) {
+        const ok = this.m.type === 'nfa' && M.epsMoves();
+        if (ok) this.picked.add('');
+        this.draw();
+        if (!ok) this.setError(this.m.type === 'nfa' ? M.EPS_OFF.nfa : 'באס"ד אין מעברי ε');
+        return;
+      }
       if (!this.sigma().includes(s)) this.extra.push(s);
       this.picked.add(s);
       this.draw();
@@ -177,6 +187,7 @@
       if (type === 'dfa' || type === 'nfa') {
         const order = this.sigma().concat(['']);
         const labels = order.filter((s) => this.picked.has(s)).map((s) => ({ read: s }));
+        if (type === 'nfa' && this.picked.has('') && !M.epsMoves()) return { error: M.EPS_OFF.nfa };
         return labels.length ? { labels } : { error: 'בחרו לפחות אות אחת' };
       }
       this.readRows();
@@ -190,7 +201,13 @@
 
     confirm() {
       const res = this.collect();
-      if (res.error) { this.setError(res.error); this.el.classList.remove('shake'); void this.el.offsetWidth; this.el.classList.add('shake'); return; }
+      if (res.error) {
+        this.setError(res.error);
+        // מסעי ε כבויים: מסמנים את השדות "קוראים" הריקים
+        if (this.rows && this.m.type === 'pda' && !M.epsMoves()) this.el.querySelectorAll('.rule').forEach((row) => { const inp = row.querySelector('[data-k=read]'); inp.classList.toggle('bad', M.isEps(inp.value)); });
+        this.el.classList.remove('shake'); void this.el.offsetWidth; this.el.classList.add('shake');
+        return;
+      }
       const app = this.app, m = this.m, from = this.from, to = this.to, tid = this.tid;
       const derived = M.inputAlphabet(m), extra = this.extra.slice();
       let id = tid;

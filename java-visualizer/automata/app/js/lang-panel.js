@@ -36,14 +36,6 @@
 
   const TT = (t) => M.TYPE_INFO[t].short;
   /** אסל"ד מאס"ד: אותה מכונה בלי מצב המלכודת והקשתות אליו (קטן יותר, ועדיין מקבל בדיוק את השפה) */
-  function nfaOf(dfa) {
-    const m = JSON.parse(JSON.stringify(dfa)), trap = M.trapStates(dfa);
-    m.type = 'nfa';
-    m.states = m.states.filter((s) => !trap.has(s.id));
-    m.transitions = m.transitions.filter((t) => !trap.has(t.from) && !trap.has(t.to));
-    return m;
-  }
-
   class LangPanel {
     constructor(app) {
       this.app = app;
@@ -253,7 +245,8 @@
       const an = L.analyze(ast);
       if (this.draft.mode === 'auto') {
         const r = this.plan = L.build(ast);
-        if (!r.ok) { el.innerHTML = flash + '<p class="ld-why">' + mixed(r.reason) + '</p><span class="ld-sp"></span><button type="button" class="btn primary" data-l="to-practice">לבנות לבד ולבדוק</button>'; return; }
+        // אין בנייה בלי מסעי ε, אבל עם מסעי ε יש (לא אמור לקרות בנוסחאות שהתוכנה מכירה): אומרים בדיוק את זה, ומציעים להדליק
+        if (!r.ok) { el.innerHTML = flash + '<p class="ld-why">' + mixed(r.reason) + (r.needsEps ? ' <button type="button" class="link" data-l="eps-on">הדלקת מסעי ε</button>' : '') + '</p><span class="ld-sp"></span><button type="button" class="btn primary" data-l="to-practice">לבנות לבד ולבדוק</button>'; return; }
         const kind = this.kind || 'dfa';
         const choice = r.kind === 'dfa' ? '<span class="ld-kind" role="radiogroup" aria-label="סוג האוטומט"><label><input type="radio" name="ld-kind" value="dfa"' + (kind === 'dfa' ? ' checked' : '') + '><span>אס"ד מינימלי</span></label>' +
           '<label><input type="radio" name="ld-kind" value="nfa"' + (kind === 'nfa' ? ' checked' : '') + '><span>אסל"ד</span></label></span>' : '<span class="muted small">ייבנה ' + esc(TT(r.kind)) + '</span>';
@@ -281,6 +274,7 @@
       if (act === 'close') this.close();
       else if (act === 'build') this.build();
       else if (act === 'start') this.start();
+      else if (act === 'eps-on') this.app.setEps(true);
       else if (act === 'to-practice') { this.draft.mode = 'practice'; this.body.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.mode === 'practice'))); this.renderFoot(); }
     }
 
@@ -300,10 +294,11 @@
       const app = this.app, r = L.build(ast);
       if (!r.ok) { this.flash = { text: r.reason, kind: 'err' }; this.renderFoot(); return; }
       let m = r.machine;
-      if (r.kind === 'dfa' && (this.kind || 'dfa') === 'nfa') m = nfaOf(m);
+      if (r.kind === 'dfa' && (this.kind || 'dfa') === 'nfa') m = L.nfaOf(ast, m);
       const how = await this.askTarget(m.type);
       if (!how) return;
-      root.AutomataTask.attach(m, this.draft.text, 'auto', this.draft.desc ? { desc: this.draft.desc } : {});
+      // note: בלי מסעי ε, מה הסמל המסומן (X) אומר. מוצג בפס שמעל הקנבס
+      root.AutomataTask.attach(m, this.draft.text, 'auto', Object.assign(this.draft.desc ? { desc: this.draft.desc } : {}, r.note ? { note: r.note } : {}));
       app.loadMachine(m, 'בניית אוטומט מהשפה', (m.tests[0] || { word: '' }).word);
       // הבדיקה של הבנייה: הוכחה כשאפשר, אחרת הבדיקה היסודית (כמו למכונה של תלמיד, בתקציב קטן יותר כדי שהבנייה לא תתעכב)
       let res = null, deep = null;

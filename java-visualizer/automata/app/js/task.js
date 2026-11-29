@@ -6,6 +6,7 @@
  *     mode: 'auto' | 'practice' | 'solution',   התוכנה בונה / אני בונה והתוכנה בודקת / פתרון לדוגמה בחלון נפרד
  *     locked,                     הנוסחה נעולה (מאגר, קובץ משימה)
  *     desc,                       תיאור במילים (לא חובה)
+ *     note,                       הסבר קצר על מכונה שהתוכנה בנתה (מה הסמל המסומן X אומר). מוצג ב"התוכנה בונה" ובפתרון לדוגמה
  *     check: { status: 'none'|'ok'|'fail', kind: 'proof'|'bounded', words: { shouldAccept, shouldReject }, total, machineHash, checkedUpTo, count, hint,
  *              long: { count, maxLen } המילים הארוכות שנבדקו, proven: 'noExtra'|'shape'|null מה שהוכח, impossible: אס"ד/אסל"ד מול שפה לא רגולרית } }
  * בלי language: ציור חופשי (אין פס משימה).
@@ -30,7 +31,7 @@
     const l = m && m.language;
     if (!l || typeof l.text !== 'string' || !l.text.trim()) return null;
     const mode = MODES.includes(l.mode) ? l.mode : l.locked ? 'practice' : 'auto';
-    return { formula: l.text, mode, locked: !!l.locked, desc: l.desc || '', check: l.check || NONE };
+    return { formula: l.text, mode, locked: !!l.locked, desc: l.desc || '', note: mode === 'practice' ? '' : l.note || '', check: l.check || NONE };
   }
   /** 'none' | 'ok' | 'fail' | 'stale'. stale: המכונה או הנוסחה השתנו מאז הבדיקה */
   function status(m) {

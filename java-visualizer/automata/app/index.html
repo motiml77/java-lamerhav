@@ -77,6 +77,16 @@
         </div>
         <span class="vsep"></span>
         <button type="button" class="btn icon ghost" data-cmd="theme" title="מצב כהה / בהיר" aria-label="מצב כהה או בהיר"></button>
+        <div class="menu-wrap">
+          <button type="button" class="btn icon ghost" data-cmd="settings-menu" aria-haspopup="menu" aria-expanded="false" title="הגדרות" aria-label="הגדרות"><i data-icon="sliders"></i></button>
+          <div class="menu settings-menu" id="settings-menu" role="menu" aria-label="הגדרות" hidden>
+            <div class="menu-title">הגדרות · נשמרות במחשב הזה</div>
+            <button type="button" role="menuitemcheckbox" aria-checked="false" class="set-row" data-cmd="toggle-eps">
+              <span class="mi-text"><b>מסעי אפסילון (ε)</b><small id="eps-sub"></small></span>
+              <span class="switch" aria-hidden="true"><span class="switch-text"></span></span>
+            </button>
+          </div>
+        </div>
         <button type="button" class="btn icon ghost" data-cmd="help" title="קיצורי מקלדת (?)" aria-label="עזרה וקיצורי מקלדת"></button>
         <div class="menu-wrap acct" id="acct" hidden>
           <span class="vsep"></span>
@@ -217,6 +227,7 @@
   <script src="js/sim.js"></script>
   <script src="js/paths.js"></script>
   <script src="js/validate.js"></script>
+  <script src="js/settings.js"></script>
   <script src="js/lang/ns.js"></script>
   <script src="js/lang/lex.js"></script>
   <script src="js/lang/parse.js"></script>
@@ -231,6 +242,7 @@
   <script src="js/lang/vec.js"></script>
   <script src="js/lang/vec-build.js"></script>
   <script src="js/lang/combine.js"></script>
+  <script src="js/lang/noeps.js"></script>
   <script src="js/lang/pdax.js"></script>
   <script src="js/lang/check.js"></script>
   <script src="js/lang/templates.js"></script>
@@ -256,6 +268,7 @@
   <script src="js/task-ui.js"></script>
   <script src="js/bank/data.js"></script>
   <script src="js/bank/core.js"></script>
+  <script src="js/bank/diagram.js"></script>
   <script src="js/bank/window.js"></script>
   <script src="js/bank/float-win.js"></script>
   <script src="js/bank/float.js"></script>

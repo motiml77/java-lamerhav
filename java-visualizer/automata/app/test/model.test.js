@@ -41,17 +41,19 @@ test('שינוי שם: ייחודי ולא ריק', () => {
   assert.match(M.renameState(m, b.id, '  '), /לפחות/);
 });
 
+const ON = { eps: true };   // מסעי ε דלוקים (ברירת המחדל של ההגדרה: כבויים, test/eps.test.js)
+
 test('פענוח תוויות FA', () => {
   assert.deepEqual(M.parseLabels('dfa', 'a, b c').labels.map((l) => l.read), ['a', 'b', 'c']);
-  assert.deepEqual(M.parseLabels('nfa', 'ε, a').labels, [{ read: '' }, { read: 'a' }]);
-  assert.deepEqual(M.parseLabels('nfa', 'eps').labels, [{ read: '' }]);
+  assert.deepEqual(M.parseLabels('nfa', 'ε, a', ON).labels, [{ read: '' }, { read: 'a' }]);
+  assert.deepEqual(M.parseLabels('nfa', 'eps', ON).labels, [{ read: '' }]);
   assert.match(M.parseLabels('dfa', 'ε').errors[0], /ε/);
   assert.match(M.parseLabels('dfa', 'ab').errors[0], /תו אחד/);
   assert.match(M.parseLabels('dfa', '').errors[0], /לפחות/);
 });
 
 test('פענוח תוויות PDA ו-TM', () => {
-  assert.deepEqual(M.parseLabels('pda', 'a,Z/AZ\nε,Z→ε').labels, [
+  assert.deepEqual(M.parseLabels('pda', 'a,Z/AZ\nε,Z→ε', ON).labels, [
     { read: 'a', pop: 'Z', push: 'AZ' }, { read: '', pop: 'Z', push: '' },
   ]);
   assert.deepEqual(M.parseLabels('pda', 'b, A / ε | a,ε/A').labels, [
@@ -70,7 +72,7 @@ test('הצגת תוויות', () => {
   assert.equal(M.formatLabel('tm', { read: '1', write: '0', move: 'L' }), '1/0,L');
   // סבב: format -> parse מחזיר אותו דבר
   const pda = [{ read: 'a', pop: 'A', push: 'AA' }, { read: '', pop: 'Z', push: 'Z' }];
-  assert.deepEqual(M.parseLabels('pda', M.formatLabels('pda', pda)).labels, pda);
+  assert.deepEqual(M.parseLabels('pda', M.formatLabels('pda', pda), ON).labels, pda);
 });
 
 test('בדיקות תקינות של אס"ד', () => {

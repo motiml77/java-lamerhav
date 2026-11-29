@@ -74,11 +74,15 @@ test('סיווג: רק המקרים הקלאסיים, וכל השאר "לא הצ
 
 test('בנייה: אוטומט מחסנית ל-wwᴿ, ל-w c wᴿ, לפלינדרום ולסוגריים מאוזנים, שקול לנוסחה', () => {
   for (const f of ['w w^R', 'w c w^R', 'w#w^R | w ∈ {0,1}*', 'w ∈ {a,b}* | פלינדרום', 'w ∈ {(,)}* | מאוזנת', 'w ∈ {a,b,c}* | מאוזנת']) {
-    const ast = P(f), r = L.build(ast);
-    assert.ok(r.ok && r.kind === 'pda', f + ': ' + r.reason);
-    assert.equal(r.machine.language.text, f);
-    const maxLen = ast.alphabet.length === 2 ? 10 : 7;
-    for (const w of L.words(ast.alphabet, maxLen)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"');
+    const ast = P(f);
+    for (const eps of [false, true]) {           // ההגדרה "מסעי ε": כבויה (ברירת המחדל, 4 מצבים ל-wwᴿ) ודלוקה (3 מצבים, עם ניחוש ε של האמצע)
+      const r = L.build(ast, { eps });
+      assert.ok(r.ok && r.kind === 'pda', f + ': ' + r.reason);
+      assert.equal(r.machine.language.text, f);
+      const maxLen = ast.alphabet.length === 2 ? 10 : 7;
+      for (const w of L.words(ast.alphabet, maxLen)) assert.equal(S.run(r.machine, w, { record: false }).result === 'accept', L.accepts(ast, w), f + ' "' + w + '"' + (eps ? ' (מסעי ε דלוקים)' : ''));
+    }
   }
+  assert.deepEqual([false, true].map((eps) => L.build(P('w w^R'), { eps }).machine.states.length), [4, 3]);
   for (const f of ['ww', 'w#w', 'a^(2^n)']) assert.match(L.build(P(f)).reason, /עוד לא נתמכת/, f);
 });

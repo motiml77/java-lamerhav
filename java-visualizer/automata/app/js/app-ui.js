@@ -5,7 +5,10 @@
   'use strict';
   const M = root.AutomataModel, I = root.Icons, EX = root.AutomataExamples, D = root.Dialogs;
   const THEME_KEY = 'dsviz.automata.theme';
-  const store = { set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* אין אחסון */ } } };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* אין אחסון */ } },
+  };
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -61,7 +64,7 @@
           (f ? '<small class="mi-f" dir="ltr">' + f + '</small>' : '<small>' + esc(e.demo ? 'הדגמה של ניתוב קשתות' : e.description) + '</small>') + '</span></button>';
       };
       $('#examples-menu').innerHTML = M.TYPES.map((type) => {
-        const list = EX.EXAMPLES.filter((e) => e.type === type);
+        const list = EX.list().filter((e) => e.type === type);   // מסעי ε כבויים: הגרסאות בלי ε
         return '<div class="menu-col" data-col="' + type + '"><div class="menu-title"><span class="type-tag ' + type + '">' + M.TYPE_INFO[type].en + '</span>' + esc(M.TYPE_INFO[type].short) + '</div>' +
           list.filter((e) => !e.demo).map(item).join('') + (list.some((e) => e.demo) ? '<div class="menu-sep"></div>' + list.filter((e) => e.demo).map(item).join('') : '') + '</div>';
       }).join('');
@@ -75,7 +78,30 @@
       menu.hidden = !open;
       menu.querySelectorAll('.menu-col').forEach((c) => c.classList.toggle('current', c.dataset.col === this.active));
       if (btn) btn.setAttribute('aria-expanded', String(open));
-      if (open) { const first = menu.querySelector('.menu-col.current [role=menuitem]') || menu.querySelector('[role=menuitem]'); if (first) first.focus(); }
+      if (open) { const first = menu.querySelector('.menu-col.current [role=menuitem]') || menu.querySelector('[role^=menuitem]'); if (first) first.focus(); }
+    },
+
+    /* ---------- הגדרות (סרגל עליון) ---------- */
+    /** "מסעי אפסילון (ε)": מדליק / מכבה, שומר במחשב הזה, ומעדכן את כל מה שתלוי בזה. המכונות עצמן לא משתנות. */
+    setEps(on) {
+      root.AutomataSettings.setEps(store, on);
+      this.popover.close();
+      this.renderSettings();
+      this.renderExamplesMenu();
+      this.refresh();                                    // בדיקת התקינות מחדש: ε שכבר במכונה מסומן (או כבר לא) כשגיאה
+      if (this.langPanel && this.langPanel.isOpen && this.langPanel.isOpen()) this.langPanel.renderFoot();
+      if (this.bank && this.bank.isOpen && this.bank.isOpen()) this.bank.render();
+      if (this.bankFloat && this.bankFloat.q && this.bankFloat.isOpen()) this.bankFloat.render();
+      this.toast(on ? 'מסעי ε דלוקים: מותר מעבר בלי לקרוא אות' : 'מסעי ε כבויים: כל מעבר קורא אות', 'ok');
+    },
+    renderSettings() {
+      const on = M.epsMoves();
+      const b = $('[data-cmd=toggle-eps]');
+      b.setAttribute('aria-checked', String(on));
+      b.querySelector('.switch-text').textContent = on ? 'דלוק' : 'כבוי';
+      // שורה אחת שאומרת מה קורה עכשיו (ולא רק מה קורה כשכבוי)
+      $('#eps-sub').textContent = on ? 'דלוק: מותר מעבר בלי לקרוא אות' : 'כבוי: כל מעבר קורא אות';
+      $('#type-tabs [data-type=nfa]').title = 'אוטומט סופי לא דטרמיניסטי' + (on ? ', כולל מעברי ε' : '') + ' (Alt+2)';
     },
 
     showModal(title, html) {
@@ -98,6 +124,9 @@
           case 'save': this.toggleMenu('save-menu', null, false); this.saveFile(); break;
           case 'export-svg': this.toggleMenu('save-menu', null, false); this.exportSVG(); break;
           case 'save-task': this.toggleMenu('save-menu', null, false); this.taskUI.saveTaskFile(); break;
+          case 'settings-menu': this.toggleMenu('settings-menu', el); break;
+          case 'toggle-eps': this.setEps(!M.epsMoves()); break;
+          case 'eps-on': this.setEps(true); break;
           case 'lang-menu': this.toggleMenu('lang-menu', el); break;
           case 'lang-auto': this.toggleMenu('lang-menu', null, false); this.langPanel.open('auto', { fresh: true }); break;
           case 'lang-practice': this.toggleMenu('lang-menu', null, false); this.langPanel.open('practice', { fresh: true }); break;
@@ -114,7 +143,7 @@
           case 'zoom-out': this.canvas.zoomBy(1 / 1.2); break;
           case 'zoom-reset': this.canvas.zoomBy(1 / this.machine.view.zoom); break;
           case 'add-state': this.addStateCenter(); break;
-          case 'load-example': { const ex = EX.EXAMPLES.find((e) => e.type === this.active); if (ex) this.loadExample(ex.id); break; }
+          case 'load-example': { const ex = EX.list().find((e) => e.type === this.active); if (ex) this.loadExample(ex.id); break; }
           case 'run-tests': this.runPanel.runTests(); break;
         }
       };

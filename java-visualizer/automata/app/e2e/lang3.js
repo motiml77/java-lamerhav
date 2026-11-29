@@ -70,6 +70,8 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.equal(await text('#lang-class'), 'חסרת הקשר, לא רגולרית');
     await build();
     assert.equal((await machine()).type, 'pda');
+    // ההגדרה "מסעי ε" כבויה (ברירת המחדל): כל מעבר קורא אות, והמכונה תקינה
+    assert.deepEqual(await p.evaluate(() => [AutomataModel.epsMoves(), AutomataModel.epsMovesIn(App.machine).length, App.issues.filter((i) => i.level === 'error').length]), [false, 0, 0]);
     await p.fill('#word-input', 'abb');
     await p.press('#word-input', 'Enter');
     await p.click('[data-run=end]');

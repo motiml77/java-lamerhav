@@ -27,16 +27,18 @@ test('ארבעה נושאים, לפחות 8 שאלות בכל אחד, מהקל �
   assert.equal(new Set(B.questions.map((q) => q.id)).size, B.questions.length, 'מזהים ייחודיים');
   for (const q of B.questions) {
     assert.ok(q.title && q.question.intro && q.question.sections.length && q.alphabet.length, q.id);
-    assert.ok(B.machineSections(q).length >= 1, q.id + ': יש סעיף שבונים בו מכונה');
+    // שאלה בלי סעיף שבונים בו מותרת (ניתוח של מכונה נתונה, הוכחה). אם יש סעיפים כאלה, לפחות אחד מסוג הנושא
+    const ms = B.machineSections(q);
+    if (ms.length) assert.ok(ms.some((s) => B.machineType(s) === q.topic), q.id + ': יש סעיף שבונים בו מכונה מסוג הנושא');
+    else assert.ok(q.question.sections.every((s) => s.kind === 'explain' || s.kind === 'words'), q.id);
     q.question.sections.forEach((s, i) => {
-      assert.equal(s.label, 'אבגד'[i], q.id + ': סעיפים א, ב, ג לפי הסדר');
+      assert.equal(s.label, 'אבגדהוזחטי'[i], q.id + ': סעיפים א, ב, ג לפי הסדר');
       assert.ok(s.text && s.hint, q.id + ' ' + s.label + ': נוסח ורמז');
       assert.ok(['build', 'tm-output', 'words', 'explain'].includes(s.kind), q.id + ' ' + s.label);
       if (s.kind === 'build') assert.ok(['dfa', 'nfa', 'pda', 'tm'].includes(s.machine), q.id);
       if (s.kind === 'explain') assert.ok(s.answer, q.id + ': תשובה לדוגמה');
-      if (s.label === 'א') assert.equal(B.machineType(s), q.topic, q.id + ': סעיף א בונה מכונה מסוג הנושא');
       // כללי הכתיבה מימין לשמאל (כמו ב-bank/README.md): בלי מקף ארוך, בלי נקודה אחרי מספר בסוף שורה
-      for (const t of [s.text, s.hint, s.answer || '', q.question.intro]) {
+      for (const t of [s.text, s.hint, s.answer || '', q.question.intro, (s.given || {}).caption || '', (q.question.given || {}).caption || '']) {
         assert.ok(!/[—!]/.test(t), q.id + ': בלי מקף ארוך וסימן קריאה');
         assert.ok(!/[0-9]\.\s*$/m.test(t), q.id + ': בלי נקודה אחרי מספר בסוף שורה');
       }

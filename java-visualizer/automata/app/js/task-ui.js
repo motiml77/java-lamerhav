@@ -32,6 +32,11 @@
       if (!ast) return note('הנוסחה של המשימה לא נקראת. פותחים את "עריכת הנוסחה" ומתקנים.', 'err');
       if (!m.states.length) return note('אין עדיין מכונה על הקנבס. לחיצה כפולה מוסיפה מצב.');
       const errs = app.issues.filter((i) => i.level === 'error');
+      // מסעי ε כבויים ובמכונה יש כאלה: לא בודקים מול הנוסחה (זו לא "טעות" של התלמיד), ומציעים להדליק
+      if (errs.length && errs[0].code === 'EPSILON_DISABLED') {
+        this.strip.showCard({ text: 'קודם צריך לתקן את המכונה: ' + errs[0].text, kind: 'err', html: '<div class="tc-acts"><button type="button" class="btn secondary sm" data-cmd="eps-on">הדלקת מסעי ε</button></div>' });
+        return Promise.resolve(null);
+      }
       if (errs.length) return note('קודם צריך לתקן את המכונה: ' + errs[0].text, 'err');
       this.run = null;
       return new Promise((resolve) => {
@@ -111,13 +116,15 @@
     /** המכונה של הפתרון: במאגר הפתרון השמור של הסעיף, אחרת מכונה שנבנית מהנוסחה. null + הסבר אם אין */
     solutionMachine() {
       const app = this.app, m = app.machine, bf = app.bankFloat, B = root.AutomataBank;
-      if (bf && bf.q && bf.isOpen()) { const s = B.section(bf.q, bf.label); if (s && s.reference) { const r = B.referenceMachine(bf.q, s); r.language = Object.assign({}, m.language, { mode: 'solution', locked: true }); delete r.language.check; return { machine: r }; } }
+      if (bf && bf.q && bf.isOpen()) { const s = B.section(bf.q, bf.label); if (s && s.reference) { const r = B.referenceMachine(bf.q, s), note = B.sec(s).reference.note; r.language = Object.assign({}, m.language, { mode: 'solution', locked: true }, note ? { note } : {}); delete r.language.check; return { machine: r }; } }
       const ast = this.ast(m);
       if (!ast) return { reason: 'הנוסחה לא נקראת.' };
       const r = L.build(ast);
       if (!r.ok) return { reason: r.reason, sample: L.sample(ast) };
-      r.machine.language = { text: T.of(m).formula, mode: 'solution', locked: true, allowBuild: false };
-      return { machine: r.machine };
+      // מסעי ε כבויים, והמשימה היא לבנות אסל"ד: הפתרון הוא אסל"ד (של הביטוי הרגולרי, או האס"ד המינימלי בלי המלכודת). אחרת כמו תמיד
+      const sol = r.kind === 'dfa' && m.type === 'nfa' && !M.epsMoves() ? L.nfaOf(ast, r.machine) : r.machine;
+      sol.language = Object.assign({ text: T.of(m).formula, mode: 'solution', locked: true, allowBuild: false }, r.note ? { note: r.note } : {});
+      return { machine: sol };
     }
     async solution() {
       const ok = await D.confirm({ title: 'להציג פתרון לדוגמה?', html: 'הפתרון נפתח בחלון נפרד, לצפייה. המכונה שלך נשארת כאן כמו שהיא.', ok: 'הצגת הפתרון' });

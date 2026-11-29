@@ -61,15 +61,19 @@ test('כל התבניות: הסיווג נכון, והמכונה שנבנית ש
   for (const t of L.TEMPLATES) {
     const ast = P(t.text);
     assert.equal(L.analyze(ast).cls, t.cls, t.name);
-    const r = L.build(ast);
-    if (!t.builds) { assert.equal(r.ok, false, t.name); assert.match(r.reason, /עוד לא נתמכת/); continue; }
-    assert.ok(r.ok, t.name + ': ' + r.reason);
-    assert.equal(r.machine.type, t.builds, t.name);
-    assert.deepEqual(M.validate(r.machine).filter((i) => i.level === 'error'), [], t.name + ' בלי שגיאות תקינות');
-    const v = sameAsOracle(r.machine, ast, t.builds === 'dfa' ? 2500 : 1200, t.name);
-    assert.ok(v.maxLen >= (ast.alphabet.length >= 4 ? 4 : ast.alphabet.length === 3 ? 6 : 9) && (v.count > 300 || ast.alphabet.length === 1), t.name + ': נבדק עד אורך ' + v.maxLen);
-    assert.ok(r.machine.tests.length >= 3 && S.runTests(r.machine, r.machine.tests).every((x) => x.pass), t.name + ': הבדיקות שצורפו עוברות');
-    assert.equal(r.machine.language.text, t.text);
+    // בשני המצבים של ההגדרה "מסעי ε": כבויה (ברירת המחדל; אוטומט מחסנית בלי מעבר שלא קורא אות) ודלוקה (הבנייה הקלאסית)
+    for (const eps of [false, true]) {
+      const r = L.build(ast, { eps }), tag = t.name + (eps ? ' (מסעי ε דלוקים)' : ' (מסעי ε כבויים)');
+      if (!t.builds) { assert.equal(r.ok, false, tag); assert.match(r.reason, /עוד לא נתמכת/); continue; }
+      assert.ok(r.ok, tag + ': ' + r.reason);
+      assert.equal(r.machine.type, t.builds, tag);
+      assert.deepEqual(M.validate(r.machine, { eps }).filter((i) => i.level === 'error'), [], tag + ' בלי שגיאות תקינות');
+      if (!eps) assert.equal(M.epsMovesIn(r.machine).length, 0, tag + ': בלי מסעי ε');
+      const v = sameAsOracle(r.machine, ast, t.builds === 'dfa' ? 2500 : 1200, tag);
+      assert.ok(v.maxLen >= (ast.alphabet.length >= 4 ? 4 : ast.alphabet.length === 3 ? 6 : 9) && (v.count > 300 || ast.alphabet.length === 1), tag + ': נבדק עד אורך ' + v.maxLen);
+      assert.ok(r.machine.tests.length >= 3 && S.runTests(r.machine, r.machine.tests).every((x) => x.pass), tag + ': הבדיקות שצורפו עוברות');
+      assert.equal(r.machine.language.text, t.text);
+    }
   }
 });
 
@@ -91,12 +95,15 @@ test('אוטומטי מחסנית: עוד משפחות (קבועים, יחסים
   for (const f of fs) {
     const ast = P(f);
     assert.equal(L.analyze(ast).cls, 'cf', f);
-    const r = L.build(ast);
-    assert.ok(r.ok, f + ': ' + r.reason);
-    sameAsOracle(r.machine, ast, 1200, f);
+    for (const eps of [false, true]) {
+      const r = L.build(ast, { eps });
+      assert.ok(r.ok, f + ': ' + r.reason);
+      assert.equal(M.epsMovesIn(r.machine).length > 0, eps, f + (eps ? ': הבנייה הקלאסית, עם מסעי ε' : ': בלי מסעי ε'));
+      sameAsOracle(r.machine, ast, 1200, f);
+    }
   }
-  const m = L.build(P('a^n b^n')).machine;
-  assert.equal(m.states.length, 3, 'aⁿbⁿ הקלאסי: שלושה מצבים');
+  assert.equal(L.build(P('a^n b^n'), { eps: true }).machine.states.length, 3, 'aⁿbⁿ הקלאסי (מסעי ε דלוקים): שלושה מצבים');
+  assert.equal(L.build(P('a^n b^n'), { eps: false }).machine.states.length, 4, 'aⁿbⁿ בלי מסעי ε: ארבעה מצבים');
 });
 
 test('מכונת טיורינג ל-aⁿbⁿcⁿ, ומה שלא נתמך נאמר ביושר', () => {

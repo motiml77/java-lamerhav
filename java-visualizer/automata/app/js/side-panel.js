@@ -97,17 +97,19 @@
       const type = m.type;
       const multi = type === 'pda' || type === 'tm';
       const value = multi ? t.labels.map((l) => M.formatLabel(type, l)).join('\n') : t.labels.map((l) => M.formatLabel(type, l)).join(', ');
+      const eps = M.epsMoves();         // מסעי ε (ההגדרה). כבויים: אין ε באסל"ד, ובאוטומט מחסנית ε רק בשליפה ובדחיפה
       const help = {
         dfa: 'סמלים מופרדים בפסיק. באס"ד אין ε, ולכל אות מותר מעבר אחד מכל מצב.',
-        nfa: 'סמלים מופרדים בפסיק. ε (או eps) הוא מעבר בלי לקרוא אות.',
-        pda: 'כלל בכל שורה: <code dir="ltr">קלט,שליפה/דחיפה</code>. למשל <code dir="ltr">a,Z/AZ</code>: קוראים a, שולפים Z ודוחפים AZ (A למעלה). ε בכל מקום = כלום.',
+        nfa: eps ? 'סמלים מופרדים בפסיק. ε (או eps) הוא מעבר בלי לקרוא אות.' : 'סמלים מופרדים בפסיק. מסעי ε כבויים, ולכן אין כאן ε (אפשר להדליק אותם בהגדרות שבסרגל העליון).',
+        pda: 'כלל בכל שורה: <code dir="ltr">קלט,שליפה/דחיפה</code>. למשל <code dir="ltr">a,Z/AZ</code>: קוראים a, שולפים Z ודוחפים AZ (A למעלה). ' +
+          (eps ? 'ε בכל מקום = כלום.' : 'ε בשליפה או בדחיפה = כלום. מסעי ε כבויים, ולכן כל כלל קורא אות.'),
         tm: 'כלל בכל שורה: <code dir="ltr">קורא/כותב,כיוון</code>. למשל <code dir="ltr">1/0,L</code>. כיוון: R ימינה, L שמאלה, S נשאר.',
       }[type];
       return '<section class="sec"><div class="sec-kicker">מעבר</div><h4 class="edge-title" dir="ltr">' + esc(M.stateName(m, t.from)) + ' <span>→</span> ' + esc(M.stateName(m, t.to)) + '</h4>' +
         '<label class="field"><span>' + (multi ? 'כללים' : 'סמלים') + '</span>' +
         (multi ? '<textarea dir="ltr" class="mono" rows="' + Math.max(3, t.labels.length + 1) + '" data-field="labels" spellcheck="false">' + esc(value) + '</textarea>' : '<input type="text" dir="ltr" class="mono" data-field="labels" spellcheck="false" value="' + esc(value) + '">') +
         '</label><div class="field-err" id="labels-err" role="alert"></div>' +
-        (type !== 'dfa' ? '<div class="btn-row"><button type="button" class="chip-btn" data-act="insert" data-v="ε">הוספת ε</button>' + (type === 'pda' ? '<button type="button" class="chip-btn" data-act="insert" data-v="' + esc(m.stackStart) + '">' + esc(m.stackStart) + ' תחתית</button>' : '') + (type === 'tm' ? '<button type="button" class="chip-btn" data-act="insert" data-v="' + esc(m.blank) + '">' + esc(m.blank) + ' ריק</button>' : '') + '</div>' : '') +
+        (type !== 'dfa' ? '<div class="btn-row">' + (type !== 'nfa' || eps ? '<button type="button" class="chip-btn" data-act="insert" data-v="ε">הוספת ε</button>' : '') + (type === 'pda' ? '<button type="button" class="chip-btn" data-act="insert" data-v="' + esc(m.stackStart) + '">' + esc(m.stackStart) + ' תחתית</button>' : '') + (type === 'tm' ? '<button type="button" class="chip-btn" data-act="insert" data-v="' + esc(m.blank) + '">' + esc(m.blank) + ' ריק</button>' : '') + '</div>' : '') +
         '<p class="muted small help">' + help + '</p></section>' +
         '<section class="sec"><button type="button" class="btn danger-ghost sm block" data-act="delete">' + I.get('trash', 16) + '<span>מחיקת המעבר</span></button></section>';
     }
@@ -150,6 +152,8 @@
       return '<ul class="issues">' + order.map((x, i) => '<li class="' + x.level + '"><button type="button" data-act="pick-issue" data-i="' + is.indexOf(x) + '">' + I.get(x.level === 'error' ? 'x' : 'warn', 16) + '<span>' + esc(x.text) + '</span></button></li>').join('') + '</ul>' +
         (this.app.machine.type === 'dfa' && is.some((x) => x.code === 'MISSING_TRANSITIONS')
           ? '<div class="trap-box"><p>במקום מעברים חסרים אפשר להוסיף <b>מצב מלכודת</b>: מצב לא מקבל שכל מעבר חסר מוביל אליו, ומשם אין יציאה. השפה לא משתנה.</p><button type="button" class="btn secondary sm" data-act="trap">' + I.get('plus', 16) + '<span>השלמה עם מצב מלכודת</span></button></div>' : '') +
+        (is.some((x) => x.code === 'EPSILON_DISABLED')
+          ? '<div class="trap-box eps-box"><p>המכונה לא שונתה. אפשר לתקן את המעברים המסומנים, או להדליק את <b>מסעי ε</b> (ההגדרה נשמרת במחשב הזה).</p><button type="button" class="btn secondary sm" data-act="eps-on"><span>הדלקת מסעי ε</span></button></div>' : '') +
         '<p class="muted small pad">שגיאה (אדום) עוצרת את ההרצה. אזהרה (כתום) לא.</p>';
     }
 
@@ -165,6 +169,7 @@
         case 'delete': app.deleteSelection(); break;
         case 'keys': app.showHelp(); break;
         case 'trap': app.completeTrap(); break;
+        case 'eps-on': app.setEps(true); break;
         case 'accept-all': app.change('מצבים מקבלים', () => app.sel.states.forEach((id) => M.setAccepting(m, id, true))); break;
         case 'accept-none': app.change('ביטול קבלה', () => app.sel.states.forEach((id) => M.setAccepting(m, id, false))); break;
         case 'pick-edge': app.select([], [b.dataset.id]); break;

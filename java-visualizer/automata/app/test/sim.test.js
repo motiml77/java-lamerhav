@@ -5,7 +5,7 @@ const M = require('../js/model.js');
 const S = require('../js/sim.js');
 const { EXAMPLES, get } = require('../js/examples.js');
 
-const load = (id) => M.deserialize(get(id)).machine;
+const load = (id) => M.deserialize(get(id, true)).machine;   // הגרסאות עם ε (מסעי ε דלוקים), כמו שהיו
 
 test('אס"ד: מספר זוגי של a', () => {
   const m = load('even-a');
@@ -129,11 +129,11 @@ test('מכונת טיורינג: עצירה במצב לא מקבל, ומגבלת
 });
 
 test('runTests על כל הדוגמאות: כל הבדיקות עוברות', () => {
-  for (const ex of EXAMPLES) {
+  for (const ex of EXAMPLES) {   // מסעי ε דלוקים; בלי ε: test/eps.test.js
     const m = M.deserialize(ex).machine;
     const res = S.runTests(m, m.tests);
     for (const r of res) assert.ok(r.pass, ex.id + ' "' + r.word + '"');
-    const issues = M.validate(m).filter((i) => i.level === 'error');
+    const issues = M.validate(m, { eps: true }).filter((i) => i.level === 'error');
     assert.deepEqual(issues, [], ex.id + ' בלי שגיאות');
   }
 });

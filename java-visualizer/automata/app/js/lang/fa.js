@@ -91,7 +91,8 @@
 
   /** מרחיב אס"ד לאלפבית גדול יותר (אותיות חדשות מובילות למלכודת). */
   function widen(d, alphabet) {
-    if (alphabet.every((c) => d.alphabet.includes(c)) && alphabet.length === d.alphabet.length) return d;
+    // אותן אותיות באותו סדר: אין מה לשנות. אותן אותיות בסדר אחר (למשל ['1', '0'] מול ['0', '1']): העמודות מסודרות מחדש למטה
+    if (alphabet.length === d.alphabet.length && alphabet.every((c, i) => d.alphabet[i] === c)) return d;
     const dead = d.n;
     const tr = d.tr.map((row) => alphabet.map((c) => { const i = d.alphabet.indexOf(c); return i < 0 ? dead : row[i]; }));
     tr.push(alphabet.map(() => dead));

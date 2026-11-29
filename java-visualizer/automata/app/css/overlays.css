@@ -86,6 +86,10 @@ textarea.ie-input { height: auto; padding: 6px 8px; line-height: 1.5; resize: no
 .sym-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .sym-chip.eps { border-style: dashed; }
 .sym-chip.eps[aria-pressed="true"] { border-style: solid; }
+/* מסעי ε כבויים, והמעבר כבר עם ε: הצ'יפ מסומן כאסור (לחיצה מבטלת אותו) */
+.sym-chip.eps.off { border-color: var(--err); color: var(--err); }
+.sym-chip.eps.off[aria-pressed="true"] { background: var(--err-soft); color: var(--err); border-style: dashed; }
+.rule input.bad { border-color: var(--err); }
 .sym-chip.ghost { border-style: dashed; color: var(--muted); font-size: 12px; }
 .sym-chip.clash::after { content: ""; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--now); border: 2px solid var(--raised); }
 .new-row { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
