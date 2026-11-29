@@ -103,8 +103,10 @@ test('המכונה שנבנית מהשפה עוברת את הבדיקה מול �
   for (const t of L.TEMPLATES) {
     if (!t.builds) continue;
     const ast = P(t.text);
-    const r = L.check(L.build(ast).machine, ast);
-    assert.ok(r.ok, t.name);
-    assert.equal(r.exact, t.builds === 'dfa', t.name);
+    for (const eps of [false, true]) {           // ההגדרה "מסעי ε": כבויה (ברירת המחדל) ודלוקה
+      const r = L.check(L.build(ast, { eps }).machine, ast);
+      assert.ok(r.ok, t.name);
+      assert.equal(r.exact, t.builds === 'dfa', t.name);
+    }
   }
 });

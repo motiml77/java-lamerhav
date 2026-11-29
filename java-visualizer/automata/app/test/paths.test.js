@@ -10,8 +10,8 @@ const { get } = require('../js/examples.js');
 
 const show = (m, ps) => ps.map((p) => p.n + ':' + M.stateName(m, p.state) + '@' + p.pos + (p.stack != null ? '[' + p.stack + ']' : '') + ' ' + p.status + (p.letter ? ' ' + p.letter : ''));
 
-test('אוטומט מחסנית ל-aⁿbⁿ ∪ bⁿaⁿ על bbaa: דרך אחת מקבלת, השאר נתקעות על b', () => {
-  const m = L.machineFor(L.parse('a^n b^n ∪ b^n a^n'));
+test('אוטומט מחסנית ל-aⁿbⁿ ∪ bⁿaⁿ (מסעי ε דלוקים) על bbaa: דרך אחת מקבלת, השאר נתקעות על b', () => {
+  const m = L.machineFor(L.parse('a^n b^n ∪ b^n a^n'), { eps: true });
   const tr = S.run(m, 'bbaa');
   assert.equal(tr.result, 'accept');
   assert.deepEqual(show(m, P.paths(tr, 1, m)), ['1:q1@0[Z] active', '2:q2@0[Z] active']);
@@ -24,8 +24,22 @@ test('אוטומט מחסנית ל-aⁿbⁿ ∪ bⁿaⁿ על bbaa: דרך אח�
   assert.equal(win.edges.length, 7);
 });
 
-test('abba נדחית: כל הדרכים נתקעות, ולכל אחת האות שבה נתקעה', () => {
-  const m = L.machineFor(L.parse('a^n b^n ∪ b^n a^n'));
+test('אותו אוטומט בלי מסעי ε (ברירת המחדל): האות הראשונה בוחרת חלק, ואין דרכים שנפתחות בלי לקרוא', () => {
+  const m = L.machineFor(L.parse('a^n b^n ∪ b^n a^n'), { eps: false });
+  const tr = S.run(m, 'bbaa');
+  assert.equal(tr.result, 'accept');
+  assert.equal(tr.steps.length, 5, 'צעד לכל אות');
+  assert.deepEqual(show(m, P.paths(tr, 0, m)), ['1:q0@0[Z] active']);
+  assert.deepEqual(show(m, P.paths(tr, 1, m)), ['1:q3@1[XZ] active']);       // b דוחף X ובוחר את החלק bⁿaⁿ
+  assert.deepEqual(show(m, P.paths(tr, 4, m)), ['1:q5@4[Z] accepted']);     // ה-a ששולף את X מגיע למצב המקבל
+  const bad = S.run(m, 'abba');
+  assert.equal(bad.result, 'reject');
+  const fin = P.paths(bad, bad.steps.length - 1, m);
+  assert.ok(fin.length === 1 && fin[0].status === 'stuck' && fin[0].letter === 'b', JSON.stringify(show(m, fin)));
+});
+
+test('abba נדחית (מסעי ε דלוקים): כל הדרכים נתקעות, ולכל אחת האות שבה נתקעה', () => {
+  const m = L.machineFor(L.parse('a^n b^n ∪ b^n a^n'), { eps: true });
   const tr = S.run(m, 'abba');
   assert.equal(tr.result, 'reject');
   const fin = P.paths(tr, tr.steps.length - 1, m);

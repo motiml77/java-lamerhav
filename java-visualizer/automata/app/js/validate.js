@@ -33,8 +33,8 @@
       for (const { t, labels } of M.epsMovesIn(m)) {
         const where = name(t.from) + ' → ' + name(t.to);
         add('error', 'EPSILON_DISABLED', m.type === 'nfa'
-          ? 'במעבר ' + where + ' יש ε, אבל מסעי ε כבויים. ' + M.EPS_HOW + ', או להחליף את ה-ε באותיות.'
-          : 'במעבר ' + where + ' יש כלל שלא קורא אות (' + labels.map((l) => M.formatLabel('pda', l)).join(' ; ') + '), אבל מסעי ε כבויים, ובאוטומט מחסנית כל מעבר קורא אות. ' + M.EPS_HOW + '.',
+          ? 'במעבר ' + where + ' יש ε, אבל מסעי ε כבויים. ' + M.EPS_HOW + ', או להחליף את ה-ε באות.'
+          : 'במעבר ' + where + ' ' + (labels.length === 1 ? 'הכלל ' : 'הכללים ') + labels.map((l) => M.formatLabel('pda', l)).join(' ; ') + (labels.length === 1 ? ' לא קורא אות' : ' לא קוראים אות') + ', אבל מסעי ε כבויים. ' + M.EPS_HOW + ', או לתת לכלל אות לקרוא.',
         [], [t.id]);
       }
     }

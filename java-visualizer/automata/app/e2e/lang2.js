@@ -25,7 +25,6 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   await p.waitForSelector('#guide:not([hidden])');
   await p.evaluate(() => document.fonts.ready);
   await p.click('#guide [data-g=close]');
-  await H.epsOn(p);              // אוטומט מחסנית שהתוכנה בונה (עם מעברים שלא קוראים אות): מסעי ε דלוקים
   await p.evaluate(() => { App.loadFirstExample(); App.history[App.active] = { past: [], future: [] }; document.querySelectorAll('.toast').forEach((t) => t.remove()); });   // פתיחה ראשונה ריקה (סבב 11): הדוגמה הראשונה כמו פעם
   await H.openEditor(p);
   const shot = async (name) => { await p.waitForTimeout(350); await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove())); await p.screenshot({ path: path.join(OUT, name + '.png') }); };
@@ -60,6 +59,8 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.equal(m.type, 'pda');
     assert.ok(m.states <= 8, 'מצבים: ' + m.states);
     assert.match(await toast(), /נבנה אוטומט מחסנית עם \d+ מצבים\. הוא נבדק מול הנוסחה/);
+    // ההגדרה "מסעי ε" כבויה (ברירת המחדל): האוטומט שנבנה תקין, וכל מעבר בו קורא אות
+    assert.deepEqual(await p.evaluate(() => [AutomataModel.epsMoves(), AutomataModel.epsMovesIn(App.machine).length, App.issues.filter((i) => i.level === 'error').length]), [false, 0, 0]);
     await p.fill('#word-input', 'aabccc');
     await p.press('#word-input', 'Enter');
     await p.click('[data-run=end]');
@@ -109,6 +110,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.deepEqual((await words('#lang-live .ll-row:nth-child(1)')).slice(0, 3), ['ε', 'ab', 'ba']);
     await build();
     assert.equal((await machine()).type, 'pda');
+    assert.deepEqual(await p.evaluate(() => [AutomataModel.epsMovesIn(App.machine).length, App.issues.filter((i) => i.level === 'error').length]), [0, 0], 'איחוד בלי מסעי ε: האות הראשונה בוחרת חלק');
     await p.fill('#word-input', 'bbaa');
     await p.press('#word-input', 'Enter');
     await p.click('[data-run=end]');
