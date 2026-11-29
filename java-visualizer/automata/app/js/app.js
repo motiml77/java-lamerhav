@@ -37,6 +37,7 @@
       $('[data-cmd=undo]').innerHTML = I.get('undo');
       $('[data-cmd=redo]').innerHTML = I.get('redo');
       $('[data-cmd=help]').innerHTML = I.get('help');
+      root.AutomataSettings.loadEps(store);              // "מסעי ε" (ברירת מחדל: כבויים), לפני כל בדיקת תקינות ודוגמה
       this.load();
       this.canvas = new root.CanvasView(this, $('#stage'));
       this.langPanel = new root.LangPanel(this);
@@ -53,6 +54,7 @@
       root.Guide.init(this);
       this.bindTop();
       this.bindKeys();
+      this.renderSettings();
       this.renderExamplesMenu();
       this.switchType(this.active, true);
       root.Layout.init(this);                            // גדלים שהמשתמש קבע, וקיפול פאנל הצד
@@ -301,14 +303,14 @@
     },
 
     loadExample(id) {
-      const ex = EX.get(id);
+      const ex = EX.get(id);           // לפי ההגדרה "מסעי ε": כבויים, הגרסה בלי ε של הדוגמה
       if (!ex) return;
       const m = M.deserialize(ex).machine;
       this.loadMachine(m, 'טעינת דוגמה', ex.sampleWord || '');
       this.toast('נטענה הדוגמה "' + ex.name + '"');
     },
 
-    loadFirstExample() { const ex = EX.EXAMPLES.find((e) => e.type === this.active); if (ex) this.loadExample(ex.id); },
+    loadFirstExample() { const ex = EX.list().find((e) => e.type === this.active); if (ex) this.loadExample(ex.id); },
 
     newMachine() {
       const type = this.active;

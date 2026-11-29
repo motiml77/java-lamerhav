@@ -22,6 +22,7 @@
 
   /** הכרטיס של סעיף (בחלון המאגר ובחלון הצף). extra: מה שבא אחרי הנוסח (כפתורים, בדיקה) */
   function sectionBody(q, s) {
+    s = B.sec(s);        // מסעי ε דלוקים: הנוסח של פעם (עם ε), אם יש לסעיף
     let h = '<div class="bk-text">' + rtl(s.text) + '</div>';
     if (s.language) {
       h += '<div class="bk-lang"><div class="bk-formula" dir="ltr">' + formula(s.language) + '</div>' +

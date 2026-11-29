@@ -257,7 +257,10 @@
         const kind = this.kind || 'dfa';
         const choice = r.kind === 'dfa' ? '<span class="ld-kind" role="radiogroup" aria-label="סוג האוטומט"><label><input type="radio" name="ld-kind" value="dfa"' + (kind === 'dfa' ? ' checked' : '') + '><span>אס"ד מינימלי</span></label>' +
           '<label><input type="radio" name="ld-kind" value="nfa"' + (kind === 'nfa' ? ' checked' : '') + '><span>אסל"ד</span></label></span>' : '<span class="muted small">ייבנה ' + esc(TT(r.kind)) + '</span>';
-        el.innerHTML = flash + choice + '<span class="ld-sp"></span><button type="button" class="btn primary" data-l="build">' + I.get('transition', 16) + '<span>בנה אוטומט</span></button>';
+        // הבנייה של אוטומט מחסנית משתמשת במעברים שלא קוראים אות. מסעי ε כבויים: אומרים את זה לפני הבנייה (המכונה תסומן כשגויה)
+        const epsNote = !M.epsMoves() && r.machine && M.epsMovesIn(r.machine).length
+          ? '<p class="ld-why ld-eps">באוטומט שהתוכנה בונה יש מעברים שלא קוראים אות (ε). מסעי ε כבויים, ולכן הוא יסומן כשגוי עד שמדליקים אותם. <button type="button" class="link" data-l="eps-on">הדלקת מסעי ε</button></p>' : '';
+        el.innerHTML = flash + epsNote + choice + '<span class="ld-sp"></span><button type="button" class="btn primary" data-l="build">' + I.get('transition', 16) + '<span>בנה אוטומט</span></button>';
       } else {
         const type = this.pickType || root.AutomataTask.typeFor(an.cls === 'unknown' && this.plan && this.plan.ok ? (this.plan.kind === 'dfa' ? 'regular' : 'cf') : an.cls);
         el.innerHTML = flash + '<label class="ld-type"><span>בונים</span><select id="ld-type">' + M.TYPES.map((t) => '<option value="' + t + '"' + (t === type ? ' selected' : '') + '>' + esc(M.TYPE_INFO[t].long) + '</option>').join('') + '</select></label>' +
@@ -281,6 +284,7 @@
       if (act === 'close') this.close();
       else if (act === 'build') this.build();
       else if (act === 'start') this.start();
+      else if (act === 'eps-on') this.app.setEps(true);
       else if (act === 'to-practice') { this.draft.mode = 'practice'; this.body.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.mode === 'practice'))); this.renderFoot(); }
     }
 

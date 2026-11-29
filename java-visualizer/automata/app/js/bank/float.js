@@ -141,7 +141,7 @@
         extra = '<textarea class="bf-text" data-bf-text="' + L0 + '" rows="3" placeholder="כותבים כאן את ההסבר">' + esc(p.text(q.id, L0)) + '</textarea>' +
           '<label class="check"><input type="checkbox" data-bf-done="' + L0 + '"' + (p.sectionDone(q.id, L0) ? ' checked' : '') + '><span>סיימתי את הסעיף</span></label>';
       }
-      const hint = this.hints.has(L0) ? '<div class="bf-hint"><div>' + rtl(s.kind === 'explain' ? s.answer : s.hint) + '</div>' + (isM ? '<button type="button" class="link" data-bf-solution="' + L0 + '">הצגת פתרון לדוגמה (בחלון נפרד)</button>' : '') + '</div>' : '';
+      const hint = this.hints.has(L0) ? '<div class="bf-hint"><div>' + rtl(s.kind === 'explain' ? s.answer : B.sec(s).hint) + '</div>' + (isM ? '<button type="button" class="link" data-bf-solution="' + L0 + '">הצגת פתרון לדוגמה (בחלון נפרד)</button>' : '') + '</div>' : '';
       return '<section class="bk-card bf-sec' + (active ? ' active' : '') + '" id="bf-sec-' + L0 + '"><h3>סעיף ' + L0 + '\'' + V.vMark(p.sectionDone(q.id, L0), 'הסעיף נפתר') + (active && isM ? '<span class="bf-oncanvas">על הקנבס</span>' : '') + '</h3>' +
         V.sectionBody(q, s) + extra + '<div class="bf-acts">' + act + '</div>' + hint + this.resultHTML(s) + '</section>';
     }

@@ -32,6 +32,11 @@
       if (!ast) return note('הנוסחה של המשימה לא נקראת. פותחים את "עריכת הנוסחה" ומתקנים.', 'err');
       if (!m.states.length) return note('אין עדיין מכונה על הקנבס. לחיצה כפולה מוסיפה מצב.');
       const errs = app.issues.filter((i) => i.level === 'error');
+      // מסעי ε כבויים ובמכונה יש כאלה: לא בודקים מול הנוסחה (זו לא "טעות" של התלמיד), ומציעים להדליק
+      if (errs.length && errs[0].code === 'EPSILON_DISABLED') {
+        this.strip.showCard({ text: 'קודם צריך לתקן את המכונה: ' + errs[0].text, kind: 'err', html: '<div class="tc-acts"><button type="button" class="btn secondary sm" data-cmd="eps-on">הדלקת מסעי ε</button></div>' });
+        return Promise.resolve(null);
+      }
       if (errs.length) return note('קודם צריך לתקן את המכונה: ' + errs[0].text, 'err');
       this.run = null;
       return new Promise((resolve) => {
