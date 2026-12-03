@@ -13,7 +13,7 @@
   // גם סימני הסרט של מכונת טיורינג (Δ ריק, ⊢, $), חזקות ואינדקסים (aⁱ, L₁, L̄), ו-? באמצע (w?w), כדי שסרט כמו "a[1]1Δ" או "aⁱbʲ"
   // יוצגו כולם משמאל לימין
   const SUP = 'ᴿⁿᵐᵏ²⁺ⁱʲˢʳˣʸᶻᵖᵗ⁰¹³⁴⁵⁶⁷⁸⁹⁻₀₁₂₃₄₅₆₇₈₉ₖₙ';
-  const C = 'A-Za-z0-9Σε' + SUP + '_#Δ⊢$∅';
+  const C = 'A-Za-z0-9Σε' + SUP + '_#Δ⊢$∅^…';
   const RUN = new RegExp('([' + C + '({[⌊∪∩∈∉|=≠≡≥≤<>+*/·−\'"][' + C + '(){}[\\]⌊⌋∪∩∈∉|=≠≡≥≤<>+*/·−%\'", ?̄]*[' + C + ')}\\]⌋∪∩*\'"̄]|[' + C + '])');
   /** קטע לטיני שמתחיל ב-( או נגמר ב-) בלי בן זוג בתוכו (למשל "aaa)" בתוך "(אין בה aaa)"): הסוגר נשאר מחוץ לקטע, כדי שיתהפך כמו בעברית */
   const OPEN = '({[', CLOSE = ')}]';
@@ -23,7 +23,34 @@
     while (x.length > 1 && OPEN.includes(x[0]) && count(x, x[0]) > count(x, CLOSE[OPEN.indexOf(x[0])])) { pre += x[0]; x = x.slice(1); }
     while (x.length > 1 && CLOSE.includes(x[x.length - 1]) && count(x, x[x.length - 1]) > count(x, OPEN[CLOSE.indexOf(x[x.length - 1])])) { post = x[x.length - 1] + post; x = x.slice(0, -1); }
     const t = x.replace(/[\s,]+$/, ''), tail = x.slice(t.length);
-    return esc(pre) + '<bdi dir="ltr" class="bk-sym">' + esc(t) + '</bdi>' + esc(tail) + esc(post);
+    const m = math(t);
+    return esc(pre) + '<bdi dir="ltr" class="bk-sym' + (m === esc(t) ? '' : ' bk-math') + '">' + m + '</bdi>' + esc(tail) + esc(post);
+  }
+  /**
+   * חזקות ואינדקסים כמו בכתב יד: a^n, a^2n, a^(i₁), a^{n+m}, i_k וגם התווים העיליים / התחתיים (aⁿ, b²ˢ, L₁) — מוצגים
+   * במספר קטן למעלה / למטה (<sup>, <sub>), ולא עם ^ ו-_ . מחזיר HTML (הטקסט עצמו כבר בטוח: עובר esc)
+   */
+  const UP = { 'ᴿ': 'R', 'ⁿ': 'n', 'ᵐ': 'm', 'ᵏ': 'k', '²': '2', '⁺': '+', 'ⁱ': 'i', 'ʲ': 'j', 'ˢ': 's', 'ʳ': 'r', 'ˣ': 'x', 'ʸ': 'y', 'ᶻ': 'z', 'ᵖ': 'p', 'ᵗ': 't', '⁰': '0', '¹': '1', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−' };
+  const DOWN = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₖ': 'k', 'ₙ': 'n' };
+  const UPS = new RegExp('[' + Object.keys(UP).join('') + ']+', 'g'), DOWNS = new RegExp('[' + Object.keys(DOWN).join('') + ']+', 'g');
+  function math(t) {
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (c === '^' && i + 1 < t.length) {
+        const open = t[i + 1], close = open === '(' ? ')' : open === '{' ? '}' : '';
+        if (close) {   // ^( ... ) / ^{ ... } עם סוגריים מקוננים
+          let d = 0, j = i + 1;
+          for (; j < t.length; j++) { if (t[j] === open) d++; else if (t[j] === close && --d === 0) break; }
+          if (j < t.length) { out += '<sup>' + math(t.slice(i + 2, j)) + '</sup>'; i = j; continue; }
+        }
+        const k = /^(?:[0-9]*[A-Za-z]|[0-9]+|[*+R])/.exec(t.slice(i + 1));   // ^n, ^2n, ^3, ^*, ^R
+        if (k) { out += '<sup>' + esc(k[0]) + '</sup>'; i += k[0].length; continue; }
+      }
+      if (c === '_' && i > 0 && /[A-Za-z]/.test(t[i - 1]) && /^[a-z0-9](?![A-Za-z0-9])/.test(t.slice(i + 1))) { out += '<sub>' + esc(t[i + 1]) + '</sub>'; i++; continue; }   // i_k
+      out += esc(c);
+    }
+    return out.replace(UPS, (x) => '<sup>' + [...x].map((ch) => UP[ch]).join('') + '</sup>').replace(DOWNS, (x) => '<sub>' + [...x].map((ch) => DOWN[ch]).join('') + '</sub>');
   }
   const rtl = (t) => String(t || '').split('\n').map((line) => line.split(RUN).map((x, i) => (i % 2 ? runHTML(x) : esc(x))).join('')).join('<br>');
   const formula = (s) => { try { return L.pretty(L.parse(s)).html; } catch (e) { return esc(s); } };
@@ -106,7 +133,7 @@
   const codeHTML = (q) => (q.question.code ? '<div class="bk-code">' + q.question.code.map((c) => '<figure><figcaption>' + esc(c.lang) + '</figcaption><pre dir="ltr"><code>' + esc(c.text) + '</code></pre></figure>').join('') + '</div>' : '');
   const introHTML = (q) => '<div class="bk-card bk-intro">' + rtl(q.question.intro) + codeHTML(q) + givenHTML(q, null) + '</div>';
 
-  root.BankView = { esc, rtl, formula, word, chips, typeTag, dot, vMark, sectionBody, givenHTML, introHTML, zoom };
+  root.BankView = { esc, rtl, math, formula, word, chips, typeTag, dot, vMark, sectionBody, givenHTML, introHTML, zoom };
 
   class BankWindow {
     constructor(app) {

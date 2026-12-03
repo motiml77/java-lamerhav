@@ -54,4 +54,19 @@ async function check(p, timeout) {
  */
 const epsOn = (p) => p.evaluate(() => { App.setEps(true); document.querySelectorAll('.toast').forEach((t) => t.remove()); });
 
-module.exports = { openEditor, closeEditor, write, build, start, check, epsOn };
+/**
+ * הטקסט של אלמנט כפי שנכתב במאגר: חזקות ואינדקסים מוצגים ב-<sup> / <sub> (window.js), וכאן הם חוזרים לתווים העיליים /
+ * התחתיים (aⁱb, L₁), ואם אין תו כזה — ^( ). כך אפשר להשוות לנוסח של השאלה
+ */
+const plainText = (p, sel) => p.$eval(sel, (el) => {
+  const UP = { R: 'ᴿ', n: 'ⁿ', m: 'ᵐ', k: 'ᵏ', 2: '²', '+': '⁺', i: 'ⁱ', j: 'ʲ', s: 'ˢ', r: 'ʳ', x: 'ˣ', y: 'ʸ', z: 'ᶻ', p: 'ᵖ', t: 'ᵗ', 0: '⁰', 1: '¹', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '−': '⁻' };
+  const DOWN = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', k: 'ₖ', n: 'ₙ' };
+  const c = el.cloneNode(true);
+  for (let x; (x = [...c.querySelectorAll('sup, sub')].find((e) => !e.querySelector('sup, sub')));) {
+    const t = x.textContent, map = x.tagName === 'SUP' ? UP : DOWN, u = [...t].map((ch) => map[ch]);
+    x.replaceWith(u.every(Boolean) ? u.join('') : (x.tagName === 'SUP' ? '^(' : '_(') + t + ')');
+  }
+  return c.textContent;
+});
+
+module.exports = { openEditor, closeEditor, write, build, start, check, epsOn, plainText };

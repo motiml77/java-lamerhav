@@ -6,6 +6,7 @@
 'use strict';
 const assert = require('assert/strict');
 const { chromium } = require('playwright');
+const { plainText } = require('./helpers.js');
 const mock = require('./mock-launcher.js');
 
 (async () => {
@@ -30,7 +31,7 @@ const mock = require('./mock-launcher.js');
       if (!(await p.$('[data-bk-q="' + q.id + '"]'))) await p.click('[data-bk-topic=' + q.topic + ']');
       await p.click('[data-bk-q="' + q.id + '"]');
       await p.waitForSelector('.bk-qtitle');
-      const t = await p.textContent('.bk-qtitle');
+      const t = await plainText(p, '.bk-qtitle');
       if (!t.includes(q.title.slice(0, 6))) bad('title shown: ' + t);
       await p.click('[data-bk=create], [data-bk=fresh]');
       await p.waitForSelector('#bank-float:not([hidden])');

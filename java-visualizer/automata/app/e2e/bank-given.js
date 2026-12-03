@@ -8,6 +8,7 @@
 const path = require('path');
 const assert = require('assert/strict');
 const { chromium } = require('playwright');
+const { plainText } = require('./helpers.js');
 const mock = require('./mock-launcher.js');
 
 const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs', 'shots');
@@ -169,7 +170,7 @@ const OUT = process.env.SHOTS_DIR || path.resolve(__dirname, '..', '..', 'docs',
     await p.fill(sec('א') + ' textarea', 'w = aⁱb');
     await p.check(sec('א') + ' [data-bf-done]');
     await p.click(sec('א') + ' [data-bf-hint]');
-    assert.match(await p.textContent(sec('א') + ' .bf-hint'), /w = aⁱb/);
+    assert.match(await plainText(p, sec('א') + ' .bf-hint'), /w = aⁱb/);
     await shot('r16-float-explain');
   });
 

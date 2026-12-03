@@ -72,6 +72,10 @@
 .bk-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--fs-14); font-weight: 700; color: var(--accent-ink); }
 .bk-intro { background: var(--sunk); }
 .bk-sym { font-family: var(--mono); font-size: 0.94em; unicode-bidi: isolate; }
+/* נוסחה עם חזקות / אינדקסים: באותו גופן כמו התיבה של השפה, והמספרים הקטנים לא מרחיבים את השורה */
+.bk-sym.bk-math { font-family: inherit; font-size: 1.04em; }
+.bk-sym sup, .bk-sym sub { font-size: 0.72em; line-height: 0; }
+.bk-sym sup sub, .bk-sym sup sup { font-size: 0.9em; }
 .bk-lang { margin-top: 10px; display: grid; gap: 6px; }
 .bk-formula { padding: 10px 12px; border-radius: var(--r-md); background: var(--sunk); border: 1px solid var(--line); font-size: 16px; text-align: center; overflow-x: auto; }
 .bk-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: var(--fs-12); color: var(--muted); margin-top: 6px; }
