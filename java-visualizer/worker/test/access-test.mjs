@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify, createHash, randomBytes } from 'node:crypto';
 import worker from '../src/index.js';
 import { _test as accessTest } from '../src/access/index.js';
+import { db } from '../src/access/firestore.js';
 
 const FS = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8181';
 const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
@@ -309,6 +310,40 @@ await test('חשבון שעוד לא מורה: not-teacher → בקשת הרשא
   assert.equal((await call('POST', '/v1/admin/teacher', { token: admin, body: { email: 'newteacher@test.dev', phone: '12345' } })).status, 400);
   assert.equal((await call('POST', '/v1/admin/teacher', { token: admin, body: { email: 'newteacher@test.dev', phone: '052-9876543' } })).status, 200);
   assert.equal((await call('GET', '/v1/admin/teachers', { token: admin })).body.teachers.find(x => x.email === 'newteacher@test.dev').phone, '0529876543');
+});
+
+await test('נכנס כתלמיד, ביקש הרשאת מורה וקיבל אישור: אותו כרטיס במחשב נהיה מורה בבדיקה הבאה (בלי "מחובר כתלמיד"); מורה שלוחץ "תלמיד" — נכנס כמורה', async () => {
+  const email = 'was.student@test.dev';
+  const st = await signIn(email, 'student');
+  assert.ok(st.token && st.profile.role === 'student', JSON.stringify(st));
+  const before = await call('POST', '/v1/access/check', { body: { token: st.token, machine: st.machine, caps: ['classroom', 'register'] } });
+  assert.equal(before.body.profile.role, 'student');
+  // עוד לא מורה: כניסת מורה — not-teacher, והכרטיס של התלמיד נשאר תלמיד
+  assert.equal((await signIn(email, 'teacher', st.machine)).status, 'not-teacher');
+  const tok = await idToken(email, 'מורה לשעבר תלמיד');
+  await call('POST', '/v1/me/request', { token: tok, body: { kind: 'teacher', school: 'תיכון', phone: '050-1112233' } });
+  const open = (await call('GET', '/v1/admin/overview', { token: admin })).body.requests.find(x => x.email === email);
+  assert.equal((await call('POST', '/v1/admin/request', { token: admin, body: { id: open.id, decision: 'approve', seats: 4 } })).status, 200);
+  // הבדיקה הבאה של אותו כרטיס (פתיחת המאגר): מורה, עם הקוד והעמדות, ואישור חתום של מורה
+  const after = await call('POST', '/v1/access/check', { body: { token: st.token, machine: st.machine, caps: ['classroom', 'register'] } });
+  assert.equal(after.status, 200, JSON.stringify(after.body));
+  assert.deepEqual([after.body.status, after.body.profile.role, after.body.teacher && after.body.teacher.seats], ['ok', 'teacher', 4]);
+  assert.equal(after.body.student, undefined, 'בלי מצב תלמיד (הרשמה / "הצטרפות למורה")');
+  const pass = readPass(after.body.pass);
+  assert.deepEqual([pass.kind, pass.sub], ['teacher', 'teacher:' + email]);
+  const ses = await db(ENV).query('sessions', { where: [['email', '==', email]] });
+  assert.ok(ses.some(x => !x.revoked && x.role === 'teacher' && x.roleFrom === 'student'), 'הכרטיס עודכן בשרת: ' + JSON.stringify(ses.map(x => [x.role, x.revoked])));
+  // עמדת הניהול עובדת עם אותו כרטיס
+  const sum = await call('POST', '/v1/teacher/summary', { headers: { 'x-dsviz-access': st.token, 'x-dsviz-machine': st.machine }, body: {} });
+  assert.equal(sum.status, 200, JSON.stringify(sum.body));
+  // מורה פעיל שלוחץ "תלמיד" — נכנס כמורה (ולא כתלמיד חדש)
+  const again = await signIn(email, 'student');
+  assert.deepEqual([again.status, again.profile.role, readPass(again.pass).kind], ['ok', 'teacher', 'teacher']);
+  // מורה מושבת: הכרטיס הישן לא נהיה "מורה פעיל"
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { email, active: false } });
+  const off = await call('POST', '/v1/access/check', { body: { token: st.token, machine: st.machine } });
+  assert.equal(off.body.status, 'blocked');
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { email, active: true } });
 });
 
 await test('מורה: אין "בקשת עמדות" — קונה חבילה; אחרי התשלום העמדות מתווספות לבד, ופרטי המשלם נשמרים; שחרור מחשב — בבקשה להנהלה', async () => {

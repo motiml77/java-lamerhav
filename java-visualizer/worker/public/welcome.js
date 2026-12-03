@@ -159,12 +159,12 @@ async function main() {
     if (r === 'error') {
       return show(h('h1', null, 'הכניסה לא הצליחה'), h('p', { class: 'muted' }, q.get('m') || 'חוזרים לתוכנה, לוחצים "חזרה" ושוב "כניסה עם Google".'));
     }
-    if (role === 'teacher') {
-      const t = user ? await api('GET', '/v1/me').catch(() => null) : null;   // מרכז הבקרה פתוח למורה הזה? (הגרסה עם מרכז הבקרה)
+    const me = user ? await api('GET', '/v1/me').catch(() => null) : null;
+    if (role === 'teacher' || me && me.teacher && me.teacher.active) {   // גם מורה שלחץ "תלמיד" — השרת הכניס אותו כמורה
+      const t = me;   // מרכז הבקרה פתוח למורה הזה? (הגרסה עם מרכז הבקרה)
       return done('נכנסת בהצלחה', 'אפשר לחזור ל-DSViz — מאגר התרגילים פתוח, ושליחת תרגיל זמינה.',
         h('a', { class: 'btn', href: '/account' }, t && t.classroom ? 'לעמדת הניהול — המחשבים, התלמידים וההגשות' : 'ללוח המורה — הקוד והעמדות'));
     }
-    const me = user ? await api('GET', '/v1/me').catch(() => null) : null;
     openScreen(me);
   } catch (e) {
     show(h('h1', null, 'משהו השתבש'), h('p', { class: 'muted' }, e.message || String(e)));

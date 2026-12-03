@@ -62,7 +62,8 @@ async function main() {
       if (role === 'student' && classroom()) {
         const me = await api('GET', '/v1/me');
         const parts = missing(me);
-        if (parts.reg || parts.mode) return registerStep(me, parts, finish);
+        // חשבון שמוגדר כמורה (פעיל) נכנס כמורה גם כשלחץ "תלמיד" — בלי הרשמת תלמיד
+        if (!(me.teacher && me.teacher.active) && (parts.reg || parts.mode)) return registerStep(me, parts, finish);
       }
       await finish();
     } catch (e) {

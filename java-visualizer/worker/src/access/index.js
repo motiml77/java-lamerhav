@@ -258,8 +258,16 @@ export async function resolveToken(env, token, machine, caps) {
   const profile = { role: se.role, email: se.email, name: se.name || '' };
   const touch = () => (!se.lastSeen || Date.now() - Date.parse(se.lastSeen) > SESSION_TOUCH_MS
     ? store.merge('sessions/' + p.id, { lastSeen: nowIso() }).catch(() => {}) : null);
+  // חשבון שההנהלה הגדירה כמורה (פעיל) הוא תמיד מורה — גם כרטיס שנוצר לפני האישור בכניסה כתלמיד (למשל: נכנס כתלמיד,
+  // ביקש הרשאת מורה וקיבל אישור). אחרת התוכנה נשארת "מחובר כתלמיד" עם הרשמה וטלפון עד שנכנסים שוב בדיוק ככניסת מורה
+  const teacherDoc = await store.get('teachers/' + se.email);
+  if (se.role !== 'teacher' && teacherDoc && teacherDoc.active) {
+    await store.merge('sessions/' + p.id, { role: 'teacher', roleFrom: se.role, roleAt: nowIso() }).catch(() => {});
+    se.role = 'teacher';
+    profile.role = 'teacher';
+  }
   if (se.role === 'teacher') {
-    const t = await store.get('teachers/' + se.email);
+    const t = teacherDoc;
     const base = { kind: 'teacher', subject: 'teacher:' + se.email, session: p.id, machine: se.machine, profile };
     if (!t) return Object.assign(base, { status: 'not-teacher' });
     if (!t.active) return Object.assign(base, { status: 'blocked' });
@@ -367,6 +375,11 @@ async function redeem(request, env) {
   if (!sameText(want, doc.challenge)) throw new Fail(400, 'expired', 'הכניסה לא תואמת לחלון הזה. בחלון של DSViz לוחצים "חזרה" ושוב "כניסה עם Google".');
   const s = await settings(env);
   const who = { email: doc.email, uid: doc.uid, name: doc.name };
+  // מורה פעיל שלחץ "תלמיד" — נכנס כמורה (בלי הרשמת תלמיד ובלי "תלמיד חדש")
+  if (doc.role !== 'teacher') {
+    const asTeacher = await store.get('teachers/' + doc.email);
+    if (asTeacher && asTeacher.active) doc.role = 'teacher';
+  }
   const profile = { role: doc.role, email: doc.email, name: doc.name || '', picture: doc.picture || '' };
 
   if (doc.role === 'teacher') {

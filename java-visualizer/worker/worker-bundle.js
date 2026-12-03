@@ -1785,7 +1785,8 @@ async function main() {
       if (role === 'student' && classroom()) {
         const me = await api('GET', '/v1/me');
         const parts = missing(me);
-        if (parts.reg || parts.mode) return registerStep(me, parts, finish);
+        // \u05D7\u05E9\u05D1\u05D5\u05DF \u05E9\u05DE\u05D5\u05D2\u05D3\u05E8 \u05DB\u05DE\u05D5\u05E8\u05D4 (\u05E4\u05E2\u05D9\u05DC) \u05E0\u05DB\u05E0\u05E1 \u05DB\u05DE\u05D5\u05E8\u05D4 \u05D2\u05DD \u05DB\u05E9\u05DC\u05D7\u05E5 "\u05EA\u05DC\u05DE\u05D9\u05D3" \u2014 \u05D1\u05DC\u05D9 \u05D4\u05E8\u05E9\u05DE\u05EA \u05EA\u05DC\u05DE\u05D9\u05D3
+        if (!(me.teacher && me.teacher.active) && (parts.reg || parts.mode)) return registerStep(me, parts, finish);
       }
       await finish();
     } catch (e) {
@@ -1974,12 +1975,12 @@ async function main() {
     if (r === 'error') {
       return show(h('h1', null, '\u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7\u05D4'), h('p', { class: 'muted' }, q.get('m') || '\u05D7\u05D5\u05D6\u05E8\u05D9\u05DD \u05DC\u05EA\u05D5\u05DB\u05E0\u05D4, \u05DC\u05D5\u05D7\u05E6\u05D9\u05DD "\u05D7\u05D6\u05E8\u05D4" \u05D5\u05E9\u05D5\u05D1 "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google".'));
     }
-    if (role === 'teacher') {
-      const t = user ? await api('GET', '/v1/me').catch(() => null) : null;   // \u05DE\u05E8\u05DB\u05D6 \u05D4\u05D1\u05E7\u05E8\u05D4 \u05E4\u05EA\u05D5\u05D7 \u05DC\u05DE\u05D5\u05E8\u05D4 \u05D4\u05D6\u05D4? (\u05D4\u05D2\u05E8\u05E1\u05D4 \u05E2\u05DD \u05DE\u05E8\u05DB\u05D6 \u05D4\u05D1\u05E7\u05E8\u05D4)
+    const me = user ? await api('GET', '/v1/me').catch(() => null) : null;
+    if (role === 'teacher' || me && me.teacher && me.teacher.active) {   // \u05D2\u05DD \u05DE\u05D5\u05E8\u05D4 \u05E9\u05DC\u05D7\u05E5 "\u05EA\u05DC\u05DE\u05D9\u05D3" \u2014 \u05D4\u05E9\u05E8\u05EA \u05D4\u05DB\u05E0\u05D9\u05E1 \u05D0\u05D5\u05EA\u05D5 \u05DB\u05DE\u05D5\u05E8\u05D4
+      const t = me;   // \u05DE\u05E8\u05DB\u05D6 \u05D4\u05D1\u05E7\u05E8\u05D4 \u05E4\u05EA\u05D5\u05D7 \u05DC\u05DE\u05D5\u05E8\u05D4 \u05D4\u05D6\u05D4? (\u05D4\u05D2\u05E8\u05E1\u05D4 \u05E2\u05DD \u05DE\u05E8\u05DB\u05D6 \u05D4\u05D1\u05E7\u05E8\u05D4)
       return done('\u05E0\u05DB\u05E0\u05E1\u05EA \u05D1\u05D4\u05E6\u05DC\u05D7\u05D4', '\u05D0\u05E4\u05E9\u05E8 \u05DC\u05D7\u05D6\u05D5\u05E8 \u05DC-DSViz \u2014 \u05DE\u05D0\u05D2\u05E8 \u05D4\u05EA\u05E8\u05D2\u05D9\u05DC\u05D9\u05DD \u05E4\u05EA\u05D5\u05D7, \u05D5\u05E9\u05DC\u05D9\u05D7\u05EA \u05EA\u05E8\u05D2\u05D9\u05DC \u05D6\u05DE\u05D9\u05E0\u05D4.',
         h('a', { class: 'btn', href: '/account' }, t && t.classroom ? '\u05DC\u05E2\u05DE\u05D3\u05EA \u05D4\u05E0\u05D9\u05D4\u05D5\u05DC \u2014 \u05D4\u05DE\u05D7\u05E9\u05D1\u05D9\u05DD, \u05D4\u05EA\u05DC\u05DE\u05D9\u05D3\u05D9\u05DD \u05D5\u05D4\u05D4\u05D2\u05E9\u05D5\u05EA' : '\u05DC\u05DC\u05D5\u05D7 \u05D4\u05DE\u05D5\u05E8\u05D4 \u2014 \u05D4\u05E7\u05D5\u05D3 \u05D5\u05D4\u05E2\u05DE\u05D3\u05D5\u05EA'));
     }
-    const me = user ? await api('GET', '/v1/me').catch(() => null) : null;
     openScreen(me);
   } catch (e) {
     show(h('h1', null, '\u05DE\u05E9\u05D4\u05D5 \u05D4\u05E9\u05EA\u05D1\u05E9'), h('p', { class: 'muted' }, e.message || String(e)));
@@ -3536,8 +3537,15 @@ async function resolveToken(env, token, machine, caps) {
   const profile = { role: se.role, email: se.email, name: se.name || "" };
   const touch = () => !se.lastSeen || Date.now() - Date.parse(se.lastSeen) > SESSION_TOUCH_MS ? store.merge("sessions/" + p.id, { lastSeen: nowIso3() }).catch(() => {
   }) : null;
+  const teacherDoc = await store.get("teachers/" + se.email);
+  if (se.role !== "teacher" && teacherDoc && teacherDoc.active) {
+    await store.merge("sessions/" + p.id, { role: "teacher", roleFrom: se.role, roleAt: nowIso3() }).catch(() => {
+    });
+    se.role = "teacher";
+    profile.role = "teacher";
+  }
   if (se.role === "teacher") {
-    const t = await store.get("teachers/" + se.email);
+    const t = teacherDoc;
     const base = { kind: "teacher", subject: "teacher:" + se.email, session: p.id, machine: se.machine, profile };
     if (!t) return Object.assign(base, { status: "not-teacher" });
     if (!t.active) return Object.assign(base, { status: "blocked" });
@@ -3653,6 +3661,10 @@ async function redeem(request, env) {
   if (!sameText(want, doc.challenge)) throw new Fail(400, "expired", '\u05D4\u05DB\u05E0\u05D9\u05E1\u05D4 \u05DC\u05D0 \u05EA\u05D5\u05D0\u05DE\u05EA \u05DC\u05D7\u05DC\u05D5\u05DF \u05D4\u05D6\u05D4. \u05D1\u05D7\u05DC\u05D5\u05DF \u05E9\u05DC DSViz \u05DC\u05D5\u05D7\u05E6\u05D9\u05DD "\u05D7\u05D6\u05E8\u05D4" \u05D5\u05E9\u05D5\u05D1 "\u05DB\u05E0\u05D9\u05E1\u05D4 \u05E2\u05DD Google".');
   const s = await settings(env);
   const who = { email: doc.email, uid: doc.uid, name: doc.name };
+  if (doc.role !== "teacher") {
+    const asTeacher = await store.get("teachers/" + doc.email);
+    if (asTeacher && asTeacher.active) doc.role = "teacher";
+  }
   const profile = { role: doc.role, email: doc.email, name: doc.name || "", picture: doc.picture || "" };
   if (doc.role === "teacher") {
     const t = await store.get("teachers/" + doc.email);
@@ -4740,7 +4752,7 @@ function withCors(request, env, res) {
   h.set("vary", "origin");
   return new Response(res.body, { status: res.status, headers: h });
 }
-var VERSION = "2026-11-29.1";
+var VERSION = "2026-12-03.1";
 async function handle(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method === "GET" && (url.pathname === "/v1/health" || url.pathname === "/")) {
