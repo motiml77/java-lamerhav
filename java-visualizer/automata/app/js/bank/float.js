@@ -21,7 +21,7 @@
       this.el.setAttribute('role', 'complementary');
       this.el.setAttribute('aria-label', 'השאלה');
       document.body.appendChild(this.el);          // סבב 14: חלון מעל כל האפליקציה, לא בתוך הקנבס (host לא בשימוש)
-      this.q = null; this.label = null; this.results = {}; this.hints = new Set(); this.confirm = null; this.loading = false; this.busy = null;
+      this.q = null; this.label = null; this.results = {}; this.hints = new Set(); this.confirm = null; this.loading = false; this.busy = null; this.placed = {};
       this.el.addEventListener('click', (e) => this.onClick(e));
       this.el.addEventListener('input', (e) => this.onInput(e));
       this.el.addEventListener('change', (e) => { if (e.target.dataset.bfDone) { this.progress.setSectionDone(this.q.id, e.target.dataset.bfDone, e.target.checked); this.render(); } if (e.target.name === 'bf-keep') { this.confirm.keep = e.target.value === 'keep'; this.render(); } });
@@ -50,7 +50,7 @@
       const pick = act && act.id === id && B.section(q, act.label) ? act.label : !ms.length ? q.question.sections[0].label :
         (ms.find((s) => this.progress.work(id, s.label) && !this.progress.sectionDone(id, s.label)) || ms.find((s) => !this.progress.sectionDone(id, s.label)) || ms[0]).label;
       this.persist();                              // העבודה של תרגיל קודם שהיה פתוח
-      this.q = q; this.label = null; this.results = {}; this.hints.clear(); this.confirm = null;
+      this.q = q; this.label = null; this.results = {}; this.hints.clear(); this.confirm = null; this.placed = {};
       this.app.bank.remember(id);
       this.openSection(pick);
       this.show();
@@ -151,7 +151,7 @@
       else if (isM && (p.work(q.id, L0) || p.sectionDone(q.id, L0))) act = '<button type="button" class="btn secondary sm" data-bf-open="' + L0 + '">לסעיף ' + L0 + '\'</button>';
       else if (isM) act = '<button type="button" class="btn primary sm" data-bf-open="' + L0 + '">הכן סעיף ' + L0 + '\'</button>';
       if (s.kind === 'words') act = '<button type="button" class="btn primary sm" data-bf-check="' + L0 + '">' + I.get('beaker', 15) + '<span>בדיקה</span></button>';
-      act += '<button type="button" class="btn secondary sm" data-bf-hint="' + L0 + '">💡 ' + (s.kind === 'explain' ? 'תשובה לדוגמה' : 'רמז') + '</button>';
+      act += '<button type="button" class="btn secondary sm" data-bf-hint="' + L0 + '">💡 ' + (s.kind === 'explain' ? 'תשובה לדוגמה' : isM ? 'רמז ופתרון' : 'רמז') + '</button>';
       let extra = '';
       if (isM && !active && !p.work(q.id, L0) && !p.sectionDone(q.id, L0)) {
         const cur = B.machineType(this.section) ? ' המכונה של סעיף ' + this.label + '\' נשמרת, ואפשר לחזור אליה.' : '';
@@ -165,9 +165,33 @@
         extra = '<textarea class="bf-text" data-bf-text="' + L0 + '" rows="3" placeholder="כותבים כאן את ההסבר">' + esc(p.text(q.id, L0)) + '</textarea>' +
           '<label class="check"><input type="checkbox" data-bf-done="' + L0 + '"' + (p.sectionDone(q.id, L0) ? ' checked' : '') + '><span>סיימתי את הסעיף</span></label>';
       }
-      const hint = this.hints.has(L0) ? '<div class="bf-hint"><div>' + rtl(s.kind === 'explain' ? s.answer : B.sec(s).hint) + '</div>' + (isM ? '<button type="button" class="link" data-bf-solution="' + L0 + '">הצגת פתרון לדוגמה (בחלון נפרד)</button>' : '') + '</div>' : '';
+      const hint = this.hints.has(L0) ? '<div class="bf-hint"><div>' + rtl(s.kind === 'explain' ? s.answer : B.sec(s).hint) + '</div>' + (isM ? '<div class="bf-sol-acts"><button type="button" class="btn secondary sm" data-bf-place="' + L0 + '">' + I.get('open', 15) + '<span>הצבת הפתרון על הקנבס</span></button>' +
+        '<button type="button" class="link" data-bf-solution="' + L0 + '">הצגת פתרון לדוגמה (בחלון נפרד)</button></div>' : '') + '</div>' : '';
       return '<section class="bk-card bf-sec' + (active ? ' active' : '') + '" id="bf-sec-' + L0 + '"><h3>סעיף ' + L0 + '\'' + V.vMark(p.sectionDone(q.id, L0), 'הסעיף נפתר') + (active && isM ? '<span class="bf-oncanvas">על הקנבס</span>' : '') + '</h3>' +
         V.sectionBody(q, s) + extra + '<div class="bf-acts">' + act + '</div>' + hint + this.resultHTML(s) + '</section>';
+    }
+
+    /**
+     * "הצבת הפתרון על הקנבס" (מי שנתקע): הפתרון השמור של הסעיף מחליף את מה שעל הקנבס, עם אותה משימה (אפשר להריץ ולבדוק).
+     * המכונה הקודמת לא הולכת לאיבוד: "ביטול" (Ctrl+Z) מחזיר אותה. הסעיף לא מסומן כנפתר בגלל זה
+     */
+    async placeSolution(label) {
+      const q = this.q, s = B.section(q, label);
+      if (!s || !(s.kind === 'build' || s.kind === 'tm-output') || !B.sec(s).reference) return;
+      const ok = await D.confirm({ title: 'להציב את הפתרון על הקנבס?', html: 'הפתרון לדוגמה של סעיף ' + esc(label) + '\' מחליף את מה שעל הקנבס. אפשר לחזור למכונה שלך עם "ביטול" (Ctrl+Z).', ok: 'הצבת הפתרון' });
+      if (!ok || this.q !== q) return;
+      if (label !== this.label) this.openSection(label);
+      const m = B.referenceMachine(q, s), cur = this.app.machine;
+      m.name = (cur && cur.name) || m.name;
+      const lang = (cur && cur.language) || B.emptyMachine(q, s).language;
+      if (lang) m.language = Object.assign({}, lang);
+      const note = B.sec(s).reference.note;
+      this.loading = true;
+      try { this.app.loadMachine(m, 'פתרון לדוגמה: סעיף ' + label + '\'', ''); } finally { this.loading = false; }
+      this.placed[label] = this.app.machineSig();   // בדיקה של הפתרון כמו שהוא: עוברת, אבל לא מסמנת V
+      this.persist();
+      this.app.toast('הפתרון לדוגמה על הקנבס.' + (note ? ' ' + note : '') + ' "ביטול" (Ctrl+Z) מחזיר את המכונה שלך.', 'ok');
+      this.render();
     }
 
     /* ---------- בדיקות ---------- */
@@ -199,7 +223,10 @@
         return;
       }
     }
-    passed(label) { this.progress.setSectionDone(this.q.id, label, true); this.app.toast('סעיף ' + label + '\' נפתר', 'ok'); }
+    passed(label) {
+      if (this.placed[label] && this.placed[label] === this.app.machineSig()) { this.app.toast('זה הפתרון לדוגמה, ולכן הסעיף לא מסומן כנפתר. נסו לבנות אותו גם לבד.'); return; }
+      this.progress.setSectionDone(this.q.id, label, true); this.app.toast('סעיף ' + label + '\' נפתר', 'ok');
+    }
 
     resultHTML(s) {
       const r = this.results[s.label];
@@ -263,6 +290,7 @@
       if ((v = d('bf-jump'))) { const sec = this.el.querySelector('#bf-sec-' + v); if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
       if ((v = d('bf-run')) != null) { app.runWord(v); return; }
       if ((v = d('bf-go'))) { app.switchType(v); delete this.results[this.label]; this.render(); return; }
+      if ((v = d('bf-place'))) return this.placeSolution(v);
       if ((v = d('bf-solution'))) {          // הפתרון נפתח בחלון נפרד, והמכונה של התלמיד נשארת (כמו "הצגת פתרון" בפס המשימה)
         if (v !== this.label) this.openSection(v);
         app.taskUI.solution();
