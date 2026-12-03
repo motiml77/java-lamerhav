@@ -96,7 +96,7 @@ function withCors(request, env, res) {
 
 
 /** גרסת השרת — מופיעה ב-/v1/health, כדי לראות שהעדכון עלה (מעדכנים בכל שינוי בהנחיות / בקוד) */
-const VERSION = '2026-12-03.1';
+const VERSION = '2026-12-03.2';
 
 async function handle(request, env, ctx) {
   const url = new URL(request.url);

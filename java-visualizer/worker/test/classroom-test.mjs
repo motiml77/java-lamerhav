@@ -1027,6 +1027,90 @@ await test('ההנהלה פותחת את מרכז הבקרה לכולם: גם ל
   assert.equal((await call('POST', '/v1/access/check', { body: { token: old.token, machine: old.machine } })).body.status, 'ok', 'נסגר — חוזר להיות כמו קודם (התלמיד עדיין בחינם)');
 });
 
+// ------------------------------------------------------------------ השבתה ומחיקה לצמיתות (מסוף ההנהלה)
+const purgeAll = async (kind, email) => {
+  let r;
+  for (let i = 0; i < 20; i++) {
+    r = await call('POST', '/v1/admin/purge', { token: admin, body: { kind, email, resume: i > 0 } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    if (r.body.done) return r.body;
+  }
+  throw new Error('המחיקה לא הסתיימה');
+};
+const gone = async path => assert.equal((await rawDoc(path)).error?.code, 404, path + ' עדיין קיים');
+await test('השבתה ואז מחיקה לצמיתות: תלמיד ומורה — כל המידע נמחק מהמאגר, והכניסה הבאה מתחילה מההתחלה', async () => {
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { create: true, email: 'gone.teacher@test.dev', name: 'מורה למחיקה', school: 'תיכון', seats: 3 } });
+  const tcode = (await call('GET', '/v1/admin/teacher?email=gone.teacher@test.dev', { token: admin })).body.teacher.code;
+  const tPlug = await signInPlugin('gone.teacher@test.dev', 'teacher', 'מורה למחיקה');
+  assert.equal(tPlug.status, 'ok', JSON.stringify(tPlug));
+  const m = machine();
+  const cl = await call('POST', '/v1/station/claim', { body: { code: tcode, name: 'עמדה', machine: m, client: 'test' } });
+  assert.equal(cl.body.status, 'ok');
+  const stId = cl.body.token.split('.')[1];
+  const stSub = await call('POST', '/v1/submit', { headers: plugin({ token: cl.body.token, machine: m }), body: bankSubmit({ who: 'עידו שפירא' }) });
+  assert.equal(stSub.status, 200, JSON.stringify(stSub.body));
+  const stay = await signInPlugin('stay.pupil@test.dev', 'student', 'נשאר');
+  assert.equal((await call('POST', '/v1/student/join', { headers: plugin(stay), body: { code: tcode } })).body.status, 'ok');
+  const pupil = await signInPlugin('gone.pupil@test.dev', 'student', 'תלמיד למחיקה');
+  assert.equal((await call('POST', '/v1/student/join', { headers: plugin(pupil), body: { code: codes['sara@test.dev'] } })).body.status, 'ok');
+  const sub1 = await call('POST', '/v1/submit', { headers: plugin(pupil), body: bankSubmit() });
+  assert.equal(sub1.status, 200, JSON.stringify(sub1.body));
+  const membersOf = async e => +(await rawDoc('teachers/' + e)).fields.members.integerValue;
+  const saraBefore = await membersOf('sara@test.dev');
+
+  // שמירה: רק מנהל; לא מנהל; לא פעיל
+  assert.equal((await call('POST', '/v1/admin/purge', { token: sara, body: { kind: 'student', email: 'gone.pupil@test.dev' } })).status, 403);
+  assert.equal((await call('POST', '/v1/admin/purge', { token: admin, body: { kind: 'teacher', email: 'admin@test.dev' } })).status, 400);
+  assert.equal((await call('POST', '/v1/admin/purge', { token: admin, body: { kind: 'teacher', email: 'gone.teacher@test.dev' } })).status, 409, 'מורה פעיל');
+  assert.equal((await call('POST', '/v1/admin/purge', { token: admin, body: { kind: 'student', email: 'gone.pupil@test.dev' } })).status, 409, 'תלמיד לא מושבת');
+  assert.equal((await call('POST', '/v1/admin/purge', { token: admin, body: { kind: 'student', email: 'gone.teacher@test.dev' } })).status, 409, 'מורה פעיל — גם כ"תלמיד"');
+  assert.equal((await call('POST', '/v1/admin/purge', { token: admin, body: { kind: 'student', email: 'nobody.here@test.dev' } })).status, 404);
+
+  // השבתת תלמיד: המאגר ננעל, הגשה והצטרפות נחסמות; ביטול ההשבתה מחזיר
+  assert.equal((await call('POST', '/v1/admin/student', { token: admin, body: { email: 'gone.pupil@test.dev', mode: 'block' } })).status, 200);
+  assert.equal((await checkAs(pupil)).body.status, 'blocked');
+  assert.equal((await call('POST', '/v1/submit', { headers: plugin(pupil), body: bankSubmit() })).status, 403);
+  assert.equal((await call('POST', '/v1/student/join', { token: await idToken('gone.pupil@test.dev'), body: { code: codes['david@test.dev'] } })).status, 403);
+  assert.equal((await call('GET', '/v1/admin/students', { token: admin })).body.students.find(x => x.email === 'gone.pupil@test.dev').blocked, true);
+  assert.equal((await call('GET', '/v1/admin/student?email=gone.pupil@test.dev', { token: admin })).body.student.blocked, true);
+  await call('POST', '/v1/admin/student', { token: admin, body: { email: 'gone.pupil@test.dev', mode: 'unblock' } });
+  assert.equal((await checkAs(pupil)).body.status, 'ok', 'ביטול ההשבתה');
+  await call('POST', '/v1/admin/student', { token: admin, body: { email: 'gone.pupil@test.dev', mode: 'block' } });
+
+  // מחיקת התלמיד
+  const ps = await purgeAll('student', 'gone.pupil@test.dev');
+  assert.ok(ps.counts.submissions >= 1 && ps.counts.sessions >= 1 && ps.counts.memberships === 1, JSON.stringify(ps.counts));
+  assert.equal(ps.auth.ok, true, JSON.stringify(ps.auth));
+  await gone('students/gone.pupil@test.dev');
+  await gone('members/sara@test.dev~gone.pupil@test.dev');
+  await gone('submissions/' + sub1.body.id);
+  await gone('sessions/' + pupil.token.split('.')[1]);
+  assert.equal(await membersOf('sara@test.dev'), saraBefore - 1, 'מונה התלמידים של המורה ירד');
+  assert.equal((await checkAs(pupil)).body.status, 'invalid', 'הכניסה הישנה כבר לא עובדת');
+  const again = await signInPlugin('gone.pupil@test.dev', 'student', 'תלמיד למחיקה');
+  assert.equal(again.status, 'ok');
+  assert.deepEqual(again.student, { mode: '', teacher: null, registered: false, fullName: '' }, 'מתחיל מההתחלה');
+
+  // מחיקת מורה: קודם משביתים
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { email: 'gone.teacher@test.dev', active: false } });
+  const pt = await purgeAll('teacher', 'gone.teacher@test.dev');
+  assert.ok(pt.counts.stations === 1 && pt.counts.members === 1 && pt.counts.submissions >= 1, JSON.stringify(pt.counts));
+  await gone('teachers/gone.teacher@test.dev');
+  await gone('teacherCodes/' + tcode);
+  await gone('stations/' + stId);
+  await gone('submissions/' + stSub.body.id);
+  await gone('members/gone.teacher@test.dev~stay.pupil@test.dev');
+  assert.equal((await checkAs(stay)).body.student.mode, '', 'התלמיד שלו נשאר — בלי מורה');
+  assert.equal((await checkAs(tPlug)).body.status, 'invalid');
+  assert.equal((await checkAs({ token: cl.body.token, machine: m })).body.status, 'invalid', 'העמדה כבר לא מחוברת');
+  const t2 = await signInPlugin('gone.teacher@test.dev', 'teacher', 'מורה למחיקה');
+  assert.equal(t2.status, 'not-teacher', 'צריך להירשם מחדש');
+  assert.equal((await call('POST', '/v1/student/join', { headers: plugin(stay), body: { code: tcode } })).body.status, 'bad-code', 'הקוד הישן לא עובד');
+  const log = (await call('GET', '/v1/admin/log?limit=40', { token: admin })).body.log;
+  assert.ok(log.some(x => x.action === 'teacher.delete') && log.some(x => x.action === 'student.delete'), 'נרשם ביומן');
+  assert.ok(!JSON.stringify(log).includes('gone.teacher@test.dev'), 'בלי המייל המלא ביומן');
+});
+
 await test('אף קריאה בכל הבדיקות לא עברה 40 פניות החוצה (המגבלה של Cloudflare החינמי: 50)', async () => {
   assert.ok(sub.max <= 40, `${sub.route}: ${sub.max} פניות`);
   console.log(`  (הכי הרבה: ${sub.max} — ${sub.route})`);

@@ -11,7 +11,7 @@ export class AuthError extends Error {}
 
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 let jwksCache = { keys: null, until: 0 };
-let tokenCache = { key: '', token: '', until: 0 };
+const tokenCache = new Map();   // scope → { key, token, until }
 
 export function projectId(env) {
   return String(env.FIREBASE_PROJECT_ID || '').trim();
@@ -25,17 +25,18 @@ export const firestoreEmulator = env => (localHost(env.FIRESTORE_EMULATOR_HOST) 
 export const authEmulator = env => (localHost(env.FIREBASE_AUTH_EMULATOR_HOST) ? env.FIREBASE_AUTH_EMULATOR_HOST : '');
 
 /** מפתח גישה (OAuth) ל-Firestore בשם חשבון השירות — נשמר בזיכרון עד 5 דקות לפני שפג */
-export async function serviceToken(env) {
+export async function serviceToken(env, scope = 'https://www.googleapis.com/auth/datastore') {
   if (firestoreEmulator(env)) return 'owner';
   let sa;
   try { sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT || ''); } catch (e) { sa = null; }
   if (!sa || !sa.client_email || !sa.private_key) throw new Error('FIREBASE_SERVICE_ACCOUNT missing');
   const now = Math.floor(Date.now() / 1000);
-  if (tokenCache.key === sa.client_email && tokenCache.until > now + 300) return tokenCache.token;
+  const hit = tokenCache.get(scope);
+  if (hit && hit.key === sa.client_email && hit.until > now + 300) return hit.token;
   const head = b64urlJson({ alg: 'RS256', typ: 'JWT', kid: sa.private_key_id || undefined });
   const body = b64urlJson({
     iss: sa.client_email, sub: sa.client_email, aud: 'https://oauth2.googleapis.com/token',
-    scope: 'https://www.googleapis.com/auth/datastore', iat: now, exp: now + 3600,
+    scope, iat: now, exp: now + 3600,
   });
   const key = await importRsaPrivate(sa.private_key);
   const jwt = head + '.' + body + '.' + b64url(await signRs256(key, head + '.' + body));
@@ -46,8 +47,29 @@ export async function serviceToken(env) {
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.access_token) throw new Error('service token: ' + res.status + ' ' + (j.error || ''));
-  tokenCache = { key: sa.client_email, token: j.access_token, until: now + (+j.expires_in || 3600) };
+  tokenCache.set(scope, { key: sa.client_email, token: j.access_token, until: now + (+j.expires_in || 3600) });
   return j.access_token;
+}
+
+/**
+ * מוחק את חשבון ההתחברות (Firebase Authentication) — כשההנהלה מוחקת מורה / תלמיד. השם והמייל מ-Google נשמרים שם מהכניסה
+ * הראשונה. צריך לחשבון השירות גם את התפקיד Firebase Authentication Admin; בלעדיו — { ok: false, why } (והשאר כבר נמחק)
+ */
+export async function deleteAuthUser(env, uid) {
+  if (!uid) return { ok: true, none: true };
+  const emu = authEmulator(env);
+  const url = (emu ? `http://${emu}/identitytoolkit.googleapis.com` : 'https://identitytoolkit.googleapis.com') + `/v1/projects/${projectId(env)}/accounts:delete`;
+  try {
+    const token = emu ? 'owner' : await serviceToken(env, 'https://www.googleapis.com/auth/identitytoolkit');
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify({ localId: uid }) });
+    if (res.ok) return { ok: true };
+    const j = await res.json().catch(() => ({}));
+    const msg = String(j.error && j.error.message || res.status);
+    if (/USER_NOT_FOUND/.test(msg)) return { ok: true, none: true };
+    return { ok: false, why: res.status === 403 ? 'permission' : msg.slice(0, 120) };
+  } catch (e) {
+    return { ok: false, why: String(e && e.message || e).slice(0, 120) };
+  }
 }
 
 async function jwks() {
@@ -90,4 +112,4 @@ export async function verifyIdToken(env, token) {
   return { uid: String(claims.sub), email: String(claims.email).toLowerCase(), name: String(claims.name || ''), picture: String(claims.picture || '') };
 }
 
-export const _test = { reset() { jwksCache = { keys: null, until: 0 }; tokenCache = { key: '', token: '', until: 0 }; } };
+export const _test = { reset() { jwksCache = { keys: null, until: 0 }; tokenCache.clear(); } };

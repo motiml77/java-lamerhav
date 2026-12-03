@@ -14,7 +14,7 @@
 
 import { Fail, reply } from '../http.js';
 import { db, timeId } from './firestore.js';
-import { verifyIdToken, AuthError, projectId, firestoreEmulator } from './google.js';
+import { verifyIdToken, AuthError, projectId, firestoreEmulator, deleteAuthUser } from './google.js';
 import { sha256, sha256Hex, randomToken, teacherCode, normalizeCode, showCode, sameText, b64url, b64urlJson, importRsaPrivate, signRs256, publicSpki } from './crypto.js';
 import { payProvider, PAY_PROVIDERS } from './pay.js';
 import { servePage } from './pages.js';
@@ -276,6 +276,7 @@ export async function resolveToken(env, token, machine, caps) {
     return Object.assign(base, { status: 'ok', teacher: await teacherView(t) });
   }
   const st = await store.get('students/' + se.email);
+  if (st && st.blocked) return { kind: 'student', subject: 'student:' + se.email, session: p.id, machine: se.machine, profile, status: 'blocked' };
   const s = await settings(env);
   if (classroomClient(caps)) await markClassroom(store, 'students/' + se.email, st || {});
   // בינתיים בחינם (studentsFree) — לכל תלמיד, בשתי הגרסאות (הרגילה ומרכז הבקרה): עד accessUntil של ההגדרות, ואם הוא כבר עבר —
@@ -386,6 +387,9 @@ async function redeem(request, env) {
     const t = await store.get('teachers/' + doc.email);
     if (!t) return { ok: true, status: 'not-teacher', profile };
     if (!t.active) return { ok: true, status: 'blocked', profile };
+  } else {
+    const stb = await store.get('students/' + doc.email);
+    if (stb && stb.blocked) return { ok: true, status: 'blocked', profile };
   }
   const ses = await newSession(env, s, who, doc.role, b.machine, b.machineName, b.client);
   if (ses.status === 'devices') return { ok: true, status: 'devices', profile, limit: ses.limit, devices: ses.devices };
@@ -1048,7 +1052,7 @@ async function adminStudents(env, url) {
     open: free || (!!s.accessUntil && s.accessUntil >= t),
     teacherName: s.teacher ? tname.get(s.teacher) || s.teacher : '',
     note: s.note || '', paidAt: s.paidAt || '', lastSignIn: s.lastSignIn || '', phone: s.phone || '',
-    registered: isRegistered(s), registeredAt: s.registeredAt || '', mode: s.mode || '', teacher: s.teacher || '',
+    registered: isRegistered(s), registeredAt: s.registeredAt || '', mode: s.mode || '', teacher: s.teacher || '', blocked: !!s.blocked,
   }));
   const sends = await monthlySends(env, rows.map(r => ({ email: r.email, kind: 'student' })));
   rows.forEach((r, i) => { r.sends = sends[i]; });
@@ -1066,11 +1070,110 @@ async function adminStudent(env, url) {
   return {
     ok: true, email,
     student: st ? { name: st.fullName || st.name || '', googleName: st.name || '', until: st.accessUntil || '', source: st.source || '', note: st.note || '', phone: st.phone || '',
-      registered: isRegistered(st), registeredAt: st.registeredAt || '', mode: st.mode || '', teacher: st.teacher || '' } : null,
+      registered: isRegistered(st), registeredAt: st.registeredAt || '', mode: st.mode || '', teacher: st.teacher || '', blocked: !!st.blocked, blockedAt: st.blockedAt || '' } : null,
     sends: (await monthlySends(env, [{ email, kind: 'student' }]))[0],
     payments: payments.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(p => ({ id: p._id, kind: p.kind || 'student', seats: p.seats || 0, amount: p.amount, status: p.status, provider: p.provider, ref: p.providerRef || '', createdAt: p.createdAt, paidAt: p.paidAt || '', payerName: p.payerName || '', payerPhone: p.payerPhone || '', payerEmail: p.payerEmail || '' })),
     devices: sessions.filter(x => !x.revoked).map(x => ({ id: x._id, name: x.machineName || '', role: x.role, lastSeen: x.lastSeen || x.createdAt, createdAt: x.createdAt || '' })),
   };
+}
+
+/**
+ * מחיקה מלאה של חשבון מההנהלה: כל מה שנשמר במייל הזה (מורה ו/או תלמיד) — העמדות, התלמידים המשויכים (נשארים, בלי מורה),
+ * ההגשות, הכיתות ושיעורי הבית, הכניסות במחשבים, הבקשות, התשלומים, ההתראות, היומן, הדיווחים, המונים החודשיים, וחשבון
+ * ההתחברות. קודם משביתים (מורה: active=false, תלמיד: blocked). אחרי המחיקה — כמו חשבון חדש: הרשמה / בקשה מחדש.
+ * בחלקים (מגבלת הפניות של Cloudflare): done=false — הדף קורא שוב. המסמך הראשי (teachers / students) נמחק אחרון,
+ * כך שקריאה חוזרת אחרי הפסקה ממשיכה מאותו מקום.
+ */
+const PURGE_PAGE = 150;
+async function adminPurge(env, u, b) {
+  const store = db(env);
+  const email = normEmail(b.email);
+  if (!emailOk(email)) throw new Fail(400, 'email', 'כתובת המייל לא תקינה.');
+  if (admins(env).includes(email)) throw new Fail(400, 'admin', 'זה חשבון של מנהל — אי אפשר למחוק אותו מכאן.');
+  const kind = b.kind === 'teacher' ? 'teacher' : b.kind === 'student' ? 'student' : '';
+  if (!kind) throw new Fail(400, 'format', 'מורה או תלמיד?');
+  const [t, st] = await store.getMany(['teachers/' + email, 'students/' + email]);
+  if (t && t.active) throw new Fail(409, 'active', kind === 'teacher' ? 'קודם משביתים את המורה, ורק אחר כך מוחקים.' : 'החשבון הזה מוגדר כמורה פעיל — קודם משביתים אותו ברשימת המורים.');
+  if (kind === 'teacher' && !t && !b.resume) throw new Fail(404, 'not_found', 'המורה לא נמצא.');
+  if (kind === 'student' && !st && !b.resume) throw new Fail(404, 'not_found', 'התלמיד לא נמצא.');
+  if (kind === 'student' && st && !st.blocked) throw new Fail(409, 'active', 'קודם משביתים את התלמיד, ורק אחר כך מוחקים.');
+
+  const counts = {};
+  const removes = [];
+  const merges = [];   // [path, data, increment]
+  let more = false;
+  const sweep = async (name, coll, where, each) => {
+    const list = await store.query(coll, { where, limit: PURGE_PAGE });
+    if (list.length >= PURGE_PAGE) more = true;
+    for (const x of list) {
+      if (removes.includes(coll + '/' + x._id)) continue;
+      removes.push(coll + '/' + x._id);
+      if (each) each(x);
+    }
+    counts[name] = (counts[name] || 0) + list.length;
+    return list;
+  };
+  const files = x => removes.push('submissionFiles/' + x._id);
+  // מורה: ההגשות אליו, העמדות, הכיתות ושיעורי הבית, הקוד
+  await sweep('submissions', 'submissions', [['teacher', '==', email]], files);
+  await sweep('stations', 'stations', [['teacher', '==', email]]);
+  await sweep('classes', 'classes', [['teacher', '==', email]]);
+  await sweep('homework', 'homework', [['teacher', '==', email]]);
+  await sweep('codes', 'teacherCodes', [['teacher', '==', email]]);
+  // התלמידים המשויכים למורה: הקשר נמחק, והתלמיד נשאר — בלי מורה (בפעם הבאה מוצע שוב "עצמאי / קוד מורה")
+  const pupils = await sweep('members', 'members', [['teacher', '==', email]]);
+  if (pupils.length) {
+    const docs = await store.getMany(pupils.map(m => 'students/' + m.student));
+    docs.forEach((d, i) => {
+      if (d && d.teacher === email) merges.push(['students/' + pupils[i].student, { mode: '', teacher: '', removedBy: 'admin', removedAt: nowIso() }]);
+    });
+  }
+  // תלמיד: ההגשות שלו למורים, והקשר אליהם (מונה התלמידים של המורה יורד)
+  await sweep('submissions', 'submissions', [['student', '==', email]], files);
+  const joined = await sweep('memberships', 'members', [['student', '==', email]]);
+  const counted = joined.filter(m => !m.leftAt && m.teacher !== email);
+  if (counted.length) {   // רק מורה שקיים (merge על מורה שנמחק היה יוצר מסמך מורה ריק)
+    const ts = await store.getMany(counted.map(m => 'teachers/' + m.teacher));
+    ts.forEach((x, i) => { if (x) merges.push(['teachers/' + counted[i].teacher, {}, { members: -1 }]); });
+  }
+  // שני התפקידים: כניסות, בקשות, תשלומים, התראות, יומן, דיווחי תקלות
+  const sessions = await sweep('sessions', 'sessions', [['email', '==', email]]);
+  await sweep('authCodes', 'authCodes', [['email', '==', email]]);
+  await sweep('requests', 'requests', [['email', '==', email]]);
+  await sweep('payments', 'payments', [['email', '==', email]]);
+  await sweep('alerts', 'alerts', [['email', '==', email]]);
+  await sweep('log', 'log', [['actor', '==', email]]);
+  await sweep('log', 'log', [['target', '==', email]]);
+  await sweep('reports', 'reports', [['who.email', '==', email]], x => removes.push('reportDiag/' + x._id));
+  const uids = new Set([t && t.uid, st && st.uid, ...sessions.map(x => x.uid)].filter(Boolean));
+  if (!more) {
+    // המונים החודשיים (מזהה מגובב של המייל) — 24 החודשים האחרונים, ואז המסמכים הראשיים
+    const d = new Date();
+    for (let i = 0; i < 24; i++) {
+      const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7);
+      for (const k of ['teacher', 'student']) removes.push('usage/' + m + '_' + (await sha256Hex(k + ':' + email)).slice(0, 24));
+    }
+    if (t && t.code) removes.push('teacherCodes/' + t.code);
+    removes.push('teachers/' + email, 'students/' + email);
+  }
+  const all = [...new Set(removes)];
+  for (let i = 0; i < all.length || (i === 0 && merges.length); i += 400) {
+    await store.commit(w => {
+      for (const pth of all.slice(i, i + 400)) w.remove(pth);
+      if (i === 0) for (const [pth, data, inc] of merges) w.merge(pth, data, inc);
+    });
+  }
+  let auth = null;
+  if (!more) {
+    auth = { ok: true };
+    for (const id of uids) {
+      const r = await deleteAuthUser(env, id);
+      if (!r.ok) auth = r;
+    }
+    await log(store, u.email, kind === 'teacher' ? 'teacher.delete' : 'student.delete', email.replace(/^(.).*(@.*)$/, '$1…$2'),
+      Object.entries(counts).filter(([, n]) => n).map(([k, n]) => `${k}: ${n}`).join(' · ') + (auth.ok ? '' : ' · חשבון ההתחברות לא נמחק'));
+  }
+  return { ok: true, done: !more, counts, auth };
 }
 
 /** הענקה / הארכה / ביטול של גישה לתלמידים (גם רשימה) */
@@ -1082,8 +1185,14 @@ async function adminGrant(env, u, b) {
   const bad = emails.filter(e => !emailOk(e));
   if (bad.length) throw new Fail(400, 'email', 'כתובות לא תקינות: ' + bad.slice(0, 5).join(', '));
   const revoke = b.mode === 'revoke';
-  if (!revoke && !dateOk(b.until)) throw new Fail(400, 'until', 'תאריך לא תקין.');
   const at = nowIso();
+  if (b.mode === 'block' || b.mode === 'unblock') {   // השבתה: המאגר ננעל בבדיקה הבאה, וההגשות / ההצטרפות נחסמות. אחר כך אפשר למחוק
+    const block = b.mode === 'block';
+    await store.commit(w => { for (const e of emails) w.merge('students/' + e, { email: e, blocked: block, blockedAt: block ? at : '', blockedBy: block ? u.email : '', updatedAt: at }); });
+    await log(store, u.email, block ? 'student.block' : 'student.unblock', emails.length === 1 ? emails[0] : `${emails.length} תלמידים`, '');
+    return { ok: true, count: emails.length };
+  }
+  if (!revoke && !dateOk(b.until)) throw new Fail(400, 'until', 'תאריך לא תקין.');
   for (let i = 0; i < emails.length; i += 200) {
     await store.commit(w => {
       for (const e of emails.slice(i, i + 200)) {
@@ -1268,6 +1377,7 @@ const ADMIN_ROUTES = {
   'GET /v1/admin/student': (env, u, url) => adminStudent(env, url),
   'POST /v1/admin/student/assign': (env, u, url, b) => adminAssign(env, u.email, b),
   'POST /v1/admin/student': (env, u, url, b) => adminGrant(env, u, b),
+  'POST /v1/admin/purge': (env, u, url, b) => adminPurge(env, u, b),
   'POST /v1/admin/session/revoke': async (env, u, url, b) => {
     const store = db(env);
     const se = await store.get('sessions/' + clip(b.id, 64));

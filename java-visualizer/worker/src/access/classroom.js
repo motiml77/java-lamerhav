@@ -67,6 +67,8 @@ async function teacherUser(request, env) {
 async function studentUser(request, env) {
   if (/^Bearer\s+\S+$/.test(request.headers.get('authorization') || '')) {
     const u = await webUser(request, env);
+    const st = await db(env).get('students/' + u.email);
+    if (st && st.blocked) throw new Fail(403, 'blocked', 'הגישה של החשבון הזה הושבתה. פונים להנהלה.');
     return { email: u.email, name: u.name || '', picture: u.picture || '' };
   }
   // הפרטים של התלמיד (הרשמה, עצמאי / מורה) — גם כשהמאגר שלו עוד סגור (מחכה לתשלום): הכרטיס מזהה אותו בכל מקרה
@@ -83,7 +85,7 @@ async function pluginUser(request, env, unpaidToo) {
   const token = request.headers.get('x-dsviz-access') || '';
   if (!token) throw new Fail(401, 'login', 'צריך להתחבר פעם אחת במחשב (בסרגל של DSViz).');
   const r = await resolveToken(env, token, request.headers.get('x-dsviz-machine') || '');
-  if (r.status === 'blocked') throw new Fail(403, 'blocked', 'הגישה של המורה הזה הושבתה. פונים למורה או להנהלה.');
+  if (r.status === 'blocked') throw new Fail(403, 'blocked', r.kind === 'student' ? 'הגישה של החשבון הזה הושבתה. פונים להנהלה.' : 'הגישה של המורה הזה הושבתה. פונים למורה או להנהלה.');
   if (r.status === 'pay' && unpaidToo && r.kind === 'student') return r;
   if (r.status === 'pay') throw new Fail(402, 'pay', 'המאגר סגור כרגע לחשבון הזה — קודם משלימים את התשלום (בחלון הכניסה של DSViz).');
   if (r.status !== 'ok') throw new Fail(401, 'login', 'הכניסה במחשב הזה כבר לא בתוקף — מתחברים שוב.');

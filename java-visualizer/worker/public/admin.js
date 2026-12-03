@@ -446,11 +446,14 @@ async function teacherDrawer(email) {
   copy.onclick = async () => { try { await navigator.clipboard.writeText(t.code); toast('הקוד הועתק'); } catch (e) { toast(t.code); } };
   const toggle = h('button', { type: 'button', class: t.active ? 'btn sm danger' : 'btn sm primary' }, t.active ? 'השבתת המורה' : 'הפעלה מחדש');
   toggle.onclick = async () => {
-    if (t.active && !await ask({ title: `להשבית את ${t.name || t.email}?`, text: `הלוח של המורה נסגר, וכל מחשב שלו ננעל בפעם הבאה שהוא מחובר לאינטרנט. אפשר להפעיל מחדש בכל רגע.`, ok: 'השבתה', danger: true })) return;
+    if (t.active && !await ask({ title: `להשבית את ${t.name || t.email}?`, text: `הלוח של המורה נסגר, וכל מחשב שלו ננעל בפעם הבאה שהוא מחובר לאינטרנט. אפשר להפעיל מחדש בכל רגע — או, אחרי ההשבתה, למחוק אותו לצמיתות.`, ok: 'השבתה', danger: true })) return;
     busy(toggle, async () => { await api('POST', '/v1/admin/teacher', { email: t.email, active: !t.active }); cache.teachers = null; toast(t.active ? 'המורה הושבת' : 'המורה הופעל'); render(); });
   };
   const edit = h('button', { type: 'button', class: 'btn sm' }, 'עריכת פרטים');
   edit.onclick = () => editTeacher(t);
+  // מחיקה לצמיתות — רק אחרי השבתה
+  const purge = t.active ? null : h('button', { type: 'button', class: 'btn sm danger', id: 'teacher-purge' }, 'מחיקה לצמיתות');
+  if (purge) purge.onclick = async () => { if (await purgeDialog({ kind: 'teacher', email: t.email, name: t.name })) { location.hash = '#teachers'; render(); } };
   const stationItem = s => {
     const stale = daysSince(s.lastSeen) > 30;
     const rel = h('button', { type: 'button', class: 'btn sm' }, 'שחרור');
@@ -509,7 +512,8 @@ async function teacherDrawer(email) {
     h('section', { class: 'row wrap' }, h('div', { class: 'grow stack', style: { gap: '2px' } }, h('span', { class: 'small muted', style: { fontWeight: 600 } }, 'קוד המורה'), h('span', { class: 'mono', style: { fontSize: '20px', textAlign: 'right' } }, t.code)), copy),
     h('section', { class: 'stack' }, h('h3', null, `עמדות ותלמידים של ${t.name || 'המורה'}`), tabsBox, paneBox),
     t.note ? h('div', { class: 'note' }, t.note) : null,
-    h('section', { class: 'row wrap', style: { borderTop: '1px solid var(--line)', paddingTop: '14px' } }, edit, h('div', { class: 'grow' }), toggle));
+    h('section', { class: 'row wrap', style: { borderTop: '1px solid var(--line)', paddingTop: '14px' } }, edit, h('div', { class: 'grow' }), toggle, purge),
+    t.active ? null : h('p', { class: 'small muted' }, 'המורה מושבת. "מחיקה לצמיתות" מוחקת את כל המידע שלו מהמערכת.'));
 }
 
 function teacherForm(title, t, onSave) {
@@ -798,7 +802,7 @@ async function students(arg) {
     return h('tr', { 'data-student': s.email },
       td('', { class: 'pickcell' }, box),
       td('', { class: 'main' }, h('div', { class: 'cellname' }, h('b', null, s.name || '—'), h('span', { class: 'ltr' }, s.email),
-        s.registered ? null : h('span', { class: 'pill orange', style: { alignSelf: 'flex-start' } }, 'עוד לא נרשם/ה'))),
+        s.blocked ? h('span', { class: 'pill gray', style: { alignSelf: 'flex-start' } }, 'מושבת') : s.registered ? null : h('span', { class: 'pill orange', style: { alignSelf: 'flex-start' } }, 'עוד לא נרשם/ה'))),
       td('טלפון', { class: 'ltr muted' + (s.phone ? '' : ' empty') }, s.phone || '—'),
       td('מורה', { class: 'teachercell' }, s.teacher
         ? h('a', { class: 'tchip', href: roomsHash('students', s.teacher, '', s.email), title: 'משויך/ת למורה — פתיחת התלמידים של המורה' }, icon(ICONS.user, 14), h('span', null, s.teacherName || s.teacher))
@@ -846,6 +850,50 @@ function grantPanel() {
     h('label', { class: 'lbl', for: 'g-n' }, 'סיבה (נשמרת ביומן)', note), go);
 }
 
+/**
+ * מחיקה לצמיתות (מורה / תלמיד מושבת): חלון שבו מקלידים "מחיקה" כדי לאשר, ואז השרת מוחק בחלקים עד הסוף.
+ * מחזיר true כשהכול נמחק
+ */
+function purgeDialog({ kind, email, name }) {
+  return new Promise(resolve => {
+    const d = h('dialog', { class: 'modal', 'aria-labelledby': 'pg-t', id: 'purge-dialog' });
+    const word = h('input', { class: 'field', type: 'text', id: 'purge-word', autocomplete: 'off', placeholder: 'מחיקה' });
+    const go = h('button', { type: 'button', class: 'btn danger', id: 'purge-go', disabled: true }, 'מחיקה לצמיתות');
+    const status = h('p', { class: 'small muted', role: 'status' });
+    const done = v => { d.close(); d.remove(); resolve(v); };
+    word.addEventListener('input', () => { go.disabled = word.value.trim() !== 'מחיקה'; });
+    go.onclick = () => busy(go, async () => {
+      word.disabled = true;
+      let total = 0, r = null;
+      for (let i = 0; i < 200; i++) {
+        r = await api('POST', '/v1/admin/purge', { kind, email, resume: i > 0 });
+        total += Object.values(r.counts || {}).reduce((a, b) => a + b, 0);
+        status.textContent = r.done ? '' : `נמחקו ${total} רשומות… ממשיכים`;
+        if (r.done) break;
+      }
+      cache.teachers = null;
+      toast(`${name || email} נמחק/ה לצמיתות (${total} רשומות)`);
+      if (r && r.auth && !r.auth.ok) {
+        await ask({ title: 'כמעט הכול נמחק', text: 'כל המידע נמחק, חוץ מרשומת ההתחברות עם Google (שם ומייל) ב-Firebase — לחשבון השירות אין הרשאה למחוק אותה. אפשר למחוק אותה ידנית: Firebase Console ← Authentication ← Users. גם בלי זה, בכניסה הבאה החשבון מתחיל מחדש (הרשמה / בקשה).', ok: 'הבנתי', cancel: 'סגירה' });
+      }
+      done(true);
+    });
+    d.append(h('div', { class: 'in' },
+      h('h2', { id: 'pg-t' }, `למחוק את ${name || email} לצמיתות?`),
+      h('p', { class: 'muted', style: { lineHeight: '1.6' } }, kind === 'teacher'
+        ? 'נמחק כל המידע של המורה: הפרטים, הקוד, כל העמדות (המחשבים בכיתה יינעלו), הכיתות ושיעורי הבית, כל ההגשות אליו, הבקשות, התשלומים והכניסות במחשבים. התלמידים שלו נשארים — בלי מורה. אי אפשר לבטל.'
+        : 'נמחק כל המידע של התלמיד: הפרטים וההרשמה (שם וטלפון), השיוך למורה, כל ההגשות והציונים, התשלומים והכניסות במחשבים. אי אפשר לבטל.'),
+      h('p', { class: 'muted' }, kind === 'teacher' ? 'אחרי המחיקה — אם ירצה לחזור, ישלח בקשה מחדש.' : 'אחרי המחיקה — אם ירצה לחזור, יירשם מחדש.'),
+      h('label', { class: 'lbl', for: 'purge-word' }, 'כדי לאשר, כתבו: מחיקה', word),
+      status,
+      h('div', { class: 'row', style: { justifyContent: 'flex-start', marginTop: '6px' } }, go, h('button', { type: 'button', class: 'btn', onclick: () => done(false) }, 'ביטול'))));
+    d.addEventListener('cancel', e => { e.preventDefault(); if (!go.disabled && go.getAttribute('aria-busy')) return; done(false); });
+    document.body.append(d);
+    d.showModal();
+    word.focus();
+  });
+}
+
 async function studentDialog(email) {
   const r = await api('GET', '/v1/admin/student?email=' + encodeURIComponent(email));
   const d = h('dialog', { class: 'modal', 'aria-labelledby': 'sd-t', style: { width: 'min(560px, calc(100vw - 32px))' } });
@@ -862,6 +910,13 @@ async function studentDialog(email) {
     if (!await ask({ title: 'לבטל את הגישה?', text: 'המאגר ננעל אצל התלמיד בבדיקה הבאה. תשלומים לא מוחזרים מכאן — החזר עושים בשירות התשלום.', ok: 'ביטול הגישה', danger: true })) return;
     busy(revoke, async () => { await api('POST', '/v1/admin/student', { email, mode: 'revoke' }); toast('הגישה בוטלה'); close(); render(); });
   };
+  const block = h('button', { type: 'button', class: s.blocked ? 'btn primary' : 'btn danger', id: 'sd-block' }, s.blocked ? 'הפעלה מחדש' : 'השבתת התלמיד');
+  block.onclick = async () => {
+    if (!s.blocked && !await ask({ title: `להשבית את ${s.name || email}?`, text: 'המאגר ננעל אצל התלמיד בבדיקה הבאה, והוא לא יכול להגיש או להצטרף למורה. אפשר להפעיל מחדש בכל רגע — או, אחרי ההשבתה, למחוק אותו לצמיתות.', ok: 'השבתה', danger: true })) return;
+    busy(block, async () => { await api('POST', '/v1/admin/student', { email, mode: s.blocked ? 'unblock' : 'block' }); toast(s.blocked ? 'התלמיד הופעל' : 'התלמיד הושבת'); close(); render(); studentDialog(email); });
+  };
+  const purge = s.blocked ? h('button', { type: 'button', class: 'btn danger', id: 'sd-purge' }, 'מחיקה לצמיתות') : null;
+  if (purge) purge.onclick = async () => { if (await purgeDialog({ kind: 'student', email, name: s.name })) { close(); render(); } };
   const devList = h('div', { class: 'list' });
   function drawDevices() {
     devList.replaceChildren(...(r.devices.length ? byTime(r.devices, 'lastSeen', orderOf('devices')).map(x => {
@@ -875,7 +930,7 @@ async function studentDialog(email) {
   d.append(h('div', { class: 'in' },
     h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { id: 'sd-t' }, s.name || email), h('button', { type: 'button', class: 'btn sm', 'aria-label': 'סגירה', onclick: close }, icon(ICONS.x, 16))),
     h('div', { class: 'small muted ltr', style: { textAlign: 'right' } }, email),
-    h('div', { class: 'row' }, open ? h('span', { class: 'pill green' }, `פתוח עד ${fmtDate(s.until)}`) : h('span', { class: 'pill gray' }, 'סגור'), s.source === 'manual' ? h('span', { class: 'pill purple' }, 'הענקה ידנית') : null),
+    h('div', { class: 'row' }, s.blocked ? h('span', { class: 'pill gray', id: 'sd-blocked' }, 'מושבת') : open ? h('span', { class: 'pill green' }, `פתוח עד ${fmtDate(s.until)}`) : h('span', { class: 'pill gray' }, 'סגור'), s.source === 'manual' ? h('span', { class: 'pill purple' }, 'הענקה ידנית') : null),
     s.phone ? h('div', { class: 'small muted' }, 'טלפון: ', h('span', { class: 'ltr' }, s.phone)) : null,
     r.sends ? h('div', null, 'שליחות תרגיל החודש: ', h('b', null, String(r.sends.n)), ` מתוך ${r.sends.limit}`) : null,
     s.note ? h('div', { class: 'note' }, s.note) : null,
@@ -886,7 +941,8 @@ async function studentDialog(email) {
     h('div', { class: 'row wrap', style: { justifyContent: 'space-between' } }, h('h3', null, 'מחשבים מחוברים'), r.devices.length > 1 ? orderToggle('devices', drawDevices) : null),
     devList,
     h('div', { class: 'row wrap' }, extend, open ? revoke : null,
-      h('button', { type: 'button', class: 'btn', id: 'sd-assign', onclick: () => { close(); assignDialog([{ email, name: s.name, teacher: s.teacher }]); } }, s.teacher ? 'העברה למורה אחר / ביטול שיוך' : 'שיוך למורה'))));
+      h('button', { type: 'button', class: 'btn', id: 'sd-assign', onclick: () => { close(); assignDialog([{ email, name: s.name, teacher: s.teacher }]); } }, s.teacher ? 'העברה למורה אחר / ביטול שיוך' : 'שיוך למורה')),
+    r.student ? h('div', { class: 'row wrap', style: { borderTop: '1px solid var(--line)', paddingTop: '12px' } }, h('div', { class: 'grow small muted' }, s.blocked ? 'התלמיד מושבת. "מחיקה לצמיתות" מוחקת את כל המידע שלו מהמערכת.' : 'כדי למחוק תלמיד — קודם משביתים.'), block, purge) : null));
   d.addEventListener('cancel', e => { e.preventDefault(); close(); });
   document.body.append(d);
   d.showModal();
