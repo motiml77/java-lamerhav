@@ -28,12 +28,19 @@ globalThis.fetch = async (url, init) => {
     return new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(ex) }] } }] }), { status: 200 });
   }
   if (/paypal\.com/.test(String(url))) return fakePayPal(String(url), init || {});
+  if (String(url) === 'https://api.resend.com/emails/batch') {
+    const list = JSON.parse(init.body);
+    BATCHES.push({ auth: (init.headers || {}).authorization, list });
+    if (list.some(m => !/@resend\.dev/.test(m.from)) || list.every(m => m.to[0] === 'admin@test.dev')) return new Response(JSON.stringify({ data: list.map((m, i) => ({ id: 'b' + i })) }), { status: 200 });
+    return new Response('{"statusCode":403,"message":"You can only send testing emails to your own email address"}', { status: 403 });
+  }
   if (String(url) === 'https://api.resend.com/emails') { MAILS.push({ auth: (init.headers || {}).authorization, body: JSON.parse(init.body) }); return new Response('{"id":"m1"}', { status: 200 }); }
   return realFetch(url, init);
 };
 
 // PayPal — מדומה: הזמנות, אישור של המשלם (approve), גבייה, שאילתות, ואימות חתימה של webhook (חתימה "good" בלבד)
 const MAILS = [];
+const BATCHES = [];
 const PP = { orders: new Map(), captures: new Map(), seq: 0, calls: [], tamper: null };
 function fakePayPal(url, init) {
   const u = new URL(url), path = u.pathname, method = (init.method || 'GET').toUpperCase();
@@ -914,6 +921,57 @@ await test('התראות: תלמיד חדש / מורה בפעם הראשונה /
   assert.equal((await call('GET', '/v1/admin/alerts', { token: tok, env: ENV_M })).status, 403, 'A9');
   assert.equal((await call('POST', '/v1/admin/alerts/seen', { token: tok, env: ENV_M, body: { all: true } })).status, 403, 'A10');
   await adm('POST', '/v1/admin/alerts/seen', { all: true });
+});
+
+await test('הודעה לכולם במייל: רק מנהל; בלי דומיין — רק ניסיון אליי; עם דומיין — מייל נפרד לכל נמען עם השם שלו; לא מורה ולא תלמיד / חסום — מדולג', async () => {
+  const E0 = Object.assign({}, ENV);
+  const E1 = Object.assign({}, ENV, { RESEND_API_KEY: 're_test' });
+  const E2 = Object.assign({}, E1, { ALERT_FROM: 'DSViz <news@lamerhav.test>' });
+  const as = (env, body, token = admin) => call('POST', '/v1/admin/broadcast/email', { token, env, body });
+  const info = env => call('GET', '/v1/admin/broadcast', { token: admin, env });
+  assert.deepEqual((await info(E0)).body.mail, { key: false, domain: false, from: 'DSViz <onboarding@resend.dev>' });
+  assert.deepEqual((await info(E1)).body.mail, { key: true, domain: false, from: 'DSViz <onboarding@resend.dev>' });
+  assert.deepEqual((await info(E2)).body.mail, { key: true, domain: true, from: 'DSViz <news@lamerhav.test>' });
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { create: true, email: 'bc.teacher@test.dev', name: 'רונית לוי', seats: 1, phone: '050-1112233' } });
+  await call('POST', '/v1/admin/student', { token: admin, body: { email: 'bc.kid@test.dev, bc.bad@test.dev', until: '2027-08-31' } });
+  await call('POST', '/v1/admin/student', { token: admin, body: { email: 'bc.bad@test.dev', mode: 'block' } });
+  const msg = { subject: 'עדכון ל{{שם}}', body: 'שלום {{שם}},\n\nיש גרסה חדשה.' };
+  // לא מנהל
+  const kid = await idToken('bc.kid@test.dev', 'ילד');
+  assert.equal((await as(E2, Object.assign({ to: ['bc.teacher@test.dev'] }, msg), kid)).status, 403);
+  // בלי מפתח / בלי דומיין
+  assert.equal((await as(E0, Object.assign({ test: true }, msg))).body.code, 'no_mail');
+  assert.equal((await as(E1, Object.assign({ to: ['bc.teacher@test.dev'] }, msg))).body.code, 'no_domain');
+  assert.equal(BATCHES.length, 0);
+  // ניסיון אליי — עובד גם בלי דומיין
+  let r = await as(E1, Object.assign({ test: true }, msg));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.sent, 1);
+  assert.deepEqual(BATCHES[0].list.map(m => m.to[0]), ['admin@test.dev']);
+  assert.equal(BATCHES[0].auth, 'Bearer re_test');
+  // חסרים נושא / תוכן / נמענים; יותר מ-100
+  assert.equal((await as(E2, { subject: '', body: 'x', to: ['bc.teacher@test.dev'] })).body.code, 'subject');
+  assert.equal((await as(E2, { subject: 'x', body: ' ', to: ['bc.teacher@test.dev'] })).body.code, 'body');
+  assert.equal((await as(E2, Object.assign({ to: [] }, msg))).body.code, 'to');
+  assert.equal((await as(E2, Object.assign({ to: Array.from({ length: 101 }, (_, i) => 'x' + i + '@test.dev') }, msg))).body.code, 'too_many');
+  // שליחה אמיתית: מורה + תלמיד; זר וחסום — מדולגים; כפילות — פעם אחת
+  r = await as(E2, Object.assign({ to: ['BC.Teacher@test.dev', 'bc.kid@test.dev', 'bc.teacher@test.dev', 'stranger@test.dev', 'bc.bad@test.dev'] }, msg));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.sent, 2);
+  assert.deepEqual(r.body.skipped.map(x => x.email).sort(), ['bc.bad@test.dev', 'stranger@test.dev']);
+  const b = BATCHES[1].list;
+  assert.deepEqual(b.map(m => m.to[0]), ['bc.teacher@test.dev', 'bc.kid@test.dev']);
+  assert.equal(b[0].from, 'DSViz <news@lamerhav.test>');
+  assert.equal(b[0].subject, 'עדכון לרונית');
+  assert.equal(b[0].text, 'שלום רונית,\n\nיש גרסה חדשה.');
+  assert.match(b[0].html, /dir="rtl"/);
+  assert.equal(b[1].text, 'שלום,\n\nיש גרסה חדשה.', 'תלמיד בלי שם מלא: {{שם}} נמחק');
+  // Resend מסרב (דומיין לא מאומת עדיין) → הודעה ברורה
+  const E3 = Object.assign({}, E1, { ALERT_FROM: 'DSViz <x@resend.dev>' });
+  assert.equal((await info(E3)).body.mail.domain, false);
+  // ביומן
+  const lg = (await call('GET', '/v1/admin/log?limit=10', { token: admin })).body.log;
+  assert.ok(JSON.stringify(lg).includes('broadcast.email'), JSON.stringify(lg).slice(0, 300));
 });
 
 await test('הדפים בדפדפן נטענים (signin / admin) עם כותרות אבטחה', async () => {

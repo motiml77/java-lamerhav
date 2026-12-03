@@ -22,6 +22,7 @@ import { alert, alertTo, mailReady, listAlerts, markSeen, WAIT } from './alerts.
 import { CLASSROOM_ROUTES, studentState, isRegistered, adminAssign } from './classroom.js';
 import { REPORT_ROUTES, REPORT_ADMIN_ROUTES } from './reports.js';
 import { selfTest } from './selftest.js';
+import { adminBroadcastEmail, broadcastMail } from './broadcast.js';
 
 export const DEFAULTS = {
   price: 0,                     // ₪ — 0 = עוד לא נקבע (אי אפשר לשלם)
@@ -1394,6 +1395,8 @@ const ADMIN_ROUTES = {
   'GET /v1/admin/alerts': (env, u, url) => listAlerts(db(env), url.searchParams.get('limit')),
   'POST /v1/admin/alerts/seen': (env, u, url, b) => markSeen(db(env), b),
   'POST /v1/admin/settings': (env, u, url, b) => adminSettings(env, u, b),
+  'GET /v1/admin/broadcast': (env) => ({ ok: true, mail: broadcastMail(env) }),
+  'POST /v1/admin/broadcast/email': (env, u, url, b) => adminBroadcastEmail(env, u, b, log),
   'GET /v1/admin/selftest': (env, u, url) => selfTest(env, url),
 };
 

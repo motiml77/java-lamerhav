@@ -16,6 +16,7 @@ const NAV = [
   ['teachers', 'מורים ועמדות', ICONS.user],
   ['rooms', 'עמדות ותלמידי מורים', ICONS.monitor],
   ['students', 'תלמידים ותשלומים', ICONS.cap],
+  ['broadcast', 'הודעה לכולם', ICONS.msg],
   ['reports', 'דיווחים על בעיות', ICONS.bell],
   ['log', 'יומן פעולות', ICONS.list],
   ['settings', 'הגדרות', ICONS.gear],
@@ -27,7 +28,7 @@ const ACTIONS = {
   'station.bad-code': 'ניסיון חיבור עם קוד מורה שגוי', 'station.release': 'עמדה שוחררה', 'station.rename': 'שם של מחשב שונה', 'teacher.add': 'מורה נוסף', 'teacher.update': 'שינוי אצל מורה',
   'teacher.new-code': 'קוד מורה חדש', 'request.teacher': 'בקשת הרשאת מורה', 'request.seats': 'בקשת עמדות נוספות', 'request.release': 'בקשה לשחרר מחשב',
   'request.decline': 'בקשה נדחתה', 'student.grant': 'הענקת גישה לתלמיד', 'student.assign': 'תלמיד שויך למורה', 'student.unassign': 'בוטל שיוך של תלמיד למורה', 'student.revoke': 'ביטול גישה לתלמיד', 'session.revoke': 'מחשב נותק',
-  'homework.create': 'מורה נתן שיעורי בית', 'homework.delete': 'מורה מחק שיעורי בית',
+  'broadcast.email': 'הודעה לכולם במייל', 'broadcast.test': 'מייל ניסיון (הודעה לכולם)', 'homework.create': 'מורה נתן שיעורי בית', 'homework.delete': 'מורה מחק שיעורי בית',
   'payment.paid': 'תשלום התקבל', 'payment.seats': 'חבילת עמדות נקנתה', 'payment.refunded': 'החזר כספי', 'payment.failed': 'תשלום נכשל', settings: 'שינוי בהגדרות',
 };
 const dotFor = a => (a.startsWith('payment.') ? 'green' : a === 'station.bad-code' ? 'warn' : /^(teacher|student|settings|session|request\.decline)/.test(a) ? 'dark' : '');
@@ -153,7 +154,7 @@ async function render() {
   shell(loadingView());
   const content = document.getElementById('content');
   try {
-    const views = { overview, requests, teachers, teacher: teachers, rooms: roomsView, students, reports: reportsView, report: reportView, log: logView, settings: settingsView, check: checkView };
+    const views = { overview, requests, teachers, teacher: teachers, rooms: roomsView, students, reports: reportsView, report: reportView, log: logView, settings: settingsView, check: checkView, broadcast: broadcastView };
     const v = await (views[r.page] || overview)(r.arg);
     content.replaceChildren(...[v].flat(Infinity));
   } catch (e) {
@@ -1168,6 +1169,170 @@ async function settingsView() {
     render();
   });
   return [h('h1', null, 'הגדרות'), form, h('div', { class: 'row' }, save, h('span', { class: 'small muted' }, 'שינוי נכנס לתוקף תוך דקה.'))];
+}
+
+// ------------------------------------------------------------------ הודעה לכולם: ווטסאפ ומייל למורים ולתלמידים
+
+const BC_AUD = [['teachers', 'מורים פעילים'], ['students', 'כל התלמידים'], ['independent', 'תלמידים עצמאיים'], ['ofTeacher', 'תלמידים של מורה…'], ['all', 'מורים ותלמידים']];
+const BC_KEY = 'dsviz.admin.broadcast';
+const bcState = (() => { try { return Object.assign({ aud: 'teachers', teacher: '', subject: '', text: 'שלום {{שם}},\n\n' }, JSON.parse(localStorage.getItem(BC_KEY) || '{}')); } catch (e) { return { aud: 'teachers', teacher: '', subject: '', text: 'שלום {{שם}},\n\n' }; } })();
+const bcOff = new Set();   // מי שהורד מהרשימה (לביקור הזה)
+function bcSave() { try { localStorage.setItem(BC_KEY, JSON.stringify({ aud: bcState.aud, teacher: bcState.teacher, subject: bcState.subject, text: bcState.text })); } catch (e) { /* רק לביקור הזה */ } }
+const bcFirst = n => String(n || '').trim().split(/\s+/)[0] || '';
+/** {{שם}} → השם הפרטי; בלי שם — נמחק עם הרווח שלפניו ("שלום {{שם}}," → "שלום,") */
+const bcFill = (text, name) => String(text || '').replace(/[ \t]*\{\{\s*שם\s*\}\}/g, m => (bcFirst(name) ? m.replace(/\{\{\s*שם\s*\}\}/, bcFirst(name)) : ''));
+const bcIntl = p => { const d = String(p || '').replace(/\D/g, ''); return /^05\d{8}$/.test(d) ? '972' + d.slice(1) : /^9725\d{8}$/.test(d) ? d : ''; };
+const bcShowPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3) : p; };
+function bcHash(s) { let x = 5381; for (const c of String(s)) x = ((x * 33) ^ c.codePointAt(0)) >>> 0; return x.toString(36); }
+/** למי כבר נפתח ווטסאפ עם ההודעה הזו (נזכר בדפדפן הזה, לפי תוכן ההודעה) */
+function bcSent(text) {
+  const key = 'dsviz.admin.wa.' + bcHash(text);
+  let set;
+  try { set = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch (e) { set = new Set(); }
+  return { has: p => set.has(p), add: p => { set.add(p); try { localStorage.setItem(key, JSON.stringify([...set])); } catch (e) { /* */ } }, clear: () => { set.clear(); try { localStorage.removeItem(key); } catch (e) { /* */ } }, size: () => set.size };
+}
+async function bcCopy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(what + ' הועתקו'); } catch (e) {
+    const ta = h('textarea', { style: { position: 'fixed', top: '-1000px' } }); ta.value = text; document.body.append(ta); ta.select();
+    try { document.execCommand('copy'); toast(what + ' הועתקו'); } catch (e2) { toast('לא הצלחתי להעתיק', true); } ta.remove();
+  }
+}
+function bcDownload(name, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/** כל הנמענים לפי הבחירה: { key, email, name, role, phone }. מורה שהוא גם תלמיד — פעם אחת, כמורה. תלמיד חסום — לא נכלל */
+function bcPeople(aud, teacher) {
+  const t = (cache.teachers || []).filter(x => x.active).map(x => ({ email: x.email, name: x.name, role: 'מורה', phone: x.phone || '' }));
+  const tEmails = new Set(t.map(x => x.email));
+  const st = (cache.students || []).filter(x => !x.blocked && !tEmails.has(x.email));
+  const sRow = x => ({ email: x.email, name: x.name || x.googleName || '', role: x.teacher ? 'תלמיד · ' + (x.teacherName || x.teacher) : 'תלמיד עצמאי', phone: x.phone || '' });
+  const list = aud === 'teachers' ? t : aud === 'students' ? st.map(sRow) : aud === 'independent' ? st.filter(x => !x.teacher).map(sRow)
+    : aud === 'ofTeacher' ? st.filter(x => x.teacher && x.teacher === teacher).map(sRow) : t.concat(st.map(sRow));
+  return list.map(x => Object.assign(x, { key: x.email }));
+}
+
+async function broadcastView() {
+  const [tr, sr, br] = await Promise.all([
+    api('GET', '/v1/admin/teachers'), api('GET', '/v1/admin/students'), api('GET', '/v1/admin/broadcast').catch(() => ({ mail: {} })),
+  ]);
+  cache.teachers = tr.teachers; cache.students = sr.students;
+  const mail = br.mail || {};
+  const audSel = h('select', { class: 'field', id: 'bc-aud', 'aria-label': 'למי שולחים' }, BC_AUD.map(([v, l]) => h('option', { value: v, selected: bcState.aud === v }, l)));
+  const teachersWithKids = cache.teachers.filter(t => cache.students.some(s => s.teacher === t.email && !s.blocked));
+  const tSel = h('select', { class: 'field', id: 'bc-teacher', 'aria-label': 'המורה' }, h('option', { value: '' }, 'בוחרים מורה'),
+    teachersWithKids.map(t => h('option', { value: t.email, selected: bcState.teacher === t.email }, (t.name || t.email) + ' · ' + cache.students.filter(s => s.teacher === t.email && !s.blocked).length)));
+  const text = h('textarea', { class: 'field', id: 'bc-text', rows: '7', style: { height: 'auto', paddingTop: '10px', lineHeight: '1.6', resize: 'vertical' } });
+  text.value = bcState.text;
+  const subject = h('input', { class: 'field', id: 'bc-subject', placeholder: 'למשל: עדכון חשוב מ-DSViz', value: bcState.subject, maxlength: '150' });
+  const counts = h('div', { class: 'row wrap', id: 'bc-counts', style: { gap: '8px' } });
+  const listBox = h('div', { id: 'bc-list' });
+  const waBox = h('div', { class: 'stack', id: 'bc-wa', style: { gap: '10px' } });
+  const mailBox = h('div', { class: 'stack', id: 'bc-mail', style: { gap: '10px' } });
+
+  const people = () => bcPeople(bcState.aud, bcState.teacher);
+  const chosen = () => people().filter(p => !bcOff.has(p.key));
+
+  function draw() {
+    tSel.parentElement.hidden = bcState.aud !== 'ofTeacher';
+    const all = people(), on = chosen();
+    const withPhone = on.filter(p => bcIntl(p.phone)), withMail = on.filter(p => p.email);
+    const sent = bcSent(text.value);
+    counts.replaceChildren(...[
+      h('span', { class: 'pill blue' }, `${on.length} נמענים`),
+      h('span', { class: 'pill green' }, `${withPhone.length} עם טלפון`),
+      on.length - withPhone.length ? h('span', { class: 'pill gray' }, `${on.length - withPhone.length} בלי טלפון`) : null,
+      h('span', { class: 'pill purple' }, `${withMail.length} עם מייל`),
+      all.length !== on.length ? h('span', { class: 'small muted' }, `(${all.length - on.length} הורדו מהרשימה)`) : null].filter(Boolean));
+    // הרשימה
+    const allBox = h('input', { type: 'checkbox', 'aria-label': 'כולם', checked: all.length > 0 && on.length === all.length });
+    allBox.onchange = () => { all.forEach(p => (allBox.checked ? bcOff.delete(p.key) : bcOff.add(p.key))); draw(); };
+    listBox.replaceChildren(all.length ? h('div', { class: 'tablewrap', style: { maxHeight: '420px', overflowY: 'auto' } }, h('table', { class: 't cards' },
+      h('thead', null, h('tr', null, h('th', { style: { width: '36px' } }, allBox), ['שם', 'טלפון', 'מייל', 'ווטסאפ'].map(x => h('th', null, x)))),
+      h('tbody', null, all.map(p => {
+        const box = h('input', { type: 'checkbox', 'aria-label': 'לשלוח ל' + (p.name || p.email), checked: !bcOff.has(p.key) });
+        box.onchange = () => { box.checked ? bcOff.delete(p.key) : bcOff.add(p.key); draw(); };
+        const intl = bcIntl(p.phone);
+        const done = intl && sent.has(intl);
+        return h('tr', { class: bcOff.has(p.key) ? 'off' : '', 'data-email': p.email, style: bcOff.has(p.key) ? { opacity: '.5' } : null },
+          td('', null, box),
+          td('', { class: 'main' }, h('div', { class: 'cellname' }, h('b', null, p.name || '—'), h('span', { class: 'small muted' }, p.role))),
+          td('טלפון', { class: intl ? 'ltr' : 'empty' }, intl ? bcShowPhone(p.phone) : '—'),
+          td('מייל', { class: 'ltr small' }, p.email),
+          td('ווטסאפ', null, intl && !bcOff.has(p.key) ? h('a', { class: 'btn sm' + (done ? '' : ' primary'), href: waLink(p), target: '_blank', rel: 'noopener', 'data-wa': intl, onclick: () => { sent.add(intl); setTimeout(draw, 300); } }, done ? 'נפתח ✓' : 'שליחה') : h('span', { class: 'muted' }, '—')));
+      })))) : h('div', { class: 'empty' }, bcState.aud === 'ofTeacher' && !bcState.teacher ? 'בוחרים מורה למעלה.' : 'אין נמענים בקבוצה הזו.'));
+    // ווטסאפ
+    const left = withPhone.filter(p => !sent.has(bcIntl(p.phone)));
+    const next = h('a', { class: 'btn primary', id: 'bc-wa-next', target: '_blank', rel: 'noopener' }, icon(ICONS.msg, 18, '#fff'),
+      left.length ? `פתיחת ווטסאפ לבא בתור — ${left[0].name || bcShowPhone(left[0].phone)} (${withPhone.length - left.length + 1} מתוך ${withPhone.length})` : 'נפתח לכולם ✓');
+    if (left.length && text.value.trim()) { next.href = waLink(left[0]); next.onclick = () => { sent.add(bcIntl(left[0].phone)); setTimeout(draw, 300); }; } else next.setAttribute('aria-disabled', 'true');
+    if (!left.length || !text.value.trim()) next.style.opacity = '.55';
+    waBox.replaceChildren(
+      h('p', { class: 'muted', style: { lineHeight: '1.55', margin: 0 } }, 'כל לחיצה פותחת את ווטסאפ (בטלפון או ב-WhatsApp Web) עם ההודעה כבר כתובה — רק לוחצים "שליחה" שם וחוזרים לכאן לבא בתור. {{שם}} מתחלף בשם הפרטי של כל אחד.'),
+      h('div', { class: 'row wrap' }, next,
+        sent.size() ? h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { sent.clear(); draw(); } }, 'להתחיל מחדש') : null),
+      h('div', { class: 'row wrap' },
+        h('button', { type: 'button', class: 'btn sm', id: 'bc-copy-phones', disabled: !withPhone.length, onclick: () => bcCopy(withPhone.map(p => String(p.phone).replace(/\D/g, '')).join('\n'), withPhone.length + ' מספרים') }, 'העתקת כל המספרים'),
+        h('button', { type: 'button', class: 'btn sm', id: 'bc-vcf', disabled: !withPhone.length, onclick: () => bcDownload('dsviz-contacts.vcf', withPhone.map(vcard).join('\r\n'), 'text/vcard') }, 'הורדת אנשי קשר (לטלפון)')),
+      h('p', { class: 'small muted', style: { margin: 0 } }, 'רשימת תפוצה בווטסאפ: מייבאים את אנשי הקשר לטלפון, ובווטסאפ ← "רשימת תפוצה חדשה". ההודעה תגיע רק למי ששמר את המספר שלכם אצלו. שליחה אוטומטית לכולם בלי ללחוץ אפשרית רק דרך WhatsApp Business API (בתשלום, עם תבניות מאושרות).'));
+    // מייל
+    const body = text.value.trim();
+    const gmail = [];
+    for (let i = 0; i < withMail.length; i += 50) gmail.push(withMail.slice(i, i + 50));
+    const gUrl = grp => 'https://mail.google.com/mail/?' + new URLSearchParams({ view: 'cm', fs: '1', bcc: grp.map(p => p.email).join(','), su: bcFill(subject.value, ''), body: bcFill(body, '') }).toString();
+    const send = h('button', { type: 'button', class: 'btn primary', id: 'bc-mail-send', disabled: !mail.domain || !withMail.length }, `שליחה מהשרת ל-${withMail.length}`);
+    send.onclick = () => busy(send, () => bcMailAll(withMail));
+    const test = h('button', { type: 'button', class: 'btn sm', id: 'bc-mail-test', disabled: !mail.key }, 'מייל ניסיון אליי');
+    test.onclick = () => busy(test, async () => {
+      if (!subject.value.trim() || !body) return toast('כותבים נושא ותוכן', true);
+      await api('POST', '/v1/admin/broadcast/email', { subject: subject.value, body, test: true });
+      toast('נשלח אל ' + user.email);
+    });
+    mailBox.replaceChildren(...[
+      h('div', { class: 'row wrap' }, send, test),
+      !mail.key ? h('div', { class: 'warn-box' }, 'שליחת מייל מהשרת עוד לא מוגדרת (RESEND_API_KEY).')
+        : !mail.domain ? h('div', { class: 'warn-box' }, 'כדי לשלוח מהשרת לכולם צריך דומיין מאומת ב-Resend (ואז ALERT_FROM בהגדרות השרת עם כתובת בדומיין). עד אז — פותחים את Gmail עם כולם בעותק מוסתר (Bcc):')
+          : h('p', { class: 'small muted', style: { margin: 0 } }, 'כל נמען מקבל מייל נפרד עם השם שלו, מ-', h('span', { class: 'ltr' }, mail.from || ''), '.'),
+      h('div', { class: 'row wrap' }, gmail.map((g, i) => h('a', { class: 'btn sm', href: gUrl(g), target: '_blank', rel: 'noopener', 'data-gmail': i }, icon(ICONS.msg, 16),
+        gmail.length > 1 ? `Gmail — קבוצה ${i + 1} (${g.length})` : `פתיחה ב-Gmail (${g.length} בעותק מוסתר)`)),
+        h('button', { type: 'button', class: 'btn sm', id: 'bc-copy-mails', disabled: !withMail.length, onclick: () => bcCopy(withMail.map(p => p.email).join(', '), withMail.length + ' כתובות') }, 'העתקת כל המיילים')),
+      gmail.length ? h('p', { class: 'small muted', style: { margin: 0 } }, 'ב-Gmail הנמענים לא רואים זה את זה, ו-{{שם}} נמחק (אותו מייל לכולם). עד 50 בכל מייל.') : null].filter(Boolean));
+  }
+  const waLink = p => 'https://wa.me/' + bcIntl(p.phone) + '?text=' + encodeURIComponent(bcFill(text.value.trim(), p.name));
+  const vcard = p => ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + String(p.name || p.email).replace(/[\r\n,;]/g, ' ') + ' (DSViz)', 'TEL;TYPE=CELL:+' + bcIntl(p.phone), 'EMAIL:' + p.email, 'END:VCARD'].join('\r\n');
+
+  async function bcMailAll(list) {
+    const body = text.value.trim();
+    if (!subject.value.trim() || !body) return toast('כותבים נושא ותוכן', true);
+    if (!await ask({ title: `לשלוח מייל ל-${list.length} נמענים?`, text: 'כל אחד יקבל מייל נפרד עם השם שלו. אי אפשר לבטל אחרי השליחה.', ok: 'שליחה' })) return;
+    let sent = 0;
+    const skipped = [];
+    for (let i = 0; i < list.length; i += 100) {
+      const r = await api('POST', '/v1/admin/broadcast/email', { subject: subject.value, body, to: list.slice(i, i + 100).map(p => p.email) });
+      sent += r.sent; skipped.push(...(r.skipped || []));
+      toast(`נשלחו ${sent} מתוך ${list.length}`);
+    }
+    toast(`נשלח ל-${sent} נמענים` + (skipped.length ? ` · ${skipped.length} דולגו` : ''));
+  }
+
+  audSel.onchange = () => { bcState.aud = audSel.value; bcOff.clear(); bcSave(); draw(); };
+  tSel.onchange = () => { bcState.teacher = tSel.value; bcOff.clear(); bcSave(); draw(); };
+  let tm = 0;
+  const typed = () => { bcState.text = text.value; bcState.subject = subject.value; bcSave(); clearTimeout(tm); tm = setTimeout(draw, 350); };
+  text.addEventListener('input', typed); subject.addEventListener('input', typed);
+  const view = [h('h1', null, 'הודעה לכולם'),
+    h('div', { class: 'stack', style: { gap: '18px', maxWidth: '1000px' } },
+      h('section', { class: 'card' }, h('h2', null, 'למי'),
+        h('div', { class: 'form2' }, h('label', { class: 'lbl', for: 'bc-aud' }, 'קבוצה', audSel), h('label', { class: 'lbl', for: 'bc-teacher' }, 'המורה', tSel)),
+        counts, listBox),
+      h('section', { class: 'card' }, h('h2', null, 'ההודעה'),
+        h('label', { class: 'lbl', for: 'bc-subject' }, 'נושא (למייל)', subject),
+        h('label', { class: 'lbl', for: 'bc-text' }, 'תוכן — {{שם}} מתחלף בשם הפרטי של כל נמען', text)),
+      h('section', { class: 'card' }, h('h2', null, 'ווטסאפ'), waBox),
+      h('section', { class: 'card' }, h('h2', null, 'מייל'), mailBox))];
+  draw();
+  return view;
 }
 
 // ------------------------------------------------------------------ בדיקת מערכת
