@@ -342,6 +342,31 @@ final class SelfViz {
         return "‎" + s + "‎";
     }
 
+    /**
+     * רשימה מקושרת שהתלמיד כתב (מצוירת כשרשרת ולא ככרטיסים): חוליה שהשורה קוראת / משנה מאפיין שלה (p.next = ..., this.val = v,
+     * sum += p.val) מסומנת — צהוב קריאה, כתום שינוי — כמו המאפיינים המודגשים בכרטיס. קריאה לפעולה (p.getNext()) — לא כאן
+     */
+    static void markChains(Step s) {
+        if (s == null || s.where == null || s.views == null || s.kind == Model.Kind.RETURN) return;
+        String line = clean(SourceFiles.line(s.where));
+        if (line == null || line.indexOf('.') < 0) return;
+        for (Model.View v : s.views) if (v instanceof Model.ChainView) markChain((Model.ChainView) v, line);
+    }
+
+    private static void markChain(Model.ChainView c, String line) {
+        for (Model.Cell cell : c.cells) {
+            if (cell.mark != Mark.NONE) continue;
+            for (String l : cell.labels) {
+                if (!l.matches("[A-Za-z_][\\w.]*")) continue;
+                String d = Pattern.quote(l) + "\\s*\\.\\s*[A-Za-z_]\\w*\\b(?!\\s*[(.])";
+                if (!find(line, "(?<![\\w.])" + d)) continue;
+                cell.mark = changed(line, d) ? Mark.CHANGED : Mark.READ;
+                if (cell.mark == Mark.CHANGED) break;
+            }
+        }
+        for (Model.ChainView b : c.branches) markChain(b, line);
+    }
+
     /** בשביל הבדיקות (מצב טקסט): מה מוצג בכל צעד */
     static String dump() {
         StringBuilder b = new StringBuilder();

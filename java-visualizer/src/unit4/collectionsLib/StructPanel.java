@@ -122,6 +122,11 @@ final class StructPanel extends JPanel {
     void setStep(Step s, boolean animate, int interval) {
         stopAnim();
         Step prev = step;
+        try {
+            SelfViz.markChains(s);   // חוליות של רשימה שהתלמיד כתב: המאפיין שהשורה קוראת / משנה
+        } catch (RuntimeException e) {
+            // בלי הסימון — הציור עצמו ממשיך
+        }
         step = s;
         if (animate && prev != null && s != null && prev != s && (offscreen || isShowing())) {
             try {

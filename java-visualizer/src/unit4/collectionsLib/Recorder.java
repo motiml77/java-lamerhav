@@ -1301,6 +1301,7 @@ final class Recorder {
         Map<Object, Object[]> inMain = new IdentityHashMap<Object, Object[]>();   // חוליה → {השרשרת שבשורה שלה היא מצוירת, המקום בה}
         for (Node<?> h : heads) addChain(views, h, seen, target, mark, labels, lastNode, inMain);
         for (Node<?> n : nodes) if (!seen.contains(n)) addChain(views, n, seen, target, mark, labels, lastNode, inMain); // מעגלים
+        userChains(views);   // רשימה מקושרת שהתלמיד כתב בעצמו (class Node { int val; Node next; })
 
         // --- עצים
         Set<Object> children = identitySet();
@@ -1474,6 +1475,7 @@ final class Recorder {
         Map<Integer, List<String>> named = new LinkedHashMap<Integer, List<String>>();
         for (Map.Entry<Object, List<String>> e : frameVars.entrySet()) {
             Object k = e.getKey();
+            if (chainNodes.contains(k)) continue;   // מצויר כחוליה בשרשרת (userChains)
             boolean user = !(k instanceof Student || k instanceof Car);
             if (user && !isRecordLike(k.getClass())) continue;
             int id = k instanceof Student ? ((Student) k).vizId : k instanceof Car ? ((Car) k).vizId : System.identityHashCode(k);
@@ -1684,6 +1686,206 @@ final class Recorder {
             return;
         }
         if (inMain != null) for (int i = 0; i < mine.size(); i++) inMain.put(mine.get(i), new Object[] { c, i });
+        views.add(c);
+    }
+
+    // ------------------------------------------------------------ רשימה מקושרת שהתלמיד כתב בעצמו
+
+    /** החוליות של התלמיד שמצוירות בצעד הנוכחי בשרשרת (ולא ככרטיס לבד) */
+    private static final Set<Object> chainNodes = identitySet();
+    /** מחלקה → המאפיין שמצביע לחוליה הבאה (Node next), או null אם המחלקה איננה חוליה */
+    private static final Map<Class<?>, Object> linkFields = new HashMap<Class<?>, Object>();
+    /** זהות קבועה לכל חוליה של התלמיד (בשביל ההנפשה) — אחרי המספרים של חוליות הספרייה */
+    private static final Map<Object, Integer> userCellIds = new IdentityHashMap<Object, Integer>();
+
+    /**
+     * המאפיין "הבא" של חוליה שהתלמיד כתב: בדיוק מאפיין אחד (לא סטטי) שהטיפוס שלו הוא המחלקה עצמה או מחלקת-על שלה (לא Object).
+     * שניים ומעלה (left / right — עץ, prev / next) — לא שרשרת פשוטה, נשאר כרטיס כמו עד עכשיו
+     */
+    static java.lang.reflect.Field linkField(Class<?> c) {
+        if (linkFields.containsKey(c)) {
+            Object f = linkFields.get(c);
+            return f instanceof java.lang.reflect.Field ? (java.lang.reflect.Field) f : null;
+        }
+        java.lang.reflect.Field res = null;
+        int n = 0;
+        if (isRecordLike(c))
+            for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass())
+                for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.isSynthetic()) continue;
+                    Class<?> t = f.getType();
+                    if (t == Object.class || t.isPrimitive() || t.isArray() || !t.isAssignableFrom(c)) continue;
+                    res = f;
+                    n++;
+                }
+        if (n != 1) res = null;
+        if (res != null) {
+            try {
+                res.setAccessible(true);
+            } catch (RuntimeException e) {
+                res = null;
+            }
+        }
+        linkFields.put(c, res == null ? Boolean.FALSE : res);
+        return res;
+    }
+
+    /** מאפיין של חוליה ברגע השורה (הצילום מה-Tracer), ואם אין צילום — מהאובייקט עצמו. NONE = לא ידוע */
+    private static final Object NONE = new Object();
+
+    private static Object fieldNow(Object o, java.lang.reflect.Field f) {
+        Map<String, Object> snap = lineSnap.get(o);
+        Object sv = snap == null ? null : snap.get(f.getName());
+        if (sv instanceof SnapRef) return ((SnapRef) sv).target;
+        if ("null".equals(sv)) return null;
+        if (sv instanceof String) {   // טקסט מהצילום (מספר, מחרוזת — בתא בלי מרכאות, כמו Node<String>)
+            String t = (String) sv;
+            if (t.length() >= 2 && t.startsWith("\"") && t.endsWith("\"")) t = t.substring(1, t.length() - 1);
+            return new String[] { t };
+        }
+        try {
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (Exception e) {
+            return NONE;
+        }
+    }
+
+    /** החוליה הבאה (null בסוף / לא ידוע) */
+    private static Object nextOf(Object o) {
+        java.lang.reflect.Field f = linkField(o.getClass());
+        if (f == null) return null;
+        Object n = fieldNow(o, f);
+        return n == NONE || n instanceof String[] || n == null || linkField(n.getClass()) == null ? null : n;
+    }
+
+    /** מה כתוב בתא: הערך שבחוליה (val), או כמה ערכים (שם, ציון) — בלי המאפיין "הבא" */
+    private static Object cellValue(Object o) {
+        java.lang.reflect.Field link = linkField(o.getClass());
+        List<Object> vals = new ArrayList<Object>();
+        List<String> parts = new ArrayList<String>();
+        for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
+            for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.isSynthetic() || f.equals(link)) continue;
+                Object v = fieldNow(o, f);
+                vals.add(v);
+                parts.add(v == NONE ? "?" : v instanceof String[] ? ((String[]) v)[0] : str(v));
+            }
+        if (vals.isEmpty()) return "•";
+        if (vals.size() == 1) {
+            Object v = vals.get(0);
+            return v == NONE ? "?" : v instanceof String[] ? ((String[]) v)[0] : v;   // אובייקט (Student) — כרטיס בתוך התא, כמו Node<Student>
+        }
+        return String.join(", ", parts.subList(0, Math.min(3, parts.size()))) + (parts.size() > 3 ? ", …" : "");
+    }
+
+    /**
+     * חוליות של מחלקה שהתלמיד כתב (class Node { int val; Node next; }) שמשתנה מצביע עליהן — מצוירות כשרשרת, כמו Node של הספרייה:
+     * כל החוליות עד הסוף, עם שמות המשתנים מעל החוליה שהם מצביעים עליה. בלי זה רואים רק כרטיס של החוליה שמשתנה מצביע עליה.
+     */
+    private static void userChains(List<View> views) {
+        chainNodes.clear();
+        if (!lineMode) return;
+        Map<Object, List<String>> labels = new IdentityHashMap<Object, List<String>>();
+        List<Object> starts = new ArrayList<Object>();
+        for (Map.Entry<Object, List<String>> e : frameVars.entrySet()) {
+            Object k = e.getKey();
+            if (k == null || k instanceof Student || k instanceof Car || linkField(k.getClass()) == null) continue;
+            labels.put(k, new ArrayList<String>(e.getValue()));
+            starts.add(k);
+        }
+        // רשימה בתוך אובייקט (class MyList { Node head; }): השרשרת מצוירת ליד הכרטיס, עם התג lst.head על החוליה הראשונה
+        for (Map.Entry<Object, List<String>> e : frameVars.entrySet()) {
+            Object k = e.getKey();
+            if (k == null || labels.containsKey(k) || k instanceof Student || k instanceof Car || !isRecordLike(k.getClass())) continue;
+            for (Class<?> c = k.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.isSynthetic() || f.getType().isPrimitive() || f.getType().isArray()) continue;
+                    Object v = fieldNow(k, f);
+                    if (v == null || v == NONE || v instanceof String[] || linkField(v.getClass()) == null) continue;
+                    List<String> l = labels.get(v);
+                    if (l == null) {
+                        labels.put(v, l = new ArrayList<String>());
+                        starts.add(v);
+                    }
+                    for (String n : e.getValue()) if (!"this".equals(n)) l.add(n + "." + f.getName());
+                    if (e.getValue().contains("this")) l.add(f.getName());
+                }
+        }
+        for (Object k : callerRoots)   // הרשימה של main כשרצים בתוך פעולה (בנאי, פעולת עזר) — כמו Node של הספרייה, בלי שמות
+            if (k != null && !labels.containsKey(k) && !(k instanceof Student || k instanceof Car) && linkField(k.getClass()) != null) starts.add(k);
+        if (starts.isEmpty()) return;
+        List<Object> all = new ArrayList<Object>();   // כל החוליות שאפשר להגיע אליהן מהמשתנים
+        Set<Object> known = identitySet();
+        Set<Object> pointed = identitySet();
+        for (Object s : starts) {
+            int c = 0;
+            for (Object p = s; p != null && known.add(p) && c < MAX_CELLS; p = nextOf(p), c++) {
+                all.add(p);
+                Object n = nextOf(p);
+                if (n != null) pointed.add(n);
+            }
+            Object n = nextOf(s);
+            if (n != null) pointed.add(n);
+        }
+        List<Object> heads = new ArrayList<Object>();
+        for (Object p : all) if (!pointed.contains(p)) heads.add(p);
+        final Map<Object, Integer> len = new IdentityHashMap<Object, Integer>();
+        for (Object h : heads) {
+            Set<Object> s = identitySet();
+            int c = 0;
+            for (Object p = h; p != null && s.add(p) && c < MAX_CELLS; p = nextOf(p)) c++;
+            len.put(h, c);
+        }
+        Collections.sort(heads, new Comparator<Object>() {   // הארוכה ראשונה (הרשימה), ואחריה חוליות בודדות / ענפים
+            public int compare(Object a, Object b) { return len.get(b) - len.get(a); }
+        });
+        Set<Object> seen = identitySet();
+        Map<Object, Object[]> inMain = new IdentityHashMap<Object, Object[]>();
+        for (Object h : heads) userChain(views, h, seen, labels, inMain);
+        for (Object p : all) if (!seen.contains(p)) userChain(views, p, seen, labels, inMain);   // מעגל בלי ראש
+    }
+
+    private static void userChain(List<View> views, Object head, Set<Object> seen, Map<Object, List<String>> labels, Map<Object, Object[]> inMain) {
+        ChainView c = new ChainView();
+        c.src = head;
+        List<String> hl = labels.get(head);
+        c.title = hl != null && !hl.isEmpty() ? hl.get(0) : "רשימה";
+        Map<Object, Integer> pos = new IdentityHashMap<Object, Integer>();
+        List<Object> mine = new ArrayList<Object>();
+        Object[] join = null;
+        Object cur = head;
+        while (cur != null) {
+            if (pos.containsKey(cur)) { c.cycleTo = pos.get(cur); break; }
+            if (seen.contains(cur)) {
+                join = inMain.get(cur);
+                if (join == null) c.joinText = "[" + str(cellValue(cur)) + "]";
+                break;
+            }
+            if (c.cells.size() >= MAX_CELLS) { c.truncated = true; break; }
+            pos.put(cur, c.cells.size());
+            seen.add(cur);
+            mine.add(cur);
+            chainNodes.add(cur);
+            Cell cell = new Cell();
+            Object value = cellValue(cur);
+            cell.value = str(value);
+            cell.obj = value instanceof String ? null : objOf(value);
+            Integer id = userCellIds.get(cur);
+            if (id == null) userCellIds.put(cur, id = 1000000 + userCellIds.size());
+            cell.id = id;
+            List<String> l = labels.get(cur);
+            if (l != null) cell.labels.addAll(l);
+            c.cells.add(cell);
+            cur = nextOf(cur);
+        }
+        if (join != null) {
+            ChainView main = (ChainView) join[0];
+            c.joinTo = (Integer) join[1];
+            main.branches.add(c);
+            return;
+        }
+        for (int i = 0; i < mine.size(); i++) inMain.put(mine.get(i), new Object[] { c, i });
         views.add(c);
     }
 

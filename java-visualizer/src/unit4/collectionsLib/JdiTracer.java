@@ -796,11 +796,46 @@ final class JdiTracer {
                     }
                     level = next;
                 }
+                chainSnaps(b, o, done);
             }
         } catch (RuntimeException e) {
             return "";
         }
         return b.toString();
+    }
+
+    /** כמה חוליות של רשימה מקושרת שהתלמיד כתב נשלחות (אחרי החוליה שהמשתנה מצביע עליה) */
+    private static final int CHAIN_SNAPS = 40;
+
+    /**
+     * רשימה מקושרת שהתלמיד כתב (class Node { int val; Node next; }): גם החוליות שאחרי o, דרך המאפיינים מאותו סוג (next),
+     * עם הערכים שלהן ברגע הזה — ה-Recorder מצייר מהן את כל השרשרת (Recorder.userChains), ולא רק את החוליה שהמשתנה מצביע עליה
+     */
+    private void chainSnaps(StringBuilder b, ObjectReference o, java.util.Set<ObjectReference> done) {
+        java.util.Set<ObjectReference> walked = new java.util.HashSet<>();
+        java.util.ArrayDeque<ObjectReference> todo = new java.util.ArrayDeque<>();
+        todo.add(o);
+        walked.add(o);
+        int sent = 0;
+        while (!todo.isEmpty() && sent < CHAIN_SNAPS) {
+            ObjectReference x = todo.poll();
+            for (com.sun.jdi.Field f : x.referenceType().allFields()) {
+                if (f.isStatic() || f.isSynthetic()) continue;
+                Value v = x.getValue(f);
+                if (!(v instanceof ObjectReference) || v instanceof ArrayReference || v instanceof StringReference) continue;
+                ObjectReference n = (ObjectReference) v;
+                if (!isUserClass(n) || !selfTyped(x, f, n) || !walked.add(n)) continue;
+                todo.add(n);
+                if (done.contains(n)) continue;
+                String ref = userRef(n);
+                if (ref == null) return;
+                StringBuilder fb = new StringBuilder();
+                if (snapFields(fb, n, true, null)) {
+                    b.append('\u0017').append(ref.substring(1)).append('\u0018').append(fb);
+                    sent++;
+                }
+            }
+        }
     }
 
     /**
@@ -824,6 +859,11 @@ final class JdiTracer {
                 if (ref == null) continue;
                 val = "r" + ref.substring(1);
                 if (inner != null && !inner.contains(x)) inner.add((ObjectReference) x);
+            } else if (isUserClass((ObjectReference) x)) {
+                // MyNode next: הפניה בלבד (לא כרטיס בתוך כרטיס) — כדי שה-Recorder יצייר את השרשרת כפי שהיא ברגע השורה
+                String ref = userRef((ObjectReference) x);
+                if (ref == null) continue;
+                val = "r" + ref.substring(1);
             } else continue;
             if (val == null) continue;   // מערך שלא נשלח (מטריצה של אובייקטים) — ה-Recorder קורא אותו בעצמו, כמו עד עכשיו
             b.append(n++ == 0 ? "" : "\u000F").append(f.name()).append('\u0010').append(fieldClean(val));

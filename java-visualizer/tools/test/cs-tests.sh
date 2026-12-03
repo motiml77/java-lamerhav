@@ -152,7 +152,7 @@ for want in 'שורה 52: this: Team(this){name="אלפא", leader=Student(leade
     'שורה 62: this: Team(this){name="אלפא", leader=Student{name="נועה", grade=95, team=null}, scores=[0, 7, 0]}]' \
     'שורה 70: this: Team(this){name="אלפא", leader=Student{name="נועה", grade=95, team=→ Team}, scores=[0, 7, 0] i→2}]' \
     'שורה 13: s: Student(s){name="נועה", grade=95, team=Team(t){name="אלפא", leader=→ Student, scores=[0, 7, 0]}}]' \
-    'שורה 16: a: Link(a){val=1, next=Link}]' 'שורה 16: b: Link(b){val=2, next=Link}]' \
+    '[שרשרת #28: a: 1(a)→2(b)→מעגל:0]' \
     'many=[0, 0, 0, 4*, 0, 0, 0, 0, 0, 0, 0, 0, …], people=[null, null]' \
     'people=[דן*, null], grid=[[0, 0, 0], [0, 0, 0]], big=[0, 0, 0, 0, 0, 0, …], words=[אב, גד]}]' \
     'grid=[[0, 0, 0], [0, 0, 0]] r→r1 c→c2, big=' 'grid=[[0, 0, 0], [0, 0, 9*]], big=' \
@@ -277,6 +277,14 @@ grep -q 'f=1/2 g=2/2 s=\[2/2,1/2\] o=2/2 2 1/2' "$W/owntostring.out" && grep -q 
 n=$(grep -c '^STEP' "$W/owntostring.trace")
 [ "$n" -lt 200 ] || { echo "ToString של התלמיד: $n צעדים — ה-ToString של התצוגה נרשם כצעדים"; exit 1; }
 echo "מחלקה עם ToString משלה ב-C#: ההרצה הוויזואלית הגיעה לסוף ($n צעדים)"
+# רשימה מקושרת שהתלמיד כתב בעצמו (class MyNode { public int Val; public MyNode Next; }, גם עם מאפיין אוטומטי): כל השרשרת מצוירת
+viz lists/cs/OwnNode.cs --trace "$W/ownnode.trace" > "$W/ownnode.out" 2>&1 || { cat "$W/ownnode.out"; exit 1; }
+java -Djava.awt.headless=true -Ddsviz.conditions=true -Dstdout.encoding=UTF-8 -cp "$JAR" unit4.collectionsLib.TraceViewer --check "$W/ownnode.trace" > "$W/ownnode.txt" 2>&1
+for want in '[שרשרת #47: lst: 1(lst)→2→3(p)→4→null]' '[שרשרת #47: q: Pupil(q)→Pupil→null]' '[שרשרת #47: ml.Head: 7(ml.Head)→8→null]' \
+    '[שרשרת #46: רשימה: 1→2→3→4→null]'; do
+    grep -qF -- "$want" "$W/ownnode.txt" || { echo "רשימה של התלמיד ב-C#: חסר $want"; grep 'שרשרת' "$W/ownnode.txt"; exit 1; }
+done
+echo "רשימה מקושרת שהתלמיד כתב ב-C#: כל השרשרת מצוירת (גם Next { get; set; }, ערך שהוא אובייקט, ורשימה בתוך אובייקט)"
 # רשימה מקושרת: לכל מצביע חץ וצבע משלו (כמה מצביעים לאותה חוליה), וחיבור חוליה חדשה לרשימה קיימת (באמצע/בסוף) — כמו ב-Java
 viz lists/cs/LinkNew.cs --trace "$W/linknew.trace" > "$W/linknew.out" 2>&1 || { cat "$W/linknew.out"; exit 1; }
 java -Djava.awt.headless=true -Ddsviz.conditions=true -Dstdout.encoding=UTF-8 -cp "$JAR" unit4.collectionsLib.TraceViewer --check "$W/linknew.trace" > "$W/linknew.txt" 2>&1

@@ -645,6 +645,7 @@ namespace Unit4.CollectionsLib
             {
                 object v = kv.Value;
                 if (v == null || v.GetType().IsValueType || v is string || !(v is Student || v is Car || IsRecordLike(v.GetType())) || !seen.Add(v)) continue;
+                if (ChainNodes.Contains(v)) continue;           // מצויר כחוליה בשרשרת (UserChains)
                 Obj probe;
                 ObjNest = true;                             // כרטיס מלא: אובייקטים ומערכים שבמאפיינים מצוירים בתוכו
                 try { probe = ObjOf(v); }                   // מקבל את אותה זהות כמו הכרטיסים בתוך המבנים
@@ -946,6 +947,8 @@ namespace Unit4.CollectionsLib
                 if (cv != null) views.Add(cv);
             }
 
+            UserChains(views, values, top);   // רשימה מקושרת שהתלמיד כתב בעצמו (class Node { public int Val; public Node Next; })
+
             // --- עצים
             var bins = new List<IVizBin>();
             var binSet = new HashSet<object>(new RefComparer());
@@ -1154,6 +1157,179 @@ namespace Unit4.CollectionsLib
             if (inMain != null)
                 for (int i = 0; i < mine.Count; i++) inMain[mine[i]] = new KeyValuePair<ChainView, int>(c, i);
             return c;
+        }
+
+        // ------------------------------------------------------------ רשימה מקושרת שהתלמיד כתב בעצמו — כמו Recorder.userChains ב-Java
+
+        /// <summary>החוליות של התלמיד שמצוירות בצעד הנוכחי בשרשרת (ולא ככרטיס לבד)</summary>
+        static readonly HashSet<object> ChainNodes = new HashSet<object>(new RefComparer());
+        static readonly Dictionary<Type, System.Reflection.FieldInfo> LinkFields = new Dictionary<Type, System.Reflection.FieldInfo>();
+        const System.Reflection.BindingFlags InstanceFields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+                                                              | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+        /// <summary>
+        /// המאפיין "הבא" של חוליה שהתלמיד כתב: בדיוק מאפיין אחד (גם מאפיין אוטומטי — Next { get; set; }) שהטיפוס שלו הוא המחלקה עצמה
+        /// או מחלקת-בסיס שלה (לא object). שניים ומעלה (Left / Right, Prev / Next) — נשאר כרטיס כמו עד עכשיו
+        /// </summary>
+        static System.Reflection.FieldInfo LinkField(Type t)
+        {
+            System.Reflection.FieldInfo res;
+            if (LinkFields.TryGetValue(t, out res)) return res;
+            res = null;
+            int n = 0;
+            if (!t.IsValueType && !(typeof(Student).IsAssignableFrom(t) || typeof(Car).IsAssignableFrom(t)) && IsRecordLike(t))
+                for (Type c = t; c != null && c != typeof(object); c = c.BaseType)
+                    foreach (var f in c.GetFields(InstanceFields))
+                    {
+                        Type ft = f.FieldType;
+                        if (ft == typeof(object) || ft.IsValueType || ft.IsArray || ft.IsInterface || !ft.IsAssignableFrom(t)) continue;
+                        res = f;
+                        n++;
+                    }
+            if (n != 1) res = null;
+            LinkFields[t] = res;
+            return res;
+        }
+
+        static object NextOf(object o)
+        {
+            var f = LinkField(o.GetType());
+            if (f == null) return null;
+            object n;
+            try { n = f.GetValue(o); } catch (Exception) { return null; }
+            return n != null && LinkField(n.GetType()) != null ? n : null;
+        }
+
+        static string FieldName(System.Reflection.FieldInfo f)
+        {
+            string name = f.Name;
+            if (name.StartsWith("<") && name.Contains(">k__BackingField")) name = name.Substring(1, name.IndexOf('>') - 1);
+            return name;
+        }
+
+        /// <summary>מה כתוב בתא: הערך שבחוליה (Val), או כמה ערכים (שם, ציון) — בלי המאפיין "הבא"</summary>
+        static object CellValue(object o)
+        {
+            var link = LinkField(o.GetType());
+            var vals = new List<object>();
+            for (Type c = o.GetType(); c != null && c != typeof(object); c = c.BaseType)
+                foreach (var f in c.GetFields(InstanceFields))
+                {
+                    if (f == link || f.IsStatic) continue;
+                    object v;
+                    try { v = f.GetValue(o); } catch (Exception) { v = "?"; }
+                    vals.Add(v);
+                }
+            if (vals.Count == 0) return "•";
+            if (vals.Count == 1) return vals[0];   // אובייקט (Student) — כרטיס בתוך התא, כמו Node<Student>
+            var parts = vals.Take(3).Select(v => Str(v)).ToList();
+            return string.Join(", ", parts) + (vals.Count > 3 ? ", …" : "");
+        }
+
+        /// <summary>
+        /// חוליות של מחלקה שהתלמיד כתב שמשתנה מצביע עליהן — מצוירות כשרשרת, כמו Node של הספרייה: כל החוליות עד הסוף, עם שמות המשתנים
+        /// (של הפעולה שרצה) מעל החוליה שהם מצביעים עליה. בלי זה רואים רק כרטיס של החוליה שמשתנה מצביע עליה
+        /// </summary>
+        static void UserChains(List<View> views, List<object> values, Frame top)
+        {
+            ChainNodes.Clear();
+            var labels = new Dictionary<object, List<string>>(new RefComparer());
+            var starts = new List<object>();
+            if (top != null)
+                foreach (var kv in top.Vars)
+                {
+                    object v = kv.Value;
+                    if (v == null || v.GetType().IsValueType || v is string) continue;
+                    List<string> l;
+                    if (LinkField(v.GetType()) != null)
+                    {
+                        if (!labels.TryGetValue(v, out l)) { labels[v] = l = new List<string>(); starts.Add(v); }
+                        if (!l.Contains(kv.Key)) l.Add(kv.Key);
+                    }
+                    else if (!(v is Student || v is Car) && IsRecordLike(v.GetType()))
+                        // רשימה בתוך אובייקט (class MyList { Node head; }): התג lst.head על החוליה הראשונה
+                        for (Type c = v.GetType(); c != null && c != typeof(object); c = c.BaseType)
+                            foreach (var f in c.GetFields(InstanceFields))
+                            {
+                                if (f.FieldType.IsValueType || f.FieldType.IsArray) continue;
+                                object h;
+                                try { h = f.GetValue(v); } catch (Exception) { continue; }
+                                if (h == null || LinkField(h.GetType()) == null) continue;
+                                if (!labels.TryGetValue(h, out l)) { labels[h] = l = new List<string>(); starts.Add(h); }
+                                string n = kv.Key == "this" ? FieldName(f) : kv.Key + "." + FieldName(f);
+                                if (!l.Contains(n)) l.Add(n);
+                            }
+                }
+            foreach (object v in values)   // הרשימה של Main כשרצים בתוך פעולה — בלי שמות, כמו Node של הספרייה
+                if (v != null && !labels.ContainsKey(v) && !v.GetType().IsValueType && !(v is string) && LinkField(v.GetType()) != null) starts.Add(v);
+            if (starts.Count == 0) return;
+            var all = new List<object>();
+            var known = new HashSet<object>(new RefComparer());
+            var pointed = new HashSet<object>(new RefComparer());
+            foreach (object s in starts)
+            {
+                int c = 0;
+                for (object p = s; p != null && known.Add(p) && c < MaxCells; p = NextOf(p), c++) all.Add(p);
+            }
+            foreach (object p in all) { object n = NextOf(p); if (n != null) pointed.Add(n); }
+            var heads = all.Where(p => !pointed.Contains(p)).ToList();
+            var lens = new Dictionary<object, int>(new RefComparer());
+            foreach (object h in heads)
+            {
+                var s = new HashSet<object>(new RefComparer());
+                int c = 0;
+                for (object p = h; p != null && s.Add(p) && c < MaxCells; p = NextOf(p)) c++;
+                lens[h] = c;
+            }
+            heads = heads.OrderByDescending(h => lens[h]).ToList();   // הארוכה ראשונה (הרשימה), ואחריה חוליות בודדות / ענפים
+            var seen = new HashSet<object>(new RefComparer());
+            var inMain = new Dictionary<object, KeyValuePair<ChainView, int>>(new RefComparer());
+            foreach (object h in heads) UserChain(views, h, seen, labels, inMain);
+            foreach (object p in all) if (!seen.Contains(p)) UserChain(views, p, seen, labels, inMain);   // מעגל בלי ראש
+        }
+
+        static void UserChain(List<View> views, object head, HashSet<object> seen, Dictionary<object, List<string>> labels,
+                              Dictionary<object, KeyValuePair<ChainView, int>> inMain)
+        {
+            var c = new ChainView { Src = head };
+            List<string> hl;
+            c.Title = labels.TryGetValue(head, out hl) && hl.Count > 0 ? hl[0] : "רשימה";
+            var pos = new Dictionary<object, int>(new RefComparer());
+            var mine = new List<object>();
+            bool joined = false;
+            KeyValuePair<ChainView, int> join = default(KeyValuePair<ChainView, int>);
+            object cur = head;
+            while (cur != null)
+            {
+                if (pos.ContainsKey(cur)) { c.CycleTo = pos[cur]; break; }
+                if (seen.Contains(cur))
+                {
+                    if (inMain.TryGetValue(cur, out join)) joined = true;
+                    else c.JoinText = "[" + Str(CellValue(cur)) + "]";
+                    break;
+                }
+                if (c.Cells.Count >= MaxCells) { c.Truncated = true; break; }
+                pos[cur] = c.Cells.Count;
+                seen.Add(cur);
+                mine.Add(cur);
+                ChainNodes.Add(cur);
+                var cell = new Cell();
+                object value = CellValue(cur);
+                cell.Value = Str(value);
+                cell.Obj = value is string ? null : ObjOf(value);
+                List<string> l;
+                if (labels.TryGetValue(cur, out l)) cell.Labels.AddRange(l);
+                c.Cells.Add(cell);
+                cur = NextOf(cur);
+            }
+            if (joined)
+            {
+                c.JoinTo = join.Value;
+                join.Key.Branches.Add(c);
+                return;
+            }
+            for (int i = 0; i < mine.Count; i++) inMain[mine[i]] = new KeyValuePair<ChainView, int>(c, i);
+            views.Add(c);
         }
 
         static TreeCell TreeCellOf(IVizBin b, HashSet<object> drawn, object target, Mark mark,

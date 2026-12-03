@@ -234,8 +234,7 @@ conds "$ON/out.txt" \
     'שורה 52: this: Team(this){name="אלפא", leader=Student{name="נועה", grade=95, team=null}, scores=[0, 7, 0]}]' \
     'שורה 57: this: Team(this){name="אלפא", leader=Student{name="נועה", grade=95, team=→ Team}, scores=[0, 7, 0] i→2}]' \
     'שורה 9: s: Student(s){name="נועה", grade=95, team=Team(t){name="אלפא", leader=→ Student, scores=[0, 7, 0]}}]' \
-    'שורה 12: a: Link(a){val=1, next=→ {val=2 · next…}]' \
-    'שורה 12: b: Link(b){val=2, next=→ {val=1 · next…}]' \
+    '[שרשרת #39: b: 2(b)→1(a)→מעגל:0]' \
     'many=[0, 0, 0, 4*, 0, 0, 0, 0, 0, 0, 0, 0, …], people=[null, null]' \
     'people=[דן*, null], grid=[[0, 0, 0], [0, 0, 0]], big=[[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], …], words=[אב, גד]}]' \
     'grid=[[0, 0, 0], [0, 0, 0]] r→r1 c→c2, big=' \
@@ -648,6 +647,16 @@ conds "$LN/out.txt" \
     '[שרשרת #37: n: 5(list,n)→3(p)→4(q)→7→1→9(t)→null]'
 ! grep -q 'אבד' "$LN/out.txt" && echo "  ok  אין אזהרת 'אבדה' שגויה (אין חוליה בלי מצביע) בכל הצעדים" \
     || { echo "  FAIL חוליה סומנה כאבודה בלי סיבה"; grep 'אבד' "$LN/out.txt"; exit 1; }
+
+echo "== 5ח4. רשימה מקושרת שהתלמיד כתב בעצמו (class MyNode { int val; MyNode next; }): כל השרשרת מצוירת, ולא רק החוליה שמשתנה מצביע עליה"
+cp lists/OwnNode.java "$LN/"
+javac -g -encoding UTF-8 -cp "$JAR" -d "$LN" "$LN/OwnNode.java"
+(cd "$LN" && java -Djava.awt.headless=true -Ddsviz.conditions=true -Dstdout.encoding=UTF-8 -cp ".:$JAR" unit4.collectionsLib.LineByLine OwnNode > own.txt 2>&1) || true
+conds "$LN/own.txt" \
+    '[שרשרת #46: lst: 1(lst)→2→3(p)→4→null]' '[שרשרת #46: q: Dana(q)→Avi→null]' '[שרשרת #46: ml.head: 7(ml.head)→8→null]' \
+    '[שרשרת #41: רשימה: 1→2→3→4→null]' '[טבלה #48 שורה 20: d: DNode(d)'
+! grep -q '\[טבלה .*: lst: MyNode' "$LN/own.txt" && echo "  ok  החוליות לא מצוירות גם ככרטיסים נפרדים (רק prev+next — DNode — נשאר כרטיס)" \
+    || { echo "  FAIL חוליה של התלמיד צוירה גם ככרטיס"; exit 1; }
 
 echo "== IntelliJ IDEA: ההתקנה האוטומטית מוצאת כל IntelliJ (2024.2+), מדלגת על ישנים, ומסירה (בלי רשת; הבדיקות בתוך IntelliJ — intellij-it.sh)"
 IJZIP=$(ls ../../release/dsviz-intellij-*.zip ../../intellij-plugin/build/distributions/dsviz-intellij-*.zip 2>/dev/null | head -1)
