@@ -314,6 +314,8 @@ final class LoopArrow {
         private long start;
         private int draw = DRAW, hold = HOLD, fade = FADE;
         private Rectangle bounds;
+        /** בסרטון (SvgVideo): החץ מצויר שלם, בלי הנפשה */
+        private boolean still;
 
         Anim(JComponent owner) {
             this.owner = owner;
@@ -345,9 +347,15 @@ final class LoopArrow {
             hold = Math.round(HOLD * k);
             fade = Math.max(1, Math.round(FADE * k));
             start = System.currentTimeMillis();
-            if (FREEZE >= 0) timer.stop();
+            if (FREEZE >= 0 || still) timer.stop();
             else timer.restart();
             owner.repaint();
+        }
+
+        /** בסרטון: החץ שלם ונשאר (true), או ההנפשה הרגילה (false) */
+        void still(boolean s) {
+            still = s;
+            if (s) timer.stop();
         }
 
         /** כמה זמן כל ההנפשה (מילישניות) — אחרי זה החץ נעלם */
@@ -363,7 +371,9 @@ final class LoopArrow {
         void paint(Graphics2D g, JTextComponent c, Set<Integer> avoid) {
             if (jump == null) return;
             float d, r = -1f, a = 1f;
-            if (FREEZE >= 0) {
+            if (still) {
+                d = 1f;
+            } else if (FREEZE >= 0) {
                 d = Math.min(1f, FREEZE);
                 if (FREEZE > 1f) a = Math.max(0f, 2f - FREEZE);
             } else {

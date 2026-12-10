@@ -20,6 +20,7 @@ import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.io.File;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -219,6 +220,8 @@ final class Viewer extends JFrame {
         nav.add(speed);
         nav.add(Box(10));
         nav.add(zoomTools());
+        nav.add(Box(4));
+        nav.add(videoButton());
 
         timeline.setFocusable(false);
         timeline.setOpaque(false);
@@ -501,6 +504,443 @@ final class Viewer extends JFrame {
         s.getVerticalScrollBar().setUnitIncrement(16);
         s.getHorizontalScrollBar().setUnitIncrement(16);
         return s;
+    }
+
+    // ------------------------------------------------------------ סרטון של ההרצה (SVG)
+
+    /** כמה צעדים לכל היותר בסרטון אחד (הרצה ארוכה מאוד — רק ההתחלה) */
+    static final int VIDEO_MAX = 1500;
+    /** בזמן הכנת הסרטון: החלון עובר צעד-צעד בעצמו — בלי ניווט, בלי צעדים חדשים */
+    private boolean exporting, videoCancel;
+    private final VideoVeil veil = new VideoVeil();
+
+    /** הכפתור "סרטון" בסרגל: שומר את כל ההרצה כקובץ SVG שמתנגן בדפדפן (הקוד והתצוגה הוויזואלית זה לצד זה) */
+    private JComponent videoButton() {
+        JButton b = small("סרטון", "הורדת ההרצה כסרטון — קובץ SVG שמתנגן בכל דפדפן: הקוד והתצוגה הוויזואלית זה לצד זה, צעד אחר צעד");
+        b.setIcon(new DownloadIcon());
+        b.setIconTextGap(5);
+        b.setFont(barFont(Theme.smallBold));
+        b.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { askVideo(); } });
+        JPanel p = new Pill(Color.WHITE, Theme.BORDER);
+        p.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        p.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
+        p.add(b);
+        return p;
+    }
+
+    /** כמה צעדים יש בסרטון במצב skip (בלי לשנות את מה שמוצג בחלון) */
+    private int videoSteps(boolean skip) {
+        boolean was = skipCalls;
+        skipCalls = skip;
+        int n = 0;
+        try {
+            for (int i = 0; i < known; i++) if (visible(Recorder.step(i))) n++;
+        } finally {
+            skipCalls = was;
+        }
+        return n;
+    }
+
+    /** שם הקובץ של הקוד (בלי הסיומת) — לשם הסרטון ולכותרת שלו */
+    private String videoBase() {
+        for (int i : vis) {
+            Step s = Recorder.step(i);
+            if (s != null && s.where != null && s.where.file != null) {
+                String f = s.where.file;
+                int dot = f.lastIndexOf('.');
+                return dot > 0 ? f.substring(0, dot) : f;
+            }
+        }
+        return "DSViz";
+    }
+
+    private static String videoMode(boolean skip) {
+        return skip ? "לדלג על פונקציות" : "שורה שורה";
+    }
+
+    /** "סרטון": בחירת מה להציג (כשיש פעולות), איפה לשמור — ואז הכנת הקובץ */
+    private void askVideo() {
+        if (exporting || vis.isEmpty()) return;
+        if (player.isRunning()) togglePlay();
+        final boolean choose = modePanel.isVisible();
+        JPanel msg = new JPanel();
+        msg.setLayout(new BoxLayout(msg, BoxLayout.Y_AXIS));
+        msg.setOpaque(false);
+        JLabel head = label("סרטון של ההרצה", Theme.big, Theme.TEXT);
+        JLabel text = label("<html><div style='width:390px'>קובץ שמתנגן בכל דפדפן — הקוד והתצוגה הוויזואלית זה לצד זה, צעד אחר צעד."
+                + " בדפדפן אפשר לעצור ולעבור בין הצעדים: רווח, חצים. הסרטון כולל את כל ההרצה, גם צעדים שעוד לא הגעתם אליהם בחלון.</div></html>", Theme.ui, Theme.TEXT);
+        for (JComponent c : new JComponent[] { head, text }) { c.setAlignmentX(Component.RIGHT_ALIGNMENT); msg.add(c); msg.add(javax.swing.Box.createVerticalStrut(8)); }
+        final javax.swing.JRadioButton all = new javax.swing.JRadioButton("שורה שורה — כל השורות, גם אלה שבתוך הפעולות");
+        final javax.swing.JRadioButton skip = new javax.swing.JRadioButton("לדלג על פונקציות — רק השורות של main (קריאה לפעולה = צעד אחד)");
+        final JLabel count = label(" ", Theme.small, Theme.MUTED);
+        final Runnable recount = new Runnable() {
+            public void run() {
+                int n = videoSteps(choose && skip.isSelected());
+                String t = "בסרטון: " + Math.min(n, VIDEO_MAX) + " צעדים";
+                if (n > VIDEO_MAX) t += " (ההרצה ארוכה — " + VIDEO_MAX + " הצעדים הראשונים מתוך " + n + ")";
+                if (!finished) t += " · התוכנית עוד לא הסתיימה — רק הצעדים שכבר רצו";
+                count.setText(t);
+            }
+        };
+        if (choose) {
+            JLabel q = label("מה להציג בסרטון:", Theme.uiBold, Theme.TEXT);
+            q.setAlignmentX(Component.RIGHT_ALIGNMENT);
+            msg.add(q);
+            ButtonGroup g = new ButtonGroup();
+            for (javax.swing.JRadioButton r : new javax.swing.JRadioButton[] { all, skip }) {
+                g.add(r);
+                r.setFont(Theme.ui);
+                r.setOpaque(false);
+                r.setAlignmentX(Component.RIGHT_ALIGNMENT);
+                r.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { recount.run(); } });
+                msg.add(r);
+            }
+            (skipCalls ? skip : all).setSelected(true);
+            msg.add(javax.swing.Box.createVerticalStrut(6));
+        }
+        count.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        msg.add(count);
+        recount.run();
+        Object[] opts = { "שמירה…", "ביטול" };
+        javax.swing.JOptionPane pane = new javax.swing.JOptionPane(msg, javax.swing.JOptionPane.PLAIN_MESSAGE, javax.swing.JOptionPane.DEFAULT_OPTION, null, opts, opts[0]);
+        pane.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        javax.swing.JDialog d = pane.createDialog(this, "הורדת סרטון");
+        d.setVisible(true);
+        if (pane.getValue() != opts[0]) return;
+        boolean sk = choose && skip.isSelected();
+        File f = chooseVideoFile(videoFileName(videoBase(), choose ? sk : null));
+        if (f == null) return;
+        makeVideo(sk, f, new java.util.function.Consumer<String>() {
+            public void accept(String err) { videoDone(err); }
+        });
+    }
+
+    /** שם הקובץ: בעברית — אם מערכת הקבצים יכולה לשמור שם בעברית (אחרת "???"), ואם לא — באנגלית */
+    static String videoFileName(String base, Boolean skip) {
+        boolean hebrew = true;
+        try {
+            String enc = System.getProperty("sun.jnu.encoding");
+            boolean win = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("win");   // ב-Windows שמות הקבצים תמיד ב-Unicode
+            if (!win && enc != null) hebrew = java.nio.charset.Charset.forName(enc).newEncoder().canEncode("הרצה");
+        } catch (RuntimeException e) {
+            hebrew = false;
+        }
+        if (hebrew) return base + " - הרצה ויזואלית" + (skip == null ? "" : " (" + videoMode(skip) + ")") + ".svg";
+        return base + "-video" + (skip != null && skip ? "-main" : "") + ".svg";
+    }
+
+    /** הקובץ שבו נשמר הסרטון (התיקייה הרגילה: הורדות); null — ביטול */
+    private File chooseVideoFile(String name) {
+        File home = new File(System.getProperty("user.home"));
+        File dir = new File(home, "Downloads");
+        if (!dir.isDirectory()) dir = new File(home, "Desktop");
+        if (!dir.isDirectory()) dir = home;
+        String last = Theme.savedText("viewer.videoDir");
+        if (last != null && new File(last).isDirectory()) dir = new File(last);
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser(dir);
+        fc.setDialogTitle("שמירת הסרטון");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("סרטון (SVG — נפתח בדפדפן)", "svg"));
+        fc.setSelectedFile(new File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_")));
+        fc.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        while (true) {
+            if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return null;
+            File f = fc.getSelectedFile();
+            if (!f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".svg")) f = new File(f.getParentFile(), f.getName() + ".svg");
+            if (f.exists()) {
+                Object[] o = { "להחליף", "ביטול" };
+                javax.swing.JOptionPane p = new javax.swing.JOptionPane("כבר יש קובץ בשם \"" + f.getName() + "\". להחליף אותו?",
+                        javax.swing.JOptionPane.QUESTION_MESSAGE, javax.swing.JOptionPane.DEFAULT_OPTION, null, o, o[1]);
+                p.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+                p.createDialog(this, "שמירת הסרטון").setVisible(true);
+                if (p.getValue() != o[0]) continue;
+            }
+            if (f.getParentFile() != null) Theme.saveText("viewer.videoDir", f.getParentFile().getPath());
+            return f;
+        }
+    }
+
+    private File videoFile;
+
+    /** הסרטון נשמר (err == null) — פתיחה בדפדפן / בתיקייה; או הודעה מה השתבש */
+    private void videoDone(String err) {
+        if ("cancel".equals(err)) return;
+        if (err != null) {
+            javax.swing.JOptionPane p = new javax.swing.JOptionPane("לא הצלחתי לשמור את הסרטון:\n" + err, javax.swing.JOptionPane.ERROR_MESSAGE);
+            p.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            p.createDialog(this, "סרטון").setVisible(true);
+            return;
+        }
+        final File f = videoFile;
+        Object[] o = { "פתיחה בדפדפן", "פתיחת התיקייה", "סגירה" };
+        javax.swing.JOptionPane p = new javax.swing.JOptionPane("<html><b>הסרטון נשמר בתיקייה:</b>"
+                + "<br><span style='color:#667085'>\u200E" + f.getParent().replace("&", "&amp;").replace("<", "&lt;") + "\u200E</span><br><br>"
+                + "פותחים בדפדפן. רווח — עצירה / המשך, חצים — צעד קודם / הבא.</html>",
+                javax.swing.JOptionPane.INFORMATION_MESSAGE, javax.swing.JOptionPane.DEFAULT_OPTION, null, o, o[0]);
+        p.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        p.createDialog(this, "סרטון").setVisible(true);
+        try {
+            if (p.getValue() == o[0]) java.awt.Desktop.getDesktop().browse(f.toURI());
+            else if (p.getValue() == o[1]) java.awt.Desktop.getDesktop().open(f.getParentFile());
+        } catch (Exception e) {
+            Donate.open(f.toURI().toString());
+        }
+    }
+
+    /**
+     * מכין את הסרטון: החלון עובר בעצמו על כל הצעדים (במצב skip), ובכל צעד מצייר את הקוד ואת התצוגה הוויזואלית — זה לצד זה —
+     * לתוך הקובץ (SvgGraphics). כל צעד באירוע נפרד של Swing (כדי שהשכבה עם ההתקדמות תתעדכן, ושהגלילה של הקוד למרכז — שקורית
+     * ב-invokeLater — תספיק לקרות לפני הציור). בסוף החלון חוזר בדיוק למה שהיה (סידור, מצב, צעד), והקובץ נכתב ברקע.
+     * done מקבל null (נשמר), "cancel", או הודעת שגיאה.
+     */
+    void makeVideo(final boolean skip, final File f, final java.util.function.Consumer<String> done) {
+        if (exporting || vis.isEmpty()) { done.accept("אין צעדים להציג"); return; }
+        if (player.isRunning()) togglePlay();
+        exporting = true;
+        videoCancel = false;
+        videoFile = f;
+        final Dock savedDock = dock;
+        final boolean savedSkip = skipCalls;
+        final int savedIdx = pos >= 0 && pos < vis.size() ? vis.get(pos) : -1;
+        final Component savedGlass = getGlassPane();
+        final Card savedMax = maximized;
+        restoreLayout();
+        // בסרטון: הקוד משמאל והתצוגה מימין, באותו גובה (בלי המשתנים והפלט) — רק לזמן ההכנה, לא נשמר
+        dock = Dock.split(true, 0.47, Dock.leaf("code"), Dock.leaf("view"));
+        buildDock();
+        for (Card c : cards.values()) c.maxBtn.setVisible(false);
+        code.loopAnim.still(true);
+        if (skip != skipCalls) setSkipCalls(skip);
+        final List<Integer> steps = new ArrayList<Integer>(vis.subList(0, Math.min(vis.size(), VIDEO_MAX)));
+        final String base = videoBase(), mode = videoMode(skip);
+        final boolean modes = modePanel.isVisible();
+        veil.set(0, steps.size(), false);
+        setGlassPane(veil);
+        veil.setVisible(true);
+        final SvgVideo[] video = new SvgVideo[1];
+        final Runnable[] finish = new Runnable[1];
+        finish[0] = new Runnable() {
+            public void run() {
+                // החלון חוזר למה שהיה
+                code.loopAnim.still(false);
+                for (Card c : cards.values()) c.maxBtn.setVisible(true);
+                dock = savedDock;
+                buildDock();
+                if (skipCalls != savedSkip) setSkipCalls(savedSkip);
+                int back = savedIdx >= 0 ? vis.indexOf(savedIdx) : -1;
+                if (back < 0 && savedIdx >= 0) for (int i = 0; i < vis.size(); i++) if (vis.get(i) <= savedIdx) back = i;
+                if (back >= 0) showPos(back);
+                if (savedMax != null) toggleMax(savedMax);   // החלק שהיה מוגדל — שוב מוגדל
+                exporting = false;
+                poll();   // צעדים שהגיעו בזמן ההכנה
+            }
+        };
+        final java.util.function.IntConsumer[] tick = new java.util.function.IntConsumer[1];
+        tick[0] = new java.util.function.IntConsumer() {
+            public void accept(final int k) {
+                if (videoCancel) {
+                    finish[0].run();
+                    veil.setVisible(false);
+                    setGlassPane(savedGlass);
+                    done.accept("cancel");
+                    return;
+                }
+                showPos(vis.indexOf(steps.get(k)));
+                SwingUtilities.invokeLater(new Runnable() {   // אחרי הגלילה של הקוד (invokeLater בתוך showPos)
+                    public void run() {
+                        getRootPane().validate();
+                        if (video[0] == null) {
+                            String t = base + " — הרצה ויזואלית" + (modes ? " (" + mode + ")" : "");
+                            video[0] = new SvgVideo(dockHolder.getWidth(), SvgVideo.HEAD + dockHolder.getHeight(), t);
+                        }
+                        Step s = Recorder.step(steps.get(k));
+                        double sec = s.kind == Kind.ERROR || s.kind == Kind.END ? 3.5 : s.kind == Kind.INPUT ? 2.2 : 1.5;
+                        SvgGraphics g = video[0].frame(sec);
+                        try {
+                            videoHeader(g, video[0].width, k + 1, steps.size(), base, modes ? mode : null);
+                            Graphics2D cg = (Graphics2D) g.create();
+                            cg.translate(0, SvgVideo.HEAD);
+                            cg.clipRect(0, 0, dockHolder.getWidth(), dockHolder.getHeight());
+                            dockHolder.printAll(cg);
+                        } catch (RuntimeException e) {
+                            // פריים חלקי — עדיף על סרטון שנעצר באמצע
+                        }
+                        veil.set(k + 1, steps.size(), false);
+                        if (k + 1 < steps.size()) {
+                            SwingUtilities.invokeLater(new Runnable() { public void run() { tick[0].accept(k + 1); } });
+                            return;
+                        }
+                        video[0].holdLast(2.5);
+                        finish[0].run();
+                        veil.set(steps.size(), steps.size(), true);
+                        new Thread(new Runnable() {   // כתיבת הקובץ — ברקע
+                            public void run() {
+                                String err = null;
+                                try {
+                                    video[0].write(f);
+                                } catch (Exception e) {
+                                    err = String.valueOf(e.getMessage() != null ? e.getMessage() : e);
+                                }
+                                final String result = err;
+                                SwingUtilities.invokeLater(new Runnable() {
+                                    public void run() {
+                                        veil.setVisible(false);
+                                        setGlassPane(savedGlass);
+                                        savedGlass.setVisible(overlay == savedGlass && vis.isEmpty());
+                                        done.accept(result);
+                                    }
+                                });
+                            }
+                        }, "dsviz-video").start();
+                    }
+                });
+            }
+        };
+        tick[0].accept(0);
+    }
+
+    private boolean videoTested;
+
+    /**
+     * לבדיקות ולצילומים: -Ddsviz.videoOut=<קובץ.svg> (ו-dsviz.videoSkip=true ל"לדלג על פונקציות") — כשהתוכנית מסתיימת, הסרטון
+     * נשמר לשם בלי לשאול, והתהליך יוצא (0 = נשמר)
+     */
+    private void videoTest() {
+        final String out = System.getProperty("dsviz.videoOut");
+        if (out == null || videoTested || !finished || vis.isEmpty()) return;
+        videoTested = true;
+        final boolean skip = Boolean.getBoolean("dsviz.videoSkip");
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                makeVideo(skip && modePanel.isVisible(), new File(out), new java.util.function.Consumer<String>() {
+                    public void accept(String err) {
+                        System.out.println(err == null ? "VIDEO-SAVED " + out : "VIDEO-FAILED " + err);
+                        System.out.flush();
+                        Runtime.getRuntime().halt(err == null ? 0 : 3);
+                    }
+                });
+            }
+        });
+    }
+
+    /** הפס העליון של כל פריים: מימין — שם הקובץ; משמאל (אחרי הכפתורים שבדפדפן) — מספר הצעד והמצב */
+    private static void videoHeader(Graphics2D g, int w, int k, int n, String base, String mode) {
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        String title = base + "  ·  הרצה ויזואלית";
+        Font tf = Theme.title;
+        g.setFont(tf);
+        g.setColor(Theme.TEXT);
+        FontMetrics fm = g.getFontMetrics(tf);
+        int y = (SvgVideo.HEAD - fm.getHeight()) / 2 + fm.getAscent();
+        g.drawString(title, w - 16 - fm.stringWidth(title), y);
+        int x = 126;
+        String st = "צעד " + k + " מתוך " + n;
+        g.setFont(Theme.uiBold);
+        g.setColor(Theme.ACCENT_DARK);
+        g.drawString(st, x, y);
+        if (mode != null) {   // "·" לבד — בתוך טקסט בעברית הוא היה עובר לצד השני
+            int sx = x + g.getFontMetrics(Theme.uiBold).stringWidth(st) + 10;
+            g.setFont(Theme.ui);
+            g.setColor(Theme.MUTED);
+            g.drawString("·", sx, y);
+            g.drawString(mode, sx + g.getFontMetrics(Theme.ui).stringWidth("·") + 8, y);
+        }
+    }
+
+    /** שכבה על החלון בזמן הכנת הסרטון: "מכין את הסרטון…", כמה צעדים כבר, וביטול */
+    private final class VideoVeil extends JComponent {
+        private int done, total;
+        private boolean saving;
+        private final JButton cancel = new JButton("ביטול");
+
+        VideoVeil() {
+            setOpaque(false);
+            setLayout(null);
+            cancel.setFont(Theme.ui);
+            cancel.setFocusable(false);
+            cancel.addActionListener(new ActionListener() { public void actionPerformed(ActionEvent e) { videoCancel = true; } });
+            add(cancel);
+            java.awt.event.MouseAdapter block = new java.awt.event.MouseAdapter() { };
+            addMouseListener(block);   // העכבר לא מגיע לחלון שמתחת
+            addMouseMotionListener(block);
+            addMouseWheelListener(block);
+        }
+
+        void set(int done, int total, boolean saving) {
+            this.done = done;
+            this.total = total;
+            this.saving = saving;
+            cancel.setVisible(!saving);
+            repaint();
+        }
+
+        private Rectangle box() {
+            int bw = 360, bh = 132;
+            return new Rectangle((getWidth() - bw) / 2, (getHeight() - bh) / 2, bw, bh);
+        }
+
+        @Override
+        public void doLayout() {
+            Rectangle b = box();
+            Dimension d = cancel.getPreferredSize();
+            cancel.setBounds(b.x + (b.width - d.width) / 2, b.y + b.height - d.height - 12, d.width, d.height);
+        }
+
+        @Override
+        public void setBounds(int x, int y, int w, int h) {
+            super.setBounds(x, y, w, h);
+            doLayout();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setColor(new Color(241, 243, 247, 225));
+            g.fillRect(0, 0, getWidth(), getHeight());
+            Rectangle b = box();
+            g.setColor(Color.WHITE);
+            g.fillRoundRect(b.x, b.y, b.width, b.height, 16, 16);
+            g.setColor(Theme.BORDER);
+            g.drawRoundRect(b.x, b.y, b.width, b.height, 16, 16);
+            String t = saving ? "שומר את הסרטון…" : "מכין את הסרטון…";
+            g.setFont(Theme.big);
+            g.setColor(Theme.TEXT);
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString(t, b.x + (b.width - fm.stringWidth(t)) / 2, b.y + 34);
+            String c = "צעד " + done + " מתוך " + total;
+            g.setFont(Theme.small);
+            g.setColor(Theme.MUTED);
+            fm = g.getFontMetrics();
+            g.drawString(c, b.x + (b.width - fm.stringWidth(c)) / 2, b.y + 58);
+            int bx = b.x + 30, bw = b.width - 60, by = b.y + 68;
+            g.setColor(Theme.ACCENT_SOFT);
+            g.fillRoundRect(bx, by, bw, 8, 8, 8);
+            g.setColor(Theme.ACCENT);
+            g.fillRoundRect(bx, by, total <= 0 ? 0 : bw * done / total, 8, 8, 8);
+            g.dispose();
+        }
+    }
+
+    /** חץ למטה אל מגש — "הורדה" */
+    private static final class DownloadIcon implements Icon {
+        public int getIconWidth() { return 13; }
+
+        public int getIconHeight() { return 13; }
+
+        public void paintIcon(Component c, Graphics g0, int x, int y) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(c != null && !c.isEnabled() ? Theme.BORDER : Theme.ACCENT);
+            g.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawLine(x + 6, y + 1, x + 6, y + 8);
+            g.drawLine(x + 3, y + 5, x + 6, y + 8);
+            g.drawLine(x + 9, y + 5, x + 6, y + 8);
+            g.drawLine(x + 1, y + 9, x + 1, y + 12);
+            g.drawLine(x + 1, y + 12, x + 11, y + 12);
+            g.drawLine(x + 11, y + 12, x + 11, y + 9);
+            g.dispose();
+        }
     }
 
     // ------------------------------------------------------------ סידור החלקים (Dock)
@@ -959,6 +1399,7 @@ final class Viewer extends JFrame {
             /** בזמן הקלדה בשדה הקלט — המקשים (רווח, Enter, P, חצים) שייכים לשדה ולא לניווט */
             @Override
             public boolean isEnabled() {
+                if (exporting) return false;
                 Component f = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
                 return !(f instanceof JTextComponent && ((JTextComponent) f).isEditable());
             }
@@ -969,11 +1410,13 @@ final class Viewer extends JFrame {
 
     /** צעדים חדשים מהתוכנית, ומצב הקלט מהמקלדת (מתחילה / מפסיקה לחכות) */
     private void poll() {
+        if (exporting) return;   // בזמן הכנת הסרטון — הצעדים החדשים יחכו (אחר כך הכול מתעדכן)
         boolean atEnd = pos >= vis.size() - 1;
         pollSteps();
         boolean w = Keyboard.waiting();
         if (w && (!inputShown || Keyboard.waitId() != shownWait)) startWaiting();
         else if (!w && inputShown) stopWaiting(atEnd);
+        videoTest();
     }
 
     private void pollSteps() {

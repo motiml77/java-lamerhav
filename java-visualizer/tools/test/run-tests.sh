@@ -482,6 +482,31 @@ else
         && grep -q MARK-END "$DK/out.txt" && echo "  ok  $(grep -c '^  ok' "$DK/out.txt") בדיקות לוגיקה (אין xvfb — בלי החלון)" || { cat "$DK/out.txt"; exit 1; }
 fi
 
+echo "== 5ח5. סרטון של ההרצה (כפתור \"סרטון\"): קובץ SVG שמתנגן בדפדפן — הקוד והתצוגה זה לצד זה, \"שורה שורה\" / \"לדלג על פונקציות\", Java ו-C#"
+# החלון האמיתי (xvfb) מכין את הסרטון בעצמו כשהתוכנית מסתיימת (-Ddsviz.videoOut — כמו לחיצה על "שמירה" בחלון), ואז Chromium אמיתי
+# פותח את הקובץ: בכל רגע מוצג בדיוק הפריים של הזמן הזה, הוא מתנגן לבד, והכפתורים והמקשים (הבא / הקודם / עצירה, Home / End) עובדים
+if command -v xvfb-run >/dev/null 2>&1; then
+    V="$W/video"
+    mkdir -p "$V/home"
+    cp calls/Calls.java "$V/"
+    javac -g -encoding UTF-8 -cp "$JAR" -d "$V" "$V/Calls.java"
+    video_run() {   # $1 = שם, ואחריו הפקודה (בלי java)
+        vn=$1; shift
+        (cd "$V" && timeout 300 xvfb-run -a -s "-screen 0 1500x900x24" java -Duser.home="$V/home" -Dstdout.encoding=UTF-8 -Ddsviz.videoOut="$V/$vn.svg" "$@" > "$V/$vn.log" 2>&1) \
+            && grep -q VIDEO-SAVED "$V/$vn.log" && [ -s "$V/$vn.svg" ] || { cat "$V/$vn.log"; echo "הסרטון $vn לא נשמר"; exit 1; }
+        node video/video-check.js "$V/$vn.svg" "$vn" "$V/$vn.png" > "$V/$vn-check.txt" 2>&1 && grep -q MARK-END "$V/$vn-check.txt" \
+            && echo "  ok  $vn: $(grep -c '^  ok' "$V/$vn-check.txt") בדיקות בדפדפן, $(sed -n 's/^FRAMES=//p' "$V/$vn-check.txt") צעדים, $(($(wc -c < "$V/$vn.svg") / 1024)) KB" \
+            || { cat "$V/$vn-check.txt"; exit 1; }
+    }
+    video_run cs -cp "$JAR" unit4.collectionsLib.TraceViewer "$(pwd)/dock/sample.trace"
+    video_run java-lines -cp ".:$JAR" unit4.collectionsLib.LineByLine Calls
+    video_run java-skip -Ddsviz.videoSkip=true -cp ".:$JAR" unit4.collectionsLib.LineByLine Calls
+    nl=$(sed -n 's/^FRAMES=//p' "$V/java-lines-check.txt"); ns=$(sed -n 's/^FRAMES=//p' "$V/java-skip-check.txt")
+    [ -n "$nl" ] && [ -n "$ns" ] && [ "$ns" -ge 5 ] && [ "$ns" -lt "$nl" ] && echo "  ok  \"לדלג על פונקציות\": $ns צעדים (רק main) — פחות מ-\"שורה שורה\" ($nl)" || { echo "  FAIL מספר הצעדים: שורה שורה=$nl, לדלג=$ns"; exit 1; }
+else
+    echo "  (אין xvfb — בלי בדיקת הסרטון)"
+fi
+
 echo "== 5ט. קלט מהמקלדת (Scanner / BufferedReader / System.in.read): השורה שמחכה, מה שהוקלד כצעד INPUT, והפלט"
 # בלי חלון: dsviz.input "מקליד" את השורות כשהתוכנית מחכה (מקובץ UTF-8 — עברית בלי תלות בקידוד של שורת הפקודה)
 I="$W/input"
