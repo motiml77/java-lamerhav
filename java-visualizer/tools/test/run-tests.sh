@@ -503,8 +503,8 @@ echo "== 5ח5. סרטון של ההרצה (כפתור \"סרטון\"): קובץ 
 # החלון האמיתי (xvfb) מכין את הסרטון בעצמו כשהתוכנית מסתיימת (-Ddsviz.videoOut — כמו לחיצה על "שמירה" בחלון), ואז Chromium אמיתי
 # פותח את הקובץ: בכל רגע מוצג בדיוק הפריים של הזמן הזה, הוא מתנגן לבד, והכפתורים והמקשים (הבא / הקודם / עצירה, Home / End) עובדים
 if command -v xvfb-run >/dev/null 2>&1; then
-    V="$W/video"
-    mkdir -p "$V/home"
+    mkdir -p "$W/video/home"
+    V="$(cd "$W/video" && pwd)"   # נתיב מלא: ההרצה עצמה היא מתוך התיקייה הזאת
     cp calls/Calls.java "$V/"
     javac -g -encoding UTF-8 -cp "$JAR" -d "$V" "$V/Calls.java"
     video_run() {   # $1 = שם, ואחריו הפקודה (בלי java)
