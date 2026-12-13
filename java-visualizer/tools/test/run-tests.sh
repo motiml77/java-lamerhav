@@ -376,7 +376,7 @@ javac -encoding UTF-8 -cp "$JAR" -d "$R" recursion/ScopeCheck.java
 java -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -cp "$R:$JAR" unit4.collectionsLib.ScopeCheck > "$R/scope.txt" 2>&1 \
     && grep -q MARK-END "$R/scope.txt" && grep '^  ok' "$R/scope.txt" || { cat "$R/scope.txt"; exit 1; }
 
-echo "== 5ז1ב. כרטיסי הרקורסיה: מערך נכתב רק בשם שלו, הכרטיסים רחבים מספיק לכל שורה (בלי \"…\"), וגרירה של שפת כרטיס משנה את הגודל שלו"
+echo "== 5ז1ב. כרטיסי הרקורסיה: מערך נכתב רק בשם שלו, הכרטיסים רחבים בדיוק כמו השורה הארוכה (בלי \"…\" ובלי מקום ריק), וגרירה של שפת כרטיס משנה את הגודל שלו"
 # החלון האמיתי (TraceViewer על קובץ צעדים, xvfb) עם עכבר אמיתי (Robot). recarr.trace: Rec(int[] arr, int index) ב-C#, נכתב ביד בפורמט
 # של קובץ הצעדים — כמו בדיווח של משתמש: המערך מילא את הכותרת ואת שורת המשתנים, ושורת ה-return נחתכה ב-"…"
 if command -v xvfb-run >/dev/null 2>&1; then

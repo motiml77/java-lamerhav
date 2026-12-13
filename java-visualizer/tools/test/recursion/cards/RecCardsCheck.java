@@ -13,7 +13,7 @@ import javax.swing.SwingUtilities;
 /**
  * הכרטיסים של מעקב הרקורסיה (RecursionPanel), בחלון האמיתי (TraceViewer על קובץ צעדים, ב-xvfb), עם עכבר אמיתי (Robot):
  * - מערך שהפעולה מקבלת נכתב בכרטיס רק בשם שלו (rec(arr, index = 5)) — לא כל התוכן שלו, שתפס את כל הכותרת ושורת המשתנים;
- * - הכרטיסים רחבים מספיק כדי שכל שורה (עם התגית שלה) תיראה שלמה, בלי "…", בכל צעד — ואותו רוחב בכל הצעדים (לא קופץ);
+ * - הכרטיסים רחבים בדיוק כמו שצריך כדי שכל שורה (עם התגית שלה) תיראה שלמה, בלי "…" ובלי מקום ריק, בכל צעד;
  * - גרירה של השפה הימנית של כרטיס מרחיבה / מצרה את הכרטיסים, של השפה התחתונה — משנה כמה שורות מוצגות בו, ולחיצה כפולה מחזירה.
  *   java -Duser.home=<תיקייה זמנית> unit4.collectionsLib.RecCardsCheck <recarr.trace> <תיקייה לצילומים>
  * ועם fact כארגומנט שלישי (recursion.trace — Fact(5), שורות קצרות): הכרטיסים נשארים צרים.
@@ -53,29 +53,31 @@ public class RecCardsCheck {
 
     static void fact() throws Exception {
         boolean cut = false;
-        int w = -1, widths = 0;
+        int wMin = Integer.MAX_VALUE, wMax = 0;
         for (int i = 0; i < v.shownSteps(); i++) {
             show(i);
             if (!rp.isShowing() || rp.cardCount() == 0) continue;
             if (rp.anyCut()) cut = true;
-            if (rp.cardWidth() != w) { w = rp.cardWidth(); widths++; }
+            wMin = Math.min(wMin, rp.cardWidth());
+            wMax = Math.max(wMax, rp.cardWidth());
         }
         // "return n * Fact(n - 1);" עם התגית "#3→6 ⇒ 24" צריכה קצת יותר מ-300 — לא יותר מזה
-        check(!cut && widths == 1 && w >= RecursionPanel.MIN_W && w <= RecursionPanel.MIN_W + 40,
-                "רקורסיה עם שורות קצרות (Fact): הכרטיסים כמעט ברוחב הקטן ביותר (" + w + "), אותו רוחב בכל הצעדים, ושום שורה לא נחתכת");
+        check(!cut && wMin == RecursionPanel.MIN_W && wMax <= RecursionPanel.MIN_W + 40,
+                "רקורסיה עם שורות קצרות (Fact): הכרטיסים ברוחב הקטן ביותר (" + wMin + "; " + wMax + " כשהתגית ארוכה), ושום שורה לא נחתכת");
     }
 
     static void array() throws Exception {
         // --- בכל צעד: שם המערך בלבד, שום שורה לא נחתכת, ואותו רוחב
         boolean cut = false, arrayText = false;
-        int w0 = -1, widths = 0, steps = 0;
+        int wMin = Integer.MAX_VALUE, wMax = 0, steps = 0;
         String title = null, vars = null;
         for (int i = 0; i < v.shownSteps(); i++) {
             show(i);
             if (!rp.isShowing() || rp.cardCount() == 0) continue;
             steps++;
             if (rp.anyCut()) cut = true;
-            if (rp.cardWidth() != w0) { w0 = rp.cardWidth(); widths++; }
+            wMin = Math.min(wMin, rp.cardWidth());
+            wMax = Math.max(wMax, rp.cardWidth());
             for (int id = 2; id <= 7; id++) {
                 String t = rp.cardTitle(id), vr = rp.cardVars(id);
                 if (t == null) continue;
@@ -87,7 +89,8 @@ public class RecCardsCheck {
         check("Rec(arr, index = 5)".equals(title), "הכותרת של הכרטיס: שם המערך בלבד — " + title);
         check(vars != null && vars.startsWith("arr ") && vars.contains("index = 5") && !arrayText, "שורת המשתנים: שם המערך בלבד — \"" + vars + "\" (התוכן שלו מצויר מתחת, במבנים)");
         check(!cut, "בכל הצעדים: שום כותרת / שורה / שורת משתנים לא נחתכת ב-\"…\"");
-        check(widths == 1 && w0 > RecursionPanel.MIN_W && w0 <= RecursionPanel.MAX_W, "הכרטיסים התרחבו כדי שהשורה הארוכה תיכנס (" + w0 + " במקום " + RecursionPanel.MIN_W + "), ואותו רוחב בכל הצעדים");
+        check(wMin > RecursionPanel.MIN_W && wMax <= RecursionPanel.MAX_W && wMin < wMax,
+                "הכרטיסים רחבים בדיוק כמו שצריך: " + wMin + " כשהתגית קצרה (\"#3 …\"), " + wMax + " כשהיא ארוכה (\"#7→90 ⇒ 104\") — לא " + RecursionPanel.MIN_W + " שחותך, ולא רחב מדי");
 
         // --- גרירה: הצעד שבו כל הקריאות פתוחות (תנאי העצירה)
         int mid = v.shownSteps() / 2;
@@ -99,6 +102,13 @@ public class RecCardsCheck {
         final int auto = rp.cardWidth();
         Rectangle b = onScreen(id);
         double zoom = b.width / (double) auto;
+        // בלי מקום ריק: מספיק לגרור את השפה 14 נקודות שמאלה כדי שהשורה הארוכה כבר לא תיכנס
+        drag(b.x + b.width, b.y + b.height / 2, -14, 0);
+        check(rp.cardWidth() < auto && rp.anyCut(), "הרוחב האוטומטי צמוד לשורה הארוכה (בלי מקום ריק): 14 נקודות פחות — והיא כבר נחתכת");
+        b = onScreen(id);
+        twice(b.x + b.width, b.y + b.height / 2);
+        check(rp.cardWidth() == auto && !rp.anyCut(), "לחיצה כפולה — חזרה לרוחב האוטומטי");
+        b = onScreen(id);
         int edge = b.x + b.width;
         drag(edge, b.y + b.height / 2, 90, 0);
         int wide = rp.cardWidth();

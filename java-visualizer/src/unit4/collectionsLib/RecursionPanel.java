@@ -64,15 +64,14 @@ final class RecursionPanel extends JPanel {
     private static final int INDENT = 38, GAP = 22, PAD = 18, HEAD = 32, VARS = 22, ROW = 20, FOOT = 28, ARC = 14;
     private static final int MAX_TRAIL = 6;
     /**
-     * רוחב הכרטיסים (אחד לכולם — כך המדרגות והחצים נשארים מסודרים): מספיק כדי שכל שורה תיראה שלמה, בלי "…" — בין MIN_W ל-MAX_W.
+     * רוחב הכרטיסים (אחד לכולם — כך המדרגות והחצים נשארים מסודרים): בדיוק מה שצריך כדי שכל שורה שמוצגת עכשיו תיראה שלמה,
+     * בלי "…" ובלי מקום ריק — בין MIN_W ל-MAX_W.
      * המשתמש יכול לגרור את השפה הימנית של כרטיס (userW; לחיצה כפולה — חזרה לרוחב האוטומטי)
      */
     static final int MIN_W = 300, MAX_W = 760, USER_MIN_W = 220, USER_MAX_W = 1400, TAG_MAX = 260;
     private int cardW = MIN_W, autoW = MIN_W, userW;
     /** כמה שורות מוצגות בכרטיס שהמשתמש שינה את הגובה שלו (גרירה של השפה התחתונה), לפי מספר הקריאה; בלי — MAX_TRAIL */
     private final java.util.Map<Integer, Integer> userRows = new java.util.HashMap<Integer, Integer>();
-    /** מספר הצעדים שלפיו חושב autoW (מחשבים מחדש רק כשמגיעים צעדים חדשים) */
-    private int autoSteps = -1;
 
     private static final Color ACTIVE = new Color(0x2F6FED), ACTIVE_BG = new Color(0xE8F0FE);
     private static final Color WAIT = new Color(0xA9B4C6), WAIT_BG = new Color(0xF3F5F9);
@@ -136,11 +135,6 @@ final class RecursionPanel extends JPanel {
             if (c.shown) order.add(c);
         }
         kind = RecursionKind.of();
-        int n = Recorder.stepCount();
-        if (n != autoSteps) {
-            autoSteps = n;
-            autoW = neededWidth();
-        }
         layoutCalls();
         banner.revalidate();
         banner.repaint();
@@ -286,6 +280,7 @@ final class RecursionPanel extends JPanel {
         }
         cardSet.clear();
         cardSet.addAll(cards);
+        autoW = neededWidth();
         cardW = userW > 0 ? userW : autoW;
         int y = PAD;
         fitW = 0;
@@ -314,33 +309,25 @@ final class RecursionPanel extends JPanel {
     // ------------------------------------------------------------ רוחב הכרטיסים
 
     /**
-     * הרוחב שצריך כדי שבכל הכרטיסים של ההרצה (כל הצעדים שכבר ידועים, לא רק עד הצעד המוצג — כדי שהרוחב לא יקפוץ מצעד לצעד)
-     * הכותרת, המשתנים וכל שורה עם התגית שלה ייראו שלמים
+     * הרוחב שצריך כדי שבכרטיסים שמצוירים עכשיו הכותרת, המשתנים וכל שורה שמוצגת (עם התגית שלה, כמו שהיא עכשיו) ייראו שלמים —
+     * בדיוק זה, בלי מקום ריק: כשהתגיות מתארכות (בדרך חזרה: "#7→90 ⇒ 104" במקום "#7 …") הכרטיסים מתרחבים בהתאם
      */
     private int neededWidth() {
-        int n = Recorder.stepCount();
-        if (n <= 0) return MIN_W;
-        List<Call> full;
-        try {
-            full = build(n - 1, null);
-        } catch (RuntimeException e) {
-            return MIN_W;
-        }
         FontMetrics title = getFontMetrics(monoBold), sm = getFontMetrics(small), tagM = getFontMetrics(smallBold), st = getFontMetrics(uiBold);
-        int baseW = getFontMetrics(Theme.font(Theme.boldFamily, Theme.boldStyle, 11)).stringWidth("תנאי עצירה") + 20;
         int w = MIN_W;
-        for (Call c : full) {
-            if (hideMain && c.depth == 0) continue;
+        for (Call c : cards) {
             int badgeW = tagM.stringWidth("#" + c.id) + 12;
-            boolean base = c.done && c.children.isEmpty();   // אולי תנאי העצירה — מקום גם לתווית שלו
-            w = Math.max(w, 28 + badgeW + (base ? baseW : 0) + title.stringWidth(c.method + "(" + params(c) + ")") + 4);
-            w = Math.max(w, 20 + sm.stringWidth(varsLine(c)) + 4);
-            for (Entry e : c.trail) {
-                String tag = tagText(e, true);
+            int baseW = kind != null && kind.base(c) ? getFontMetrics(Theme.font(Theme.boldFamily, Theme.boldStyle, 11)).stringWidth("תנאי עצירה") + 20 : 0;
+            w = Math.max(w, 28 + badgeW + baseW + title.stringWidth(c.method + "(" + params(c) + ")") + 2);
+            w = Math.max(w, 20 + sm.stringWidth(varsLine(c)) + 2);
+            int from = Math.max(0, c.trail.size() - maxRows(c));
+            for (int i = from; i < c.trail.size(); i++) {
+                Entry e = c.trail.get(i);
+                String tag = tagText(e);
                 int tagW = tag == null ? 0 : Math.min(TAG_MAX, tagM.stringWidth(tag)) + 12 + 6;
-                w = Math.max(w, 46 + indent(c, e) + sm.stringWidth(e.code) + tagW + 4);
+                w = Math.max(w, 46 + indent(c, e) + sm.stringWidth(e.code) + tagW + 2);
             }
-            if (c.returned != null) w = Math.max(w, 20 + st.stringWidth("מחזירה עכשיו  " + c.returned) + 4);
+            if (c == active && c.done && c.returned != null) w = Math.max(w, 30 + st.stringWidth("מחזירה עכשיו  " + c.returned) + 2);
         }
         return Math.min(MAX_W, w);
     }
@@ -478,7 +465,7 @@ final class RecursionPanel extends JPanel {
             int from = Math.max(0, c.trail.size() - maxRows(c));
             for (int i = from; i < c.trail.size(); i++) {
                 Entry e = c.trail.get(i);
-                String tag = tagText(e, false);
+                String tag = tagText(e);
                 int tagW = tag == null ? 0 : Math.min(TAG_MAX, tagM.stringWidth(tag)) + 12 + 6;
                 if (sm.stringWidth(e.code) > cardW - 46 - indent(c, e) - tagW) return true;
             }
@@ -750,7 +737,7 @@ final class RecursionPanel extends JPanel {
 
     /** שורה אחת ביומן: "7  if (n <= 1)" ומימין תגית: true / false / #3 → 6 / מחזירה 24 */
     private void trailRow(Graphics2D g, Call c, Entry e, int y, boolean current) {
-        String tag = tagText(e, false);
+        String tag = tagText(e);
         Color tagColor = e.returned != null || e.returnedVoid ? DONE : e.cond != null ? (e.cond ? DONE : FALSE) : CALL;
         int tagW = 0;
         if (tag != null) {
@@ -780,10 +767,9 @@ final class RecursionPanel extends JPanel {
     }
 
     /**
-     * התגית שמימין לשורה: true / false, "→ 24" (מה שהוחזר), "#3 → 6" (הקריאה שהשורה פתחה ומה שחזר ממנה); null — בלי תגית.
-     * widest — כמו שהיא תהיה כשהיא הכי רחבה (למדידת הרוחב של הכרטיסים): קריאה שעוד לא חזרה נמדדת כאילו כבר החזירה
+     * התגית שמימין לשורה: true / false, "→ 24" (מה שהוחזר), "#3 → 6" (הקריאה שהשורה פתחה ומה שחזר ממנה); null — בלי תגית
      */
-    private static String tagText(Entry e, boolean widest) {
+    private static String tagText(Entry e) {
         if (e.returned != null || e.returnedVoid) {
             String tag = e.returned != null ? "→ " + e.returned : "סיום";
             if (Boolean.TRUE.equals(e.cond)) tag = "true " + tag;
