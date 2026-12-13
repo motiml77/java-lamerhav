@@ -61,8 +61,18 @@ final class RecursionPanel extends JPanel {
         boolean shown;           // main לא מוצג (הוא המעטפת), אלא אם ביקשו "גם main"
     }
 
-    private static final int W = 300, INDENT = 38, GAP = 22, PAD = 18, HEAD = 32, VARS = 22, ROW = 20, FOOT = 28, ARC = 14;
+    private static final int INDENT = 38, GAP = 22, PAD = 18, HEAD = 32, VARS = 22, ROW = 20, FOOT = 28, ARC = 14;
     private static final int MAX_TRAIL = 6;
+    /**
+     * רוחב הכרטיסים (אחד לכולם — כך המדרגות והחצים נשארים מסודרים): מספיק כדי שכל שורה תיראה שלמה, בלי "…" — בין MIN_W ל-MAX_W.
+     * המשתמש יכול לגרור את השפה הימנית של כרטיס (userW; לחיצה כפולה — חזרה לרוחב האוטומטי)
+     */
+    static final int MIN_W = 300, MAX_W = 760, USER_MIN_W = 220, USER_MAX_W = 1400, TAG_MAX = 260;
+    private int cardW = MIN_W, autoW = MIN_W, userW;
+    /** כמה שורות מוצגות בכרטיס שהמשתמש שינה את הגובה שלו (גרירה של השפה התחתונה), לפי מספר הקריאה; בלי — MAX_TRAIL */
+    private final java.util.Map<Integer, Integer> userRows = new java.util.HashMap<Integer, Integer>();
+    /** מספר הצעדים שלפיו חושב autoW (מחשבים מחדש רק כשמגיעים צעדים חדשים) */
+    private int autoSteps = -1;
 
     private static final Color ACTIVE = new Color(0x2F6FED), ACTIVE_BG = new Color(0xE8F0FE);
     private static final Color WAIT = new Color(0xA9B4C6), WAIT_BG = new Color(0xF3F5F9);
@@ -96,6 +106,7 @@ final class RecursionPanel extends JPanel {
 
     RecursionPanel() {
         setBackground(Color.WHITE);
+        resizing();
     }
 
     /** true = בלי הכרטיס של main (בניית המבנים היא מעטפת) — המעקב מתחיל בפעולה שהתלמיד כתב */
@@ -125,6 +136,11 @@ final class RecursionPanel extends JPanel {
             if (c.shown) order.add(c);
         }
         kind = RecursionKind.of();
+        int n = Recorder.stepCount();
+        if (n != autoSteps) {
+            autoSteps = n;
+            autoW = neededWidth();
+        }
         layoutCalls();
         banner.revalidate();
         banner.repaint();
@@ -137,7 +153,7 @@ final class RecursionPanel extends JPanel {
             SwingUtilities.invokeLater(new Runnable() {
                 public void run() {
                     scrollRectToVisible(new Rectangle((int) (a.x * zoom) - 10, (int) (a.y * zoom) - 30,
-                            (int) (W * zoom) + 20, (int) (a.h * zoom) + 60));
+                            (int) (cardW * zoom) + 20, (int) (a.h * zoom) + 60));
                 }
             });
         }
@@ -270,16 +286,204 @@ final class RecursionPanel extends JPanel {
         }
         cardSet.clear();
         cardSet.addAll(cards);
+        cardW = userW > 0 ? userW : autoW;
         int y = PAD;
+        fitW = 0;
         for (Call c : cards) {
             c.x = PAD + (c.depth - (hideMain ? 1 : 0)) * INDENT;
             c.y = y;
-            int rows = Math.min(MAX_TRAIL, c.trail.size()) + (c.trail.size() > MAX_TRAIL ? 1 : 0);
+            int max = maxRows(c);
+            int rows = Math.min(max, c.trail.size()) + (c.trail.size() > max ? 1 : 0);
             c.h = HEAD + VARS + Math.max(1, rows) * ROW + FOOT + 8;
             y += c.h + GAP;
-            contentW = Math.max(contentW, c.x + W + 60);
+            contentW = Math.max(contentW, c.x + cardW + 60);
+            fitW = Math.max(fitW, c.x + Math.min(cardW, autoW) + 60);
         }
         contentH = y + PAD;
+    }
+
+    /** הרוחב שלפיו מקטינים את הכול כדי להיכנס לחלון: בלי מה שהמשתמש הרחיב בגרירה (הרחבה ביד — גלילה לצדדים, לא הקטנה) */
+    private int fitW;
+
+    /** כמה שורות לכל היותר מוצגות בכרטיס (האחרונות); לפניהן — "(ועוד N שורות לפני)" */
+    private int maxRows(Call c) {
+        Integer u = userRows.get(c.id);
+        return u == null ? MAX_TRAIL : Math.max(1, u);
+    }
+
+    // ------------------------------------------------------------ רוחב הכרטיסים
+
+    /**
+     * הרוחב שצריך כדי שבכל הכרטיסים של ההרצה (כל הצעדים שכבר ידועים, לא רק עד הצעד המוצג — כדי שהרוחב לא יקפוץ מצעד לצעד)
+     * הכותרת, המשתנים וכל שורה עם התגית שלה ייראו שלמים
+     */
+    private int neededWidth() {
+        int n = Recorder.stepCount();
+        if (n <= 0) return MIN_W;
+        List<Call> full;
+        try {
+            full = build(n - 1, null);
+        } catch (RuntimeException e) {
+            return MIN_W;
+        }
+        FontMetrics title = getFontMetrics(monoBold), sm = getFontMetrics(small), tagM = getFontMetrics(smallBold), st = getFontMetrics(uiBold);
+        int baseW = getFontMetrics(Theme.font(Theme.boldFamily, Theme.boldStyle, 11)).stringWidth("תנאי עצירה") + 20;
+        int w = MIN_W;
+        for (Call c : full) {
+            if (hideMain && c.depth == 0) continue;
+            int badgeW = tagM.stringWidth("#" + c.id) + 12;
+            boolean base = c.done && c.children.isEmpty();   // אולי תנאי העצירה — מקום גם לתווית שלו
+            w = Math.max(w, 28 + badgeW + (base ? baseW : 0) + title.stringWidth(c.method + "(" + params(c) + ")") + 4);
+            w = Math.max(w, 20 + sm.stringWidth(varsLine(c)) + 4);
+            for (Entry e : c.trail) {
+                String tag = tagText(e, true);
+                int tagW = tag == null ? 0 : Math.min(TAG_MAX, tagM.stringWidth(tag)) + 12 + 6;
+                w = Math.max(w, 46 + indent(c, e) + sm.stringWidth(e.code) + tagW + 4);
+            }
+            if (c.returned != null) w = Math.max(w, 20 + st.stringWidth("מחזירה עכשיו  " + c.returned) + 4);
+        }
+        return Math.min(MAX_W, w);
+    }
+
+    // ------------------------------------------------------------ שינוי גודל של כרטיס בגרירה
+
+    private static final int EDGE = 6;
+    /** מה נגרר עכשיו: הכרטיס (מספר הקריאה), איזו שפה (1 = ימין, 2 = למטה, 3 = הפינה), ומאיפה התחילה הגרירה */
+    private int dragId = -1, dragEdge, dragX, dragY, dragW, dragRows;
+    private double dragZoom = 1;
+
+    private void resizing() {
+        java.awt.event.MouseAdapter m = new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int[] hit = edgeAt(e.getX(), e.getY());
+                setCursor(java.awt.Cursor.getPredefinedCursor(hit == null ? java.awt.Cursor.DEFAULT_CURSOR : hit[1] == 1 ? java.awt.Cursor.E_RESIZE_CURSOR
+                        : hit[1] == 2 ? java.awt.Cursor.S_RESIZE_CURSOR : java.awt.Cursor.SE_RESIZE_CURSOR));
+                setToolTipText(hit == null ? null : "גרירה — שינוי גודל הכרטיס (רוחב: עוד מהשורה · גובה: עוד שורות) · לחיצה כפולה — הגודל הרגיל");
+            }
+
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                int[] hit = SwingUtilities.isLeftMouseButton(e) ? edgeAt(e.getX(), e.getY()) : null;
+                dragId = -1;
+                if (hit == null) return;
+                if (e.getClickCount() == 2) {   // חזרה לגודל הרגיל
+                    if ((hit[1] & 1) != 0) userW = 0;
+                    if ((hit[1] & 2) != 0) userRows.remove(hit[0]);
+                    relayout();
+                    return;
+                }
+                Call c = byId(hit[0]);
+                if (c == null) return;
+                dragZoom = zoom;
+                dragId = hit[0];
+                dragEdge = hit[1];
+                dragX = e.getX();
+                dragY = e.getY();
+                dragW = cardW;
+                dragRows = Math.min(maxRows(c), Math.max(1, c.trail.size()));
+            }
+
+            @Override
+            public void mouseDragged(java.awt.event.MouseEvent e) {
+                Call c = dragId < 0 ? null : byId(dragId);
+                if (c == null) return;
+                if ((dragEdge & 1) != 0) userW = Math.max(USER_MIN_W, Math.min(USER_MAX_W, dragW + (int) Math.round((e.getX() - dragX) / zoom)));
+                if ((dragEdge & 2) != 0) {
+                    int rows = dragRows + (int) Math.round((e.getY() - dragY) / zoom / ROW);
+                    userRows.put(dragId, Math.max(1, Math.min(Math.max(1, c.trail.size()), rows)));
+                }
+                relayout();
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent e) {
+                if (dragId < 0) return;
+                dragId = -1;
+                revalidate();
+                repaint();
+            }
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                if (dragId < 0) setCursor(java.awt.Cursor.getDefaultCursor());
+            }
+        };
+        addMouseListener(m);
+        addMouseMotionListener(m);
+    }
+
+    private void relayout() {
+        layoutCalls();
+        revalidate();
+        repaint();
+    }
+
+    private Call byId(int id) {
+        for (Call c : cards) if (c.id == id) return c;
+        return null;
+    }
+
+    /** השפה של כרטיס שמתחת לעכבר: { מספר הקריאה, 1 = ימין / 2 = למטה / 3 = הפינה }, או null */
+    private int[] edgeAt(int mx, int my) {
+        double x = mx / zoom, y = my / zoom;
+        for (int i = cards.size() - 1; i >= 0; i--) {
+            Call c = cards.get(i);
+            boolean right = Math.abs(x - (c.x + cardW)) <= EDGE && y >= c.y - EDGE && y <= c.y + c.h + EDGE;
+            boolean bottom = Math.abs(y - (c.y + c.h)) <= EDGE && x >= c.x - EDGE && x <= c.x + cardW + EDGE;
+            if (right || bottom) return new int[] { c.id, (right ? 1 : 0) | (bottom ? 2 : 0) };
+        }
+        return null;
+    }
+
+    /** הרוחב של הכרטיסים עכשיו, והמקום של כרטיס על המסך (לבדיקות) */
+    int cardWidth() {
+        return cardW;
+    }
+
+    Rectangle cardBounds(int id) {
+        Call c = byId(id);
+        return c == null ? null : new Rectangle((int) Math.round(c.x * zoom), (int) Math.round(c.y * zoom), (int) Math.round(cardW * zoom), (int) Math.round(c.h * zoom));
+    }
+
+    /** כמה כרטיסים מצוירים, וכמה שורות מוצגות בכרטיס (לבדיקות) */
+    int cardCount() {
+        return cards.size();
+    }
+
+    int shownRows(int id) {
+        Call c = byId(id);
+        return c == null ? -1 : Math.min(maxRows(c), c.trail.size());
+    }
+
+    /** הכותרת ושורת המשתנים של כרטיס, כמו שהן נכתבות (לבדיקות) */
+    String cardTitle(int id) {
+        Call c = byId(id);
+        return c == null ? null : c.method + "(" + params(c) + ")";
+    }
+
+    String cardVars(int id) {
+        Call c = byId(id);
+        return c == null ? null : varsLine(c);
+    }
+
+    /** יש בכרטיסים שמצוירים שורה (או כותרת / משתנים) שנחתכה ב-"…" (לבדיקות) */
+    boolean anyCut() {
+        FontMetrics title = getFontMetrics(monoBold), sm = getFontMetrics(small), tagM = getFontMetrics(smallBold);
+        for (Call c : cards) {
+            int badgeW = tagM.stringWidth("#" + c.id) + 12;
+            int baseW = kind != null && kind.base(c) ? getFontMetrics(Theme.font(Theme.boldFamily, Theme.boldStyle, 11)).stringWidth("תנאי עצירה") + 20 : 0;
+            if (title.stringWidth(c.method + "(" + params(c) + ")") > cardW - 28 - badgeW - baseW) return true;
+            if (sm.stringWidth(varsLine(c)) > cardW - 20) return true;
+            int from = Math.max(0, c.trail.size() - maxRows(c));
+            for (int i = from; i < c.trail.size(); i++) {
+                Entry e = c.trail.get(i);
+                String tag = tagText(e, false);
+                int tagW = tag == null ? 0 : Math.min(TAG_MAX, tagM.stringWidth(tag)) + 12 + 6;
+                if (sm.stringWidth(e.code) > cardW - 46 - indent(c, e) - tagW) return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ עץ הקריאות (רקורסיה כפולה)
@@ -292,7 +496,7 @@ final class RecursionPanel extends JPanel {
         StringBuilder b = new StringBuilder();
         if (c.params != null) for (String[] p : c.params) {
             if (p[0].equals("this")) continue;
-            String v = shortValue(p[1]);
+            String v = nameOnly(p[1]) ? p[0] : shortValue(p[1]);
             if (v.length() > 10) v = v.substring(0, 9) + "…";
             b.append(b.length() == 0 ? "" : ",").append(v);
         }
@@ -390,10 +594,14 @@ final class RecursionPanel extends JPanel {
         return new Dimension((int) Math.ceil(Math.max(contentW, 300) * zoom), (int) Math.ceil(Math.max(contentH, 120) * zoom));
     }
 
+    /** כמה לכל היותר מקטינים את הכרטיסים כדי שייכנסו לרוחב החלון; מעבר לזה — גלילה לצדדים (הכרטיס הפעיל נגלל לתוך החלון), כדי שהכתוב יישאר קריא */
+    private static final double MIN_FIT = 0.8;
+
     private double computeZoom() {
+        if (dragId >= 0) return dragZoom;   // תוך כדי גרירה של שפת כרטיס — אותה הגדלה, כדי שהשפה תישאר מתחת לעכבר
         int avail = getParent() != null && getParent().getWidth() > 100 ? getParent().getWidth() - 4 : 600;
         // כמו המבנים: התאמה לרוחב, ומעליה ההגדלה של כל החלון (Theme.visZoom)
-        return (contentW <= 0 ? 1 : Math.max(0.6, Math.min(1, avail / (double) contentW))) * Theme.visZoom;
+        return (fitW <= 0 ? 1 : Math.max(MIN_FIT, Math.min(1, avail / (double) fitW))) * Theme.visZoom;
     }
 
     // ------------------------------------------------------------ ציור
@@ -425,13 +633,13 @@ final class RecursionPanel extends JPanel {
     private void card(Graphics2D g, Call c) {
         boolean isActive = c == active, waiting = !c.done && !isActive;
         Color line = isActive ? ACTIVE : c.done ? DONE : WAIT, head = isActive ? ACTIVE_BG : c.done ? DONE_BG : WAIT_BG;
-        RoundRectangle2D box = new RoundRectangle2D.Double(c.x, c.y, W, c.h, ARC, ARC);
+        RoundRectangle2D box = new RoundRectangle2D.Double(c.x, c.y, cardW, c.h, ARC, ARC);
         g.setColor(Color.WHITE);
         g.fill(box);
         Shape clip = g.getClip();
         g.clip(box);
         g.setColor(head);
-        g.fillRect(c.x, c.y, W, HEAD);
+        g.fillRect(c.x, c.y, cardW, HEAD);
         g.setClip(clip);
         Color mc = methodColor(c);
         if (mc != null) {   // רקורסיה הדדית: פס בצבע של הפעולה
@@ -458,7 +666,7 @@ final class RecursionPanel extends JPanel {
             FontMetrics bm = g.getFontMetrics();
             String bt = "תנאי עצירה";
             baseW = bm.stringWidth(bt) + 14;
-            int bx = c.x + W - 8 - baseW;
+            int bx = c.x + cardW - 8 - baseW;
             g.setColor(new Color(0xFFF4D6));
             g.fillRoundRect(bx, c.y + 7, baseW, 19, 19, 19);
             g.setColor(new Color(0xB7791F));
@@ -468,38 +676,38 @@ final class RecursionPanel extends JPanel {
         }
         g.setColor(mc != null ? mc : INK);
         g.setFont(monoBold);
-        g.drawString(fit(c.method + "(" + params(c) + ")", g.getFontMetrics(), W - 28 - badgeW - baseW), c.x + 16 + badgeW, c.y + 21);
+        g.drawString(fit(c.method + "(" + params(c) + ")", g.getFontMetrics(), cardW - 28 - badgeW - baseW), c.x + 16 + badgeW, c.y + 21);
 
         // המשתנים — בשורה אחת
         int y = c.y + HEAD + 15;
         g.setFont(small);
         g.setColor(MUTED);
-        g.drawString(fit(varsLine(c), g.getFontMetrics(), W - 20), c.x + 10, y);
+        g.drawString(fit(varsLine(c), g.getFontMetrics(), cardW - 20), c.x + 10, y);
         g.setColor(new Color(0xEEF0F4));
-        g.drawLine(c.x + 8, c.y + HEAD + VARS, c.x + W - 8, c.y + HEAD + VARS);
+        g.drawLine(c.x + 8, c.y + HEAD + VARS, c.x + cardW - 8, c.y + HEAD + VARS);
 
         // השורות שבוצעו בקריאה הזו
         y = c.y + HEAD + VARS + 15;
-        int from = Math.max(0, c.trail.size() - MAX_TRAIL);
+        int from = Math.max(0, c.trail.size() - maxRows(c));
         if (from > 0) {
             g.setFont(ui);
             g.setColor(MUTED);
-            String more = "(ועוד " + from + " שורות לפני)";
-            g.drawString(more, c.x + W - 10 - g.getFontMetrics().stringWidth(more), y);
+            String more = from == 1 ? "(ועוד שורה אחת לפני)" : "(ועוד " + from + " שורות לפני)";
+            g.drawString(more, c.x + cardW - 10 - g.getFontMetrics().stringWidth(more), y);
             y += ROW;
         }
         if (c.trail.isEmpty()) {
             g.setFont(ui);
             g.setColor(MUTED);
             String t = "עוד לא בוצעה אף שורה";
-            g.drawString(t, c.x + W - 10 - g.getFontMetrics().stringWidth(t), y);
+            g.drawString(t, c.x + cardW - 10 - g.getFontMetrics().stringWidth(t), y);
         }
         for (int i = from; i < c.trail.size(); i++, y += ROW) {
             Entry e = c.trail.get(i);
             boolean current = isActive && !c.done && i == c.trail.size() - 1;
             if (current) {
                 g.setColor(CUR_ROW);
-                g.fillRect(c.x + 3, y - 14, W - 6, ROW - 1);
+                g.fillRect(c.x + 3, y - 14, cardW - 6, ROW - 1);
             }
             trailRow(g, c, e, y, current);
         }
@@ -507,7 +715,7 @@ final class RecursionPanel extends JPanel {
         // מצב הקריאה — בעברית, מיושר לימין
         int fy = c.y + c.h - 10;
         g.setColor(new Color(0xEEF0F4));
-        g.drawLine(c.x + 8, c.y + c.h - FOOT, c.x + W - 8, c.y + c.h - FOOT);
+        g.drawLine(c.x + 8, c.y + c.h - FOOT, c.x + cardW - 8, c.y + c.h - FOOT);
         String status;
         Color sc;
         if (c.done && isActive) {
@@ -530,51 +738,35 @@ final class RecursionPanel extends JPanel {
         g.setFont(uiBold);
         g.setColor(sc);
         FontMetrics sm = g.getFontMetrics();
-        String st = fit(status, sm, W - 20);
-        g.drawString(st, c.x + W - 10 - sm.stringWidth(st), fy);
+        String st = fit(status, sm, cardW - 30);
+        g.drawString(st, c.x + cardW - 18 - sm.stringWidth(st), fy);
+        // "ידית" קטנה בפינה: אפשר לגרור את השפות של הכרטיס ולשנות את הגודל שלו
+        g.setColor(new Color(0xC3CAD6));
+        g.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int gx = c.x + cardW - 5, gy = c.y + c.h - 5;
+        g.draw(new java.awt.geom.Line2D.Double(gx - 7, gy, gx, gy - 7));
+        g.draw(new java.awt.geom.Line2D.Double(gx - 3, gy, gx, gy - 3));
     }
 
     /** שורה אחת ביומן: "7  if (n <= 1)" ומימין תגית: true / false / #3 → 6 / מחזירה 24 */
     private void trailRow(Graphics2D g, Call c, Entry e, int y, boolean current) {
-        String tag = null;
-        Color tagColor = null;
-        if (e.returned != null || e.returnedVoid) {
-            tag = e.returned != null ? "→ " + e.returned : "סיום";
-            tagColor = DONE;
-            if (Boolean.TRUE.equals(e.cond)) tag = "true " + tag;
-            // return n * fact(n - 1): מה הקריאה החזירה, ומה השורה מחזירה בעזרתו — העבודה שנעשית בדרך חזרה
-            if (!e.calls.isEmpty() && e.returned != null) {
-                StringBuilder b = new StringBuilder();
-                for (Call k : e.calls) if (k.done && k.returned != null) b.append(b.length() > 0 ? " " : "").append("#").append(k.id).append("→").append(k.returned);
-                if (b.length() > 0) tag = b + " ⇒ " + e.returned;
-            }
-        } else if (e.cond != null) {
-            tag = e.cond ? "true" : "false";
-            tagColor = e.cond ? DONE : FALSE;
-        } else if (!e.calls.isEmpty()) {
-            StringBuilder b = new StringBuilder();
-            for (Call k : e.calls) {
-                if (b.length() > 0) b.append("  ");
-                b.append("#").append(k.id).append(k.done && k.returned != null ? " → " + k.returned : k.done ? "" : " …");
-            }
-            tag = b.toString();
-            tagColor = CALL;
-        }
+        String tag = tagText(e, false);
+        Color tagColor = e.returned != null || e.returnedVoid ? DONE : e.cond != null ? (e.cond ? DONE : FALSE) : CALL;
         int tagW = 0;
         if (tag != null) {
             g.setFont(smallBold);
             FontMetrics tm = g.getFontMetrics();
-            tag = fit(tag, tm, 130);
+            tag = fit(tag, tm, TAG_MAX);
             tagW = tm.stringWidth(tag) + 12;
         }
         g.setFont(small);
         FontMetrics fm = g.getFontMetrics();
         int in = indent(c, e);
-        String shown = fit(e.code, fm, W - 46 - in - tagW - (tag != null ? 6 : 0));
+        String shown = fit(e.code, fm, cardW - 46 - in - tagW - (tag != null ? 6 : 0));
         callFrames(g, c, e, y, shown, fm, current);   // המסגרת סביב הקריאה (מתחת לטקסט)
         if (tag != null) {
             g.setFont(smallBold);
-            int tx = c.x + W - 8 - tagW;
+            int tx = c.x + cardW - 8 - tagW;
             g.setColor(tagColor);
             g.fillRoundRect(tx, y - 13, tagW, 17, 17, 17);
             g.setColor(Color.WHITE);
@@ -585,6 +777,32 @@ final class RecursionPanel extends JPanel {
         String num = String.valueOf(e.line);
         g.drawString(num, c.x + 28 - fm.stringWidth(num), y);
         drawCode(g, shown, c.x + 34 + in, y, fm);
+    }
+
+    /**
+     * התגית שמימין לשורה: true / false, "→ 24" (מה שהוחזר), "#3 → 6" (הקריאה שהשורה פתחה ומה שחזר ממנה); null — בלי תגית.
+     * widest — כמו שהיא תהיה כשהיא הכי רחבה (למדידת הרוחב של הכרטיסים): קריאה שעוד לא חזרה נמדדת כאילו כבר החזירה
+     */
+    private static String tagText(Entry e, boolean widest) {
+        if (e.returned != null || e.returnedVoid) {
+            String tag = e.returned != null ? "→ " + e.returned : "סיום";
+            if (Boolean.TRUE.equals(e.cond)) tag = "true " + tag;
+            // return n * fact(n - 1): מה הקריאה החזירה, ומה השורה מחזירה בעזרתו — העבודה שנעשית בדרך חזרה
+            if (!e.calls.isEmpty() && e.returned != null) {
+                StringBuilder b = new StringBuilder();
+                for (Call k : e.calls) if (k.done && k.returned != null) b.append(b.length() > 0 ? " " : "").append("#").append(k.id).append("→").append(k.returned);
+                if (b.length() > 0) tag = b + " ⇒ " + e.returned;
+            }
+            return tag;
+        }
+        if (e.cond != null) return e.cond ? "true" : "false";
+        if (e.calls.isEmpty()) return null;
+        StringBuilder b = new StringBuilder();
+        for (Call k : e.calls) {
+            if (b.length() > 0) b.append("  ");
+            b.append("#").append(k.id).append(k.done && k.returned != null ? " → " + k.returned : k.done ? "" : " …");
+        }
+        return b.toString();
     }
 
     /** כמה פיקסלים להזיח שורה בכרטיס: לפי עומק הסקופ שלה מעל השורה הכי "חיצונית" שרצה בקריאה (גוף הפעולה) */
@@ -618,7 +836,8 @@ final class RecursionPanel extends JPanel {
         StringBuilder b = new StringBuilder();
         for (String[] p : c.params) {
             if (p[0].equals("this")) continue;
-            b.append(b.length() == 0 ? "" : ", ").append(p[0]).append(" = ").append(shortValue(p[1]));
+            b.append(b.length() == 0 ? "" : ", ").append(p[0]);
+            if (!nameOnly(p[1])) b.append(" = ").append(shortValue(p[1]));
         }
         return b.toString();
     }
@@ -629,9 +848,21 @@ final class RecursionPanel extends JPanel {
         StringBuilder b = new StringBuilder();
         for (String[] v : c.vars) {
             if (v[0].equals("this")) continue;
-            b.append(b.length() == 0 ? "" : "   ").append(v[0]).append(" = ").append(shortValue(v[1]));
+            b.append(b.length() == 0 ? "" : "   ").append(v[0]);
+            if (!nameOnly(v[1])) b.append(" = ").append(shortValue(v[1]));
         }
         return b.length() == 0 ? "(אין משתנים)" : b.toString();
+    }
+
+    /**
+     * משתנה שבכרטיס נכתב רק השם שלו, בלי הערך: מערך (גם דו-ממדי) — תמיד, ומחסנית / תור / רשימה שהתוכן שלהם ארוך.
+     * המבנה עצמו מצויר מתחת לכרטיסים ("המבנים בשלב הזה"), עם הסימון של מה שנקרא / השתנה — בכרטיס הוא רק תופס את כל המקום
+     */
+    static boolean nameOnly(String v) {
+        if (v == null) return false;
+        if (v.startsWith("[")) return true;
+        if (v.startsWith("\"") || v.startsWith("'")) return false;
+        return v.length() > 18 && (v.startsWith("Stack") || v.startsWith("Queue") || v.indexOf('[') >= 0 && v.endsWith("]"));
     }
 
     /** "BinNode [5]" → "[5]" (החוליה / הצומת שהערך שלהם 5) — כדי שהכתוב יהיה קצר */
@@ -664,7 +895,7 @@ final class RecursionPanel extends JPanel {
                 x1 = c.x + 34 + in + fm.stringWidth(shown.substring(0, span[1])) + 1.5;
             } else {
                 x0 = c.x + 3;
-                x1 = c.x + W - 3;
+                x1 = c.x + cardW - 3;
             }
             RoundRectangle2D.Double r = new RoundRectangle2D.Double(x0, y - 12, x1 - x0, 17, 8, 8);
             frames.put(k, r);
@@ -730,14 +961,14 @@ final class RecursionPanel extends JPanel {
 
     /** חזרה: מהכרטיס שסיים, ימינה ולמעלה, פנימה מתחת לשורה ועד תחתית אותה מסגרת (בצד הימני שלה) — עם הערך שהוחזר */
     private void returnArrow(Graphics2D g, Call to, Call from) {
-        int sx = from.x + W, sy = from.y + from.h - 14;
+        int sx = from.x + cardW, sy = from.y + from.h - 14;
         int rx = sx + 22;
         RoundRectangle2D.Double r = frames.get(from);
         double ty = r != null ? r.getMaxY() + 6 : to.y + to.h - 14;
         if (r != null) {   // הקו האופקי חוצה את קו החזרה של הקריאה שמעל — רווח לבן קטן בקו שנחצה, כדי שלא ייראו מחוברים
             Path2D.Double gap = new Path2D.Double();
             gap.moveTo(rx - 6, ty);
-            gap.lineTo(to.x + W + 3, ty);
+            gap.lineTo(to.x + cardW + 3, ty);
             g.setColor(Color.WHITE);
             g.setStroke(new BasicStroke(7f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL));
             g.draw(gap);
@@ -753,12 +984,12 @@ final class RecursionPanel extends JPanel {
             lane = Math.max(r.getMaxX() - 7, r.x + r.width / 2 + 5);
             p.lineTo(lane, ty);
         } else {
-            p.lineTo(to.x + W + 4, ty);
+            p.lineTo(to.x + cardW + 4, ty);
         }
         g.draw(p);
         g.setStroke(new BasicStroke(2f));
         if (r != null) head(g, lane, r.getMaxY(), -Math.PI / 2, 6);   // החץ נכנס מלמטה אל המסגרת
-        else head(g, to.x + W + 2, ty, Math.PI);
+        else head(g, to.x + cardW + 2, ty, Math.PI);
         if (from.returned != null) {
             g.setFont(monoBold);
             FontMetrics fm = g.getFontMetrics();

@@ -376,6 +376,23 @@ javac -encoding UTF-8 -cp "$JAR" -d "$R" recursion/ScopeCheck.java
 java -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -cp "$R:$JAR" unit4.collectionsLib.ScopeCheck > "$R/scope.txt" 2>&1 \
     && grep -q MARK-END "$R/scope.txt" && grep '^  ok' "$R/scope.txt" || { cat "$R/scope.txt"; exit 1; }
 
+echo "== 5ז1ב. כרטיסי הרקורסיה: מערך נכתב רק בשם שלו, הכרטיסים רחבים מספיק לכל שורה (בלי \"…\"), וגרירה של שפת כרטיס משנה את הגודל שלו"
+# החלון האמיתי (TraceViewer על קובץ צעדים, xvfb) עם עכבר אמיתי (Robot). recarr.trace: Rec(int[] arr, int index) ב-C#, נכתב ביד בפורמט
+# של קובץ הצעדים — כמו בדיווח של משתמש: המערך מילא את הכותרת ואת שורת המשתנים, ושורת ה-return נחתכה ב-"…"
+if command -v xvfb-run >/dev/null 2>&1; then
+    RC="$W/reccards"
+    mkdir -p "$RC/cls"
+    javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$JAR" -d "$RC/cls" recursion/cards/RecCardsCheck.java
+    for spec in 'array:recursion/cards/recarr.trace:' 'fact:dock/recursion.trace:fact'; do
+        rn=${spec%%:*}; rest=${spec#*:}; rt=${rest%%:*}; ra=${rest#*:}
+        rm -rf "$RC/home-$rn" && mkdir -p "$RC/home-$rn"
+        xvfb-run -a -s "-screen 0 1600x1000x24" java -Duser.home="$RC/home-$rn" -Dstdout.encoding=UTF-8 -cp "$RC/cls:$JAR" unit4.collectionsLib.RecCardsCheck "$rt" "$RC/shots-$rn" $ra > "$RC/out-$rn.txt" 2>&1 \
+            && grep -q MARK-END "$RC/out-$rn.txt" && grep '^  ok' "$RC/out-$rn.txt" || { cat "$RC/out-$rn.txt"; exit 1; }
+    done
+else
+    echo "  (אין xvfb — בלי בדיקת הכרטיסים בחלון)"
+fi
+
 echo "== 5ז2. מעקב המשתנים לכל פעולה פעילה: הפעולה שרצה, ולכל פעולה שמחכה (גם ברקורסיה) — המשתנים שלה ברגע הזה"
 # [מסגרות #צעד: הפנימית{משתנים} ← מי שקרא לה{...} ← ... ← main{...} | המשפט] — מה שהרשימה במעקב המשתנים מציגה לכל פעולה
 FV="$W/framevars"

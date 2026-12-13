@@ -1,0 +1,181 @@
+DSVIZ	1	cs
+SRC	RecArr.cs	using System;\n\npublic class Program\n{\n    static int Rec(int[] arr, int index)\n    {\n        if (index == 0)\n            return arr[0];\n        return arr[index] + Rec(arr, index - 1) + 0 * arr.Length;\n    }\n\n    public static void Main(string[] args)\n    {\n        int[] arr = { 90, 14, 25, 84, 2, 69 };\n        int total = Rec(arr, arr.Length - 1);\n        Console.WriteLine(total);\n    }\n}\n
+CLS	Program		0	0	
+CM	Rec	int	1	s	-	int[], int
+CM	Main		1	s	+	
+STEP	LINE	0	\0	שורה 14:   ‪int[] arr = { 90, 14, 25, 84, 2, 69 };‬
+FR	Program	Main	RecArr.cs	14
+VARS
+STEP	LINE	0	\0	שורה 15:   ‪int total = Rec(arr, arr.Length - 1);‬
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+STEP	LINE	0	\0	שורה 7:   ‪if (index == 0)‬
+FR	Program	Rec	RecArr.cs	7
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	5
+STEP	LINE	0	\0	שורה 9:   ‪return arr[index] + Rec(arr, index - 1) + 0 * arr.Length;‬
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	5
+STEP	LINE	0	\0	שורה 7:   ‪if (index == 0)‬
+FR	Program	Rec	RecArr.cs	7
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	4
+STEP	LINE	0	\0	שורה 9:   ‪return arr[index] + Rec(arr, index - 1) + 0 * arr.Length;‬
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	4
+STEP	LINE	0	\0	שורה 7:   ‪if (index == 0)‬
+FR	Program	Rec	RecArr.cs	7
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	3
+STEP	LINE	0	\0	שורה 9:   ‪return arr[index] + Rec(arr, index - 1) + 0 * arr.Length;‬
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	3
+STEP	LINE	0	\0	שורה 7:   ‪if (index == 0)‬
+FR	Program	Rec	RecArr.cs	7
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	2
+STEP	LINE	0	\0	שורה 9:   ‪return arr[index] + Rec(arr, index - 1) + 0 * arr.Length;‬
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	2
+STEP	LINE	0	\0	שורה 7:   ‪if (index == 0)‬
+FR	Program	Rec	RecArr.cs	7
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	1
+STEP	LINE	0	\0	שורה 9:   ‪return arr[index] + Rec(arr, index - 1) + 0 * arr.Length;‬
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	1
+STEP	LINE	0	\0	שורה 7:   ‪if (index == 0)‬
+FR	Program	Rec	RecArr.cs	7
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	0
+STEP	LINE	0	\0	שורה 8:   ‪return arr[0];‬
+FR	Program	Rec	RecArr.cs	8
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	0
+STEP	RETURN	0	90	Rec(arr, 0) מחזירה 90
+FR	Program	Rec	RecArr.cs	8
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	0
+STEP	RETURN	0	104	Rec(arr, 1) מחזירה 104
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	1
+STEP	RETURN	0	129	Rec(arr, 2) מחזירה 129
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	2
+STEP	RETURN	0	213	Rec(arr, 3) מחזירה 213
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	3
+STEP	RETURN	0	215	Rec(arr, 4) מחזירה 215
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	4
+STEP	RETURN	0	284	Rec(arr, 5) מחזירה 284
+FR	Program	Rec	RecArr.cs	9
+FR	Program	Main	RecArr.cs	15
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	index	5
+STEP	LINE	0	\0	שורה 16:   ‪Console.WriteLine(total);‬
+FR	Program	Main	RecArr.cs	16
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	total	284
+OUT	284\n
+STEP	OUTPUT	0	\0	הדפסה: 284
+FR	Program	Main	RecArr.cs	16
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	total	284
+STEP	END	0	\0	התוכנית הסתיימה
+FR	Program	Main	RecArr.cs	17
+VARS
+VAR	arr	[90, 14, 25, 84, 2, 69]
+VAR	total	284

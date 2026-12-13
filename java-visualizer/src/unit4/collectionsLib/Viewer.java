@@ -1000,6 +1000,15 @@ final class Viewer extends JFrame {
         collectSplits(s.second, out);
     }
 
+    /** כמה צעדים מוצגים, ומעקב הרקורסיה (לבדיקות) */
+    int shownSteps() {
+        return vis.size();
+    }
+
+    RecursionPanel recursionPanel() {
+        return recursion;
+    }
+
     /** מעבר לצעד p בהרצה (לבדיקות) */
     void showStep(int p) {
         showPos(p);
