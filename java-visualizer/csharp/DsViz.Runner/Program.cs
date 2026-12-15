@@ -210,6 +210,13 @@ namespace DsViz
                 {
                     // בקובץ שביקשו להריץ אין Main. לא מריצים בשקט Main של קובץ אחר בפרויקט (למשל המחסנית של התבנית) —
                     // התלמיד היה רואה תוכנית שהוא לא כתב. מסבירים מה חסר.
+                    // אבל קודם: Main כתובה בקובץ, ורק לא נחשבת (חסרה } לפניה, בלי static, בתוך הערה) — אומרים בדיוק את זה
+                    string why = WhyNoMain(start, Path.GetFileName(project.StartFile));
+                    if (why != null) throw new UserError(why);
+                    // שגיאת כתיבה אחרת בקובץ: שגיאות הקומפילציה (למטה) מסבירות אותה טוב יותר מ"אין Main"
+                    bool broken = start.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error);
+                    if (!broken)
+                    {
                     string nl = Environment.NewLine;
                     string msg = "בקובץ " + Path.GetFileName(project.StartFile) + " אין פעולת Main, ולכן אין מה להריץ ויזואלית." + nl
                         + "כותבים בו: static void Main(string[] args) — כמו בתבנית.";
@@ -217,6 +224,7 @@ namespace DsViz
                     if (others.Count > 0)
                         msg += nl + "(בפרויקט יש Main בקובץ " + string.Join(", ", others) + " — לא מריצים אותו בשקט, כדי שלא תראו תוכנית אחרת.)";
                     throw new UserError(msg);
+                    }
                 }
             }
 
@@ -482,6 +490,48 @@ namespace DsViz
         }
 
         /// <summary>השם המלא של המחלקה בקובץ שיש בה static Main (או null)</summary>
+        /// <summary>Main כתובה בקובץ אבל לא נחשבת פעולת Main — למה (ובאיזו שורה). null: באמת אין Main בקובץ</summary>
+        internal static string WhyNoMain(SyntaxTree tree, string fileName)
+        {
+            string nl = Environment.NewLine;
+            int Line(SyntaxNode n) => tree.GetLineSpan(n.Span).StartLinePosition.Line + 1;
+            var root = tree.GetRoot();
+            // חסרה } לפני Main: Main נבלעת בתוך הפעולה שלפניה (פעולה מקומית) — הטעות הנפוצה ביותר
+            var local = root.DescendantNodes().OfType<LocalFunctionStatementSyntax>().FirstOrDefault(f => f.Identifier.Text == "Main");
+            if (local != null)
+            {
+                SyntaxNode outer = local.Parent;
+                while (outer != null && !(outer is BaseMethodDeclarationSyntax) && !(outer is LocalFunctionStatementSyntax)
+                       && !(outer is AccessorDeclarationSyntax) && !(outer is GlobalStatementSyntax)) outer = outer.Parent;
+                string name = outer is MethodDeclarationSyntax md ? md.Identifier.Text
+                    : outer is ConstructorDeclarationSyntax cd ? cd.Identifier.Text
+                    : outer is LocalFunctionStatementSyntax lf ? lf.Identifier.Text
+                    : outer is AccessorDeclarationSyntax ad && ad.Parent?.Parent is PropertyDeclarationSyntax pd ? pd.Identifier.Text : null;
+                if (name != null && !(outer is GlobalStatementSyntax))
+                    return "בקובץ " + fileName + " הפעולה Main (שורה " + Line(local) + ") נמצאת בתוך הפעולה " + name + " (שורה " + Line(outer) + ")," + nl
+                        + "ולכן היא לא נחשבת פעולת Main של התוכנית. כנראה חסרה סוגרת } ב-" + name + ": בסוף הפעולה, או של if / while / for בתוכה." + nl
+                        + "לכל { צריכה להיות } משלה. מוסיפים את ה-} החסרה ומריצים שוב.";
+            }
+            // Main בלי static
+            var inst = root.DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.Text == "Main" && !m.Modifiers.Any(SyntaxKind.StaticKeyword));
+            if (inst != null)
+                return "בקובץ " + fileName + " בפעולה Main (שורה " + Line(inst) + ") חסרה המילה static, ולכן היא לא נחשבת פעולת Main של התוכנית." + nl
+                    + "כותבים: static void Main(string[] args) — כמו בתבנית.";
+            // Main בתוך הערה (/* ... */ או //)
+            var rx = new System.Text.RegularExpressions.Regex(@"\bvoid\s+Main\s*\(");
+            var comment = root.DescendantTrivia().FirstOrDefault(t => (t.IsKind(SyntaxKind.MultiLineCommentTrivia) || t.IsKind(SyntaxKind.SingleLineCommentTrivia)
+                || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia)) && rx.IsMatch(t.ToFullString()));
+            if (comment != default(SyntaxTrivia))
+            {
+                var text = comment.ToFullString();
+                int at = rx.Match(text).Index;
+                int line = tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(comment.SpanStart + at, 0)).StartLinePosition.Line + 1;
+                return "בקובץ " + fileName + " הפעולה Main (שורה " + line + ") נמצאת בתוך הערה (" + (comment.IsKind(SyntaxKind.MultiLineCommentTrivia) ? "בין /* ל-*/" : "אחרי //") + ")," + nl
+                    + "ולכן היא לא חלק מהתוכנית. מוציאים אותה מההערה ומריצים שוב.";
+            }
+            return null;
+        }
+
         static string MainTypeIn(SyntaxTree tree)
         {
             foreach (var m in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())

@@ -248,6 +248,10 @@ foreach ($file in $targets) {
     $topLevel = $false
     try { $first = (Get-Content -LiteralPath $file -Raw -Encoding UTF8); $topLevel = ($first -notmatch '\b(class|struct|namespace|interface|record)\s+\w+') -and ($first -match ';') } catch { }
     Put ('    יש Main בקובץ הזה: ' + $(if ($hasMain) { 'כן' } elseif ($topLevel) { 'לא (נראה כקוד "ישיר" בלי class — top-level)' } else { 'לא' }))
+    # סוגריים מסולסלים (בלי מחרוזות והערות, בערך): } חסרה לפני Main בולעת אותה לתוך הפעולה שלפניה — וההרצה אומרת "Main בתוך הפעולה ..."
+    try { $code = (Get-Content -LiteralPath $file -Raw -Encoding UTF8) -replace '(?s)/\*.*?\*/', '' -replace '//[^\r\n]*', '' -replace '@?"(\\.|[^"\\\r\n])*"', '""' -replace "'(\\.|[^'\\\r\n])+'", "''"
+          $ob = ([regex]::Matches($code, '\{')).Count; $cb = ([regex]::Matches($code, '\}')).Count
+          Put ('    סוגריים מסולסלים: { ' + $ob + ' · } ' + $cb + $(if ($ob -ne $cb) { '   ← לא מאוזנים: חסרה ' + $(if ($ob -gt $cb) { '}' } else { '{' }) } else { ' (מאוזנים)' })) } catch { }
     if ($owner) {
         $pdir = Split-Path $owner -Parent
         Put ('    ההרצה תקמפל את כל הפרויקט: ' + $owner)

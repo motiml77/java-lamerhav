@@ -583,6 +583,25 @@ printf 'using System;\nnamespace list { class Program {\n public static int Coun
 set +e; viz "$NM/empty/Program.cs" --trace "$NM/e.trace" > "$NM/e.out" 2>&1; EMC=$?; set -e
 [ "$EMC" = 2 ] && grep -q 'Main ריקה' "$NM/e.out" || { echo "נכשל: Main ריקה (קוד $EMC)"; cat "$NM/e.out"; exit 1; }
 echo "קובץ בלי Main: הודעה ברורה, בלי להריץ Main אחר · Main ריקה: הודעה · קובץ עם Main: רץ"
+# Main כתובה בקובץ ולא נחשבת (דיווח מ-Visual Studio: "אין פעולת Main" כש-Main הייתה בקובץ) — ההסבר אומר למה ובאיזו שורה
+nm_why() {   # $1 = שם, $2 = הקוד, ואחריהם הטקסטים שחייבים להופיע
+    d="$NM/why-$1"; mkdir -p "$d"; cp "$NM/NoMain.csproj" "$d/Why.csproj"; printf "$2" > "$d/ListTargil3.cs"; shift 2
+    set +e; viz "$d/ListTargil3.cs" --trace "$d/t.trace" > "$d/out" 2>&1; c=$?; set -e
+    [ "$c" = 2 ] && ! grep -q 'אין פעולת Main' "$d/out" || { echo "נכשל: $d (קוד $c)"; cat "$d/out"; exit 1; }
+    for s in "$@"; do grep -qF -- "$s" "$d/out" || { echo "נכשל: $d — חסר \"$s\""; cat "$d/out"; exit 1; }; done
+}
+nm_why brace 'public class ListTargil3\n{\n    public static int Count(int n)\n    {\n        int c = n;\n        return c;\n\n    public static void Main(string[] args)\n    {\n        Console.WriteLine(Count(3));\n    }\n}\n' \
+    'הפעולה Main (שורה 8) נמצאת בתוך הפעולה Count (שורה 3)' 'חסרה סוגרת } ב-Count'
+nm_why ifbrace 'public class ListTargil3\n{\n    public static int F(int x)\n    {\n        if (x > 0) {\n            return 1;\n        return 0;\n    }\n    public static void Main(string[] args) { Console.WriteLine(F(3)); }\n}\n' \
+    'בתוך הפעולה F (שורה 3)' 'של if / while / for'
+nm_why static 'public class ListTargil3\n{\n    public void Main(string[] args) { Console.WriteLine(1); }\n}\n' 'חסרה המילה static' '(שורה 3)'
+nm_why block 'public class ListTargil3\n{\n    /*\n    public static void Main(string[] args)\n    {\n    }\n    */\n}\n' 'בתוך הערה (בין /* ל-*/)' '(שורה 4)'
+nm_why line 'public class ListTargil3\n{\n    // static void Main(string[] args) { }\n    public static int F() { return 1; }\n}\n' 'בתוך הערה (אחרי //)'
+# שגיאת כתיבה אחרת בקובץ בלי Main: שגיאות הקומפילציה (קוד 1), לא "אין Main"
+d="$NM/why-syntax"; mkdir -p "$d"; cp "$NM/NoMain.csproj" "$d/Why.csproj"; printf 'public class ListTargil3\n{\n    public static int F() { return 1 }\n}\n' > "$d/ListTargil3.cs"
+set +e; viz "$d/ListTargil3.cs" --trace "$d/t.trace" > "$d/out" 2>&1; c=$?; set -e
+[ "$c" = 1 ] && grep -q 'CS1002' "$d/out" && ! grep -q 'אין פעולת Main' "$d/out" || { echo "נכשל: שגיאת כתיבה (קוד $c)"; cat "$d/out"; exit 1; }
+echo "Main שלא נחשבת: חסרה } (בסוף פעולה / של if), בלי static, בהערה /* */ ו-// — הסבר עם השורה · שגיאת כתיבה אחרת: שגיאות הקומפילציה"
 
 echo "== 10. Visual Studio בלי שום פעולה: DSViz.targets (MSBuild ImportAfter) — הספרייה ופרופיל ההרצה בפרויקט שמשתמש בספרייה; פרויקט רגיל לא משתנה"
 # מדמים את %LOCALAPPDATA% של Windows (MSBuildUserExtensionsPath נגזר מ-XDG_DATA_HOME גם ב-Linux) —
