@@ -152,6 +152,15 @@ public class ErrorsCheck {
         return w;
     }
 
+    static java.util.List<java.awt.Component> allComponents(java.awt.Container c) {
+        java.util.List<java.awt.Component> out = new java.util.ArrayList<java.awt.Component>();
+        for (java.awt.Component k : c.getComponents()) {
+            out.add(k);
+            if (k instanceof java.awt.Container) out.addAll(allComponents((java.awt.Container) k));
+        }
+        return out;
+    }
+
     static String read(File f) throws Exception {
         return f.isFile() ? new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8) : "";
     }
@@ -188,6 +197,12 @@ public class ErrorsCheck {
             String got = read(log).trim();
             check(got.startsWith("JUMP\t") && got.contains("Program.cs\t9\t22"), "לחיצה על הכפתור של כרטיס 2: מעבר ל-Program.cs, שורה 9, עמודה 22 — " + got.replace('\t', ' '));
         }
+        // הכפתורים לא לוקחים את הפוקוס: ב-Windows, Enter על כפתור עם פוקוס לוחץ עליו — כך Enter סגר את החלון ב-Visual Studio אמיתי
+        final boolean[] focusable = new boolean[1];
+        SwingUtilities.invokeAndWait(new Runnable() { public void run() {
+            for (java.awt.Component c : allComponents(w.getContentPane())) if (c instanceof javax.swing.JButton && c.isFocusable()) focusable[0] = true;
+        } });
+        check(!focusable[0], "אף כפתור בחלון לא מקבל פוקוס (Enter תמיד = מעבר לשורה, ולא סגירה)");
         // Enter — השגיאה הראשונה
         log.delete();
         SwingUtilities.invokeAndWait(new Runnable() { public void run() { w.toFront(); w.requestFocus(); } });

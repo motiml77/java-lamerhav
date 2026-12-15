@@ -192,6 +192,8 @@ public final class ErrorsWindow extends JFrame {
         JButton close = new JButton("סגירה");
         close.setFont(Theme.uiBold);
         close.setFocusPainted(false);
+        // הכפתורים לא מקבלים פוקוס: ב-Windows, Enter על כפתור שיש לו פוקוס לוחץ עליו (כך Enter סגר את החלון במקום "מעבר לשורה")
+        close.setFocusable(false);
         close.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) { dispose(); }
         });
@@ -204,6 +206,7 @@ public final class ErrorsWindow extends JFrame {
         // "דיווח על הבעיה": כשההסבר לא עוזר / נראה שגוי — הדיווח (בלי הקוד) נשמר ונשלח לצוות, כמו מחלון ההודעה של Visual Studio
         report.setFont(fSmall);
         report.setFocusPainted(false);
+        report.setFocusable(false);
         report.setToolTipText("שולח לצוות DSViz את הודעות השגיאה ופרטים טכניים — בלי הקוד שלך");
         report.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) { sendReport(tip); }
@@ -847,6 +850,8 @@ public final class ErrorsWindow extends JFrame {
                     if (a.length > 1) w.watch(new File(a[1]));
                     w.setVisible(true);
                     w.toFront();
+                    w.list.setFocusable(true);
+                    w.list.requestFocusInWindow();   // Enter / Esc מגיעים לחלון (ולא לכפתור)
                     w.setAlwaysOnTop(true);    // קופץ מעל Visual Studio (שבו לחצו על הכפתור)...
                     w.setAlwaysOnTop(false);   // ...אבל לא נשאר מעליו כשחוזרים לתקן
                 } catch (IOException e) {
