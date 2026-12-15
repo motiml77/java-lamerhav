@@ -52,6 +52,7 @@ import javax.swing.Timer;
  * "מעבר לשורה" שפותח את הקובץ בשורה הזאת ב-Visual Studio / VS Code. את הקובץ כותב dsviz-cs (ErrorReport):
  *   java unit4.collectionsLib.ErrorsWindow <קובץ השגיאות> [<קובץ "הרצה אחרונה"> [--delete]]
  * הרצה חדשה (עוד חלון שגיאות, או הרצה שהצליחה) משנה את קובץ "הרצה אחרונה" — והחלון הישן נסגר לבד.
+ * נבדק ב-Visual Studio אמיתי: tools/test/windows-vs-matrix/e2e.ps1 (CheckErrorsWindow) — כולל "מעבר לשורה" (Enter).
  */
 public final class ErrorsWindow extends JFrame {
 

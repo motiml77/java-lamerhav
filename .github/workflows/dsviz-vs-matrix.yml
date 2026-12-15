@@ -32,6 +32,7 @@ on:
       - 'java-visualizer/eclipse-plugin/src/il/lamerhav/dsviz/CsSolution.java'
       - 'java-visualizer/tools/build-lib.sh'
       - 'java-visualizer/tools/build-bank-vs.sh'
+      - 'java-visualizer/src/unit4/collectionsLib/ErrorsWindow.java'   # חלון "שגיאות בקוד" — נבדק כאן ב-Visual Studio אמיתי (CheckErrorsWindow)
   workflow_dispatch:
 concurrency:
   group: dsviz-vs-matrix-${{ github.ref }}
