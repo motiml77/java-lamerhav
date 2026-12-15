@@ -307,6 +307,13 @@ namespace DsViz
                 foreach (string hint in PolyHints.For(polyWarnings, original)) notes.Add(hint);
                 // כל שאר השגיאות: הסבר בעברית — מה לא בסדר ומה עושים (CsExplain)
                 foreach (string hint in ErrorReport.HintLines(errors, original)) lines.Add(hint);
+                // if / for / while שנסגרים מיד ב-";" (אזהרה CS0642 — הקוד מתקמפל, אבל התנאי / הלולאה ריקים): כבר עכשיו, ליד השגיאות
+                foreach (Diagnostic w in original.GetDiagnostics().Where(w => w.Id == "CS0642" && w.Location.IsInSource))
+                {
+                    var ws = w.Location.GetLineSpan();
+                    notes.Add("← " + Path.GetFileName(ws.Path) + ", שורה " + (ws.StartLinePosition.Line + 1)
+                        + ": (אזהרה) יש ; מיד אחרי if / for / while — התנאי או הלולאה ריקים, ומה שכתוב אחריהם מתבצע בכל מקרה. אם זו לא הכוונה, מוחקים את ה-;");
+                }
                 var schoolUsings = new HashSet<string>(droppedUsings, StringComparer.Ordinal);
                 schoolUsings.UnionWith(SchoolUsings.GraphicUsings(trees));   // אצלנו ה-namespaces הגרפיים קיימים ריקים — ה-using נבנה, והסוג עצמו חסר
                 foreach (string hint in SchoolUsings.Hints(errors, schoolUsings, project.SchoolLibPath)) notes.Add(hint);

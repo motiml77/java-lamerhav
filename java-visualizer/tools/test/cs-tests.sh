@@ -647,6 +647,9 @@ set +e; viz "$CE/swallow/ListTargil3.cs" --errors "$CE/swallow.errors" > "$CE/sw
 [ "$CEC" = 2 ] || { echo "נכשל: swallow קוד $CEC"; cat "$CE/swallow.out"; exit 1; }
 ce_has "$CE/swallow.errors" 'HEAD	ההרצה הוויזואלית לא התחילה' 'ListTargil3.cs	8	0	0			בקובץ ListTargil3.cs הפעולה Main (שורה 8) נמצאת בתוך הפעולה Count (שורה 3)' 'SRC	8	    public static void Main(string[] args)' 'SRC	4	    {'
 grep -q '	4	כאן נפתח הפעולה Count' "$CE/swallow.errors" || { echo "נכשל: swallow — השורה שבה נפתחה הפעולה"; cat "$CE/swallow.errors"; exit 1; }
+# if (...); לצד שגיאה: האזהרה (CS0642 — הקוד מתקמפל, אבל התנאי ריק) מופיעה כהערה, עם השורה
+ce_run semi 'public class Program\n{\n    public static void Main(string[] args)\n    {\n        int x = 3;\n        if (x > 2);\n            Console.WriteLine(y);\n    }\n}\n'
+ce_has "$CE/semi.errors" 'CS0103' 'NOTE	← Program.cs, שורה 6: (אזהרה) יש ; מיד אחרי if / for / while'
 # ‎--trace / --errors‎ (בדיקות, "הגשה למורה"): שום חלון לא נפתח; וקוד תקין — בלי קובץ שגיאות
 ce_run fine 'public class Program\n{\n    public static void Main(string[] args)\n    {\n        Console.WriteLine(7);\n    }\n}\n'
 [ "$CEC" = 0 ] && [ ! -e "$CE/fine.errors" ] || { echo "נכשל: fine (קוד $CEC)"; cat "$CE/fine.out"; exit 1; }

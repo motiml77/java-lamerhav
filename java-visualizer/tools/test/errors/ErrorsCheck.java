@@ -43,6 +43,7 @@ public class ErrorsCheck {
         robot = new Robot();
         robot.setAutoDelay(30);
         if (a[0].equals("viewer")) viewer(a);
+        else if (a[0].equals("empty")) empty(a);
         else window(a);
         System.out.println(fails == 0 ? "MARK-END" : "FAILED " + fails);
         System.exit(fails == 0 ? 0 : 1);
@@ -105,6 +106,36 @@ public class ErrorsCheck {
         check(last.kind == Model.Kind.ERROR && at.contains("שורה 7") && at.contains("Sum()"), "בכרטיס השגיאה כתוב איפה התוכנית נעצרה: " + at);
         show(0);
         check(v.errorBarText() != null && v.errorBarJump(), "חזרה לצעד הראשון: הפס והכפתור שוב מוצגים");
+    }
+
+    // ------------------------------------------------------------ if / for שנסגרים מיד ב-";"
+
+    static String lines(java.util.List<EmptyBody.Warn> ws) {
+        StringBuilder b = new StringBuilder();
+        for (EmptyBody.Warn w : ws) b.append(b.length() > 0 ? "," : "").append(w.word).append('@').append(w.line);
+        return b.toString();
+    }
+
+    /** ErrorsCheck empty <empty.trace> <תיקייה לצילומים>: הפס הצהוב מהצעד הראשון, השורות מסומנות — ובלי התראות שווא */
+    static void empty(String[] a) throws Exception {
+        // קודם המנתח עצמו, על קוד Java ו-C#: מה כן אזהרה ומה לא
+        String java = "class A {\n  void f(int x) {\n    if (x > 0);\n      x++;\n    for (int i = 0; i < 3; i++);\n    while (x < 5) ;\n"
+                + "    do { x++; } while (x < 9);\n    do x++; while (x < 12);\n    String s = \"if (a); for(;;);\"; // if (b);\n    /* while (c); */\n"
+                + "    if (g(x, (x + 1))) { }\n    for (;;) { break; }\n    if (x == 1) x++;\n  }\n}\n";
+        check(lines(EmptyBody.find(java)).equals("if@3,for@5,while@6"), "Java: if (...); / for (...); / while (...); — אזהרה; do-while, מחרוזות, הערות ו-if רגיל — לא (" + lines(EmptyBody.find(java)) + ")");
+        String cs = "class A {\n  void F(int[] arr) {\n    foreach (int v in arr);\n    if (arr.Length > 0)\n      ;\n    string p = @\"c:\\dir; if (x);\";\n    char c = ';';\n  }\n}\n";
+        check(lines(EmptyBody.find(cs)).equals("foreach@3,if@5"), "C#: foreach (...); וגם ; בשורה שאחרי ה-if — אזהרה; מחרוזת @\"...\" ותו ';' — לא (" + lines(EmptyBody.find(cs)) + ")");
+        check(EmptyBody.find("class A { void f() { int x = 0; if (x > 0) { x++; } for (int i = 0; i < 3; i++) x++; } }").isEmpty(), "קוד תקין: בלי אזהרות");
+        // ובחלון: CountBig עם for (...); ו-Main עם if (...); (וגם do-while ומחרוזת, שלא מסומנים)
+        v = open(a[1]);
+        String bar = v.warnBarText();
+        String plain = bar == null ? "" : bar.replaceAll("[\u202A\u202C\u200F]", "");
+        check(bar != null && plain.contains("שימו לב") && plain.contains("שורה 6") && plain.contains("for (...)") && plain.contains("הלולאה ריקה"), "כבר בצעד הראשון פס צהוב: " + plain);
+        check(plain.contains("ועוד: שורה 16"), "...וגם השורה השנייה (if (x > 2); בשורה 16) מוזכרת בו");
+        java.util.Set<Integer> marks = v.warnMarks();
+        check(marks != null && marks.size() == 2 && marks.contains(6) && marks.contains(16), "בקוד מסומנות בדיוק שתי השורות (6, 16) — לא ה-do-while ולא המחרוזת: " + marks);
+        check(v.errorBarText() == null, "התוכנית רצה עד הסוף — אין פס אדום של שגיאה");
+        shot(v, new File(a[2]), "viewer-empty-body");
     }
 
     // ------------------------------------------------------------ חלון "שגיאות בקוד"

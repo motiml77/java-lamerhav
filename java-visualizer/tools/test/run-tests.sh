@@ -393,7 +393,7 @@ else
     echo "  (אין xvfb — בלי בדיקת הכרטיסים בחלון)"
 fi
 
-echo "== 5ז1ג. שגיאות: פס אדום \"התוכנית נעצרה בשגיאה בשורה N\" כבר בצעד הראשון, וחלון \"שגיאות בקוד\" כשהקוד לא מתקמפל (הסבר, שורה, מעבר לשורה, דיווח)"
+echo "== 5ז1ג. שגיאות: פס אדום \"התוכנית נעצרה בשגיאה בשורה N\" כבר בצעד הראשון, וחלון \"שגיאות בקוד\" כשהקוד לא מתקמפל (הסבר, שורה, מעבר לשורה, דיווח); אזהרה על if / for שנסגרים מיד ב-;"
 # דיווח של מורה: "קשה להבין כשיש בעיה בקוד — צריך הכוונה מדויקת באיזו שורה". שני החלונות האמיתיים (xvfb), עם עכבר ומקלדת אמיתיים:
 # crash.trace — p.GetValue() כש-p הוא null (C#, בתוך Sum); sample.errors / nomain.errors — הקובץ ש-dsviz-cs כותב לחלון (ErrorReport)
 if command -v xvfb-run >/dev/null 2>&1; then
@@ -409,6 +409,8 @@ if command -v xvfb-run >/dev/null 2>&1; then
     }
     err_run crash viewer errors/crash.trace - "$EC/shots"
     err_run fine viewer - dock/sample.trace "$EC/shots"
+    # if / for / while שנסגרים מיד ב-";" (הקוד רץ, אבל התנאי / הלולאה ריקים): פס צהוב מההתחלה, והשורות מסומנות
+    err_run empty empty errors/empty.trace "$EC/shots"
     rm -rf "$EC/reports-window"
     err_run window window errors/sample.errors - "$EC/shots" "$EC/jump-window.log" "$EC/reports-window"
     err_run nomain window - errors/nomain.errors "$EC/shots" "$EC/jump-nomain.log" "$EC/reports-nomain"

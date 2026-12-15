@@ -1,0 +1,265 @@
+DSVIZ	1	cs
+SRC	Program.cs	public class Program\n{\n    public static int CountBig(int[] arr)\n    {\n        int count = 0;\n        for (int i = 0; i < arr.Length; i++);\n        {\n            count++;\n        }\n        return count;\n    }\n    public static void Main(string[] args)\n    {\n        int[] arr = { 4, 12, 30 };\n        int x = CountBig(arr);\n        if (x > 2);\n            Console.WriteLine("big");\n        int k = 0;\n        do { k++; } while (k < 3);\n        string s = "if (a); // not code";\n        Console.WriteLine(x + " " + k + s.Length);\n    }\n}\n
+CLS	Program		0	0	
+CM	CountBig		1	s	+	int
+CM	Main		1	s	+	
+STEP	LINE	0	\0	שורה 14:   ‪int[] arr = { 4, 12, 30 };‬
+FR	Program	Main	Program.cs	14
+VARS
+STEP	LINE	0	\0	שורה 15:   ‪int x = CountBig(arr);‬
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 5:   ‪int count = 0;‬
+FR	Program	CountBig	Program.cs	5
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 6:   ‪for (int i = 0; i < arr.Length; i++);‬
+FR	Program	CountBig	Program.cs	6
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	0
+VAR	i	0
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 6:   ‪for (int i = 0; i < arr.Length; i++);‬
+FR	Program	CountBig	Program.cs	6
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	0
+VAR	i	1
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 6:   ‪for (int i = 0; i < arr.Length; i++);‬
+FR	Program	CountBig	Program.cs	6
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	0
+VAR	i	2
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 6:   ‪for (int i = 0; i < arr.Length; i++);‬
+FR	Program	CountBig	Program.cs	6
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	0
+VAR	i	3
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 8:   ‪count++;‬
+FR	Program	CountBig	Program.cs	8
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	0
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 10:   ‪return count;‬
+FR	Program	CountBig	Program.cs	10
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	1
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	RETURN	0	1	‏הפעולה CountBig מחזירה  ‎1‎
+FR	Program	CountBig	Program.cs	10
+FR	Program	Main	Program.cs	15
+VARS
+VAR	arr	[4, 12, 30]
+VAR	count	1
+FV	1
+FV	1	arr	[4, 12, 30]
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 16:   ‪if (x > 2);‬
+FR	Program	Main	Program.cs	16
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	0	\0	שורה 17:   ‪Console.WriteLine("big");‬
+FR	Program	Main	Program.cs	17
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	OUTPUT	4	\0	הדפסה: big
+FR	Program	Main	Program.cs	17
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 18:   ‪int k = 0;‬
+FR	Program	Main	Program.cs	18
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 19:   ‪do { k++; } while (k < 3);‬
+FR	Program	Main	Program.cs	19
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	0
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 19:   ‪do { k++; } while (k < 3);‬
+FR	Program	Main	Program.cs	19
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	1
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 19:   ‪do { k++; } while (k < 3);‬
+FR	Program	Main	Program.cs	19
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	1
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 19:   ‪do { k++; } while (k < 3);‬
+FR	Program	Main	Program.cs	19
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	2
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 19:   ‪do { k++; } while (k < 3);‬
+FR	Program	Main	Program.cs	19
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	2
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 19:   ‪do { k++; } while (k < 3);‬
+FR	Program	Main	Program.cs	19
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	3
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 20:   ‪string s = "if (a);‬
+FR	Program	Main	Program.cs	20
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	3
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	LINE	4	\0	שורה 21:   ‪Console.WriteLine(x + " " + k + s.Length);‬
+FR	Program	Main	Program.cs	21
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	3
+VAR	s	if (a); // not code
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	OUTPUT	10	\0	הדפסה: 1 319
+FR	Program	Main	Program.cs	21
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	3
+VAR	s	if (a); // not code
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	RETURN	10	\0	‏הפעולה Main הסתיימה
+FR	Program	Main	Program.cs	21
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	3
+VAR	s	if (a); // not code
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+STEP	END	10	\0	התוכנית הסתיימה
+VARS
+VAR	arr	[4, 12, 30]
+VAR	x	1
+VAR	k	3
+VAR	s	if (a); // not code
+V	ARR	0	arr	0
+I	4
+I	12
+I	30
+OUT	big\n1 319\n

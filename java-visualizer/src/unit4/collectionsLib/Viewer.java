@@ -163,6 +163,12 @@ final class Viewer extends JFrame {
     /** הצעד שמוצג הוא צעד השגיאה: השורה בקוד מסומנת באדום (ולא בצהוב של "השורה הנוכחית") */
     private boolean errorShown;
     private final ErrorBar errorBar = new ErrorBar();
+    private final WarnBar warnBar = new WarnBar();
+    private final JPanel alerts = new JPanel(new BorderLayout(0, 6));
+    /** if / for / while שנסגרים מיד ב-";": הקבצים שכבר נסרקו, האזהרות לפי הסדר { קובץ, שורה, המשפט }, והשורות המסומנות בכל קובץ */
+    private final java.util.Set<String> warnScanned = new java.util.HashSet<String>();
+    private final List<String[]> emptyWarns = new ArrayList<String[]>();
+    private final java.util.Map<String, java.util.Set<Integer>> warnLines = new java.util.HashMap<String, java.util.Set<Integer>>();
 
     /**
      * סידור החלקים: המשתמש גורר חלק מהכותרת שלו למקום אחר, גורר את הקווים לגודל שהוא רוצה — והכול נשמר לפעם הבאה.
@@ -303,8 +309,14 @@ final class Viewer extends JFrame {
         north.setOpaque(false);
         north.add(bar, BorderLayout.NORTH);
         // התוכנית נעצרה בשגיאה: פס אדום מתחת לסרגל — מהרגע שזה ידוע (גם בצעד הראשון), עם השורה ועם "מעבר לשגיאה"
+        // ומעליו פס צהוב: if / for / while שנסגרים מיד ב-";" (EmptyBody) — הקוד רץ, אבל כנראה לא עושה את מה שהתכוונו
         errorBar.setVisible(false);
-        north.add(errorBar, BorderLayout.SOUTH);
+        warnBar.setVisible(false);
+        alerts.setOpaque(false);
+        alerts.add(warnBar, BorderLayout.NORTH);
+        alerts.add(errorBar, BorderLayout.SOUTH);
+        alerts.setVisible(false);
+        north.add(alerts, BorderLayout.SOUTH);
 
         // --- הקוד
         code.setEditable(false);
@@ -1466,6 +1478,7 @@ final class Viewer extends JFrame {
             }
             if (s.kind == Kind.INPUT) inputSteps.add(i);
             if (visible(s)) vis.add(i);
+            scanEmptyBodies(s.where);
         }
         known = n;
         if (error) errorBar.set(Recorder.step(errorAt));
@@ -2061,6 +2074,13 @@ final class Viewer extends JFrame {
                 if (r == null || r.y + r.height < clip.y) continue;
                 if (r.y > clip.y + clip.height) break;
                 boolean cur = i + 1 == codeLine;
+                java.util.Set<Integer> warned = warnLines.get(codeKey);
+                if (warned != null && warned.contains(i + 1) && !cur) {   // if / for שנסגר מיד ב-";" — מספר השורה על רקע צהוב
+                    g.setColor(WARN_BG);
+                    g.fillRect(0, r.y, getWidth() - 1, r.height);
+                    g.setColor(WARN_INK);
+                    g.fillRect(0, r.y, 3, r.height);
+                }
                 if (cur) {
                     g.setColor(errorShown ? ERROR_LINE : Theme.CODE_LINE);
                     g.fillRect(0, r.y, getWidth() - 1, r.height);
@@ -2614,10 +2634,8 @@ final class Viewer extends JFrame {
             sentence = errorSentence(s);
             text.setText(sentence);
             text.setToolTipText(sentence);
-            if (!isVisible()) {
-                setVisible(true);
-                if (getParent() != null) getParent().revalidate();
-            }
+            if (!isVisible()) setVisible(true);
+            refreshAlerts();
         }
 
         void atError(boolean here) {
@@ -2644,6 +2662,105 @@ final class Viewer extends JFrame {
         }
     }
 
+    static final Color WARN_BG = new Color(0xFFF3CD), WARN_INK = new Color(0xB7791F), WARN_EDGE = new Color(0xF0C36D);
+
+    /** קובץ מקור שעוד לא נסרק: מחפשים בו if / for / while שנסגרים מיד ב-";" (EmptyBody), ומעדכנים את הפס הצהוב */
+    private void scanEmptyBodies(Frame f) {
+        if (f == null || f.file == null) return;
+        String key = f.packagePath() + f.file;
+        if (!warnScanned.add(key)) return;
+        List<EmptyBody.Warn> found;
+        try {
+            found = EmptyBody.find(SourceFiles.lines(f));
+        } catch (RuntimeException e) {
+            return;   // בלי האזהרה
+        }
+        if (found.isEmpty()) return;
+        java.util.Set<Integer> lines = new java.util.HashSet<Integer>();
+        for (EmptyBody.Warn w : found) {
+            lines.add(w.line);
+            emptyWarns.add(new String[] { f.file, String.valueOf(w.line), w.text() });
+        }
+        warnLines.put(key, lines);
+        warnBar.set(emptyWarns, warnScanned.size() > 1);
+        gutter.repaint();
+    }
+
+    private void refreshAlerts() {
+        boolean any = errorBar.isVisible() || warnBar.isVisible();
+        if (alerts.isVisible() != any) alerts.setVisible(any);
+        if (alerts.getParent() != null) alerts.getParent().revalidate();
+    }
+
+    /** הפס הצהוב "שימו לב — שורה N: יש ; מיד אחרי if (...)" — מההתחלה, עד שלוחצים "הבנתי" */
+    private final class WarnBar extends Pill {
+        private final JLabel text = new JLabel();
+        private String sentence = "";
+        private boolean dismissed;
+
+        WarnBar() {
+            super(WARN_BG, WARN_EDGE);
+            setLayout(new BorderLayout(12, 0));
+            setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 8));
+            text.setFont(barFont(Theme.uiBold));
+            text.setForeground(new Color(0x7A4D00));
+            text.setIcon(new WarnTriangle());
+            text.setIconTextGap(8);
+            JButton ok = button("הבנתי", null, false, "מסתיר את האזהרה (השורה נשארת מסומנת ליד מספר השורה)");
+            ok.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    dismissed = true;
+                    setVisible(false);
+                    refreshAlerts();
+                }
+            });
+            add(text, BorderLayout.CENTER);
+            add(ok, BorderLayout.LINE_END);
+            applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        }
+
+        void set(List<String[]> warns, boolean files) {
+            if (warns.isEmpty()) return;
+            String[] w = warns.get(0);
+            StringBuilder b = new StringBuilder("שימו לב — ");
+            if (files) b.append("\u202A").append(w[0]).append("\u202C, ");
+            b.append("שורה ").append(w[1]).append("\u200F:\u200F  ").append(w[2]);
+            if (warns.size() > 1) {
+                b.append("   (ועוד: ");
+                for (int i = 1; i < warns.size() && i < 5; i++) b.append(i > 1 ? ", " : "").append("שורה ").append(warns.get(i)[1]);
+                b.append(warns.size() > 5 ? "..." : "").append(")");
+            }
+            sentence = b.toString();
+            text.setText(sentence);
+            text.setToolTipText(sentence);
+            if (!dismissed && !isVisible()) setVisible(true);
+            refreshAlerts();
+        }
+
+        String sentence() { return sentence; }
+    }
+
+    /** משולש צהוב עם "!" */
+    private static final class WarnTriangle implements Icon {
+        public int getIconWidth() { return 20; }
+        public int getIconHeight() { return 18; }
+        public void paintIcon(Component c, Graphics g0, int x, int y) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Path2D.Double t = new Path2D.Double();
+            t.moveTo(x + 10, y + 1);
+            t.lineTo(x + 19, y + 17);
+            t.lineTo(x + 1, y + 17);
+            t.closePath();
+            g.setColor(new Color(0xF0A500));
+            g.fill(t);
+            g.setColor(Color.WHITE);
+            g.fillRoundRect(x + 9, y + 6, 2, 6, 2, 2);
+            g.fillOval(x + 9, y + 13, 2, 2);
+            g.dispose();
+        }
+    }
+
     /** קופצים לצעד השגיאה (הוא תמיד מוצג, בכל מצב תצוגה) */
     private void showError() {
         int at = vis.indexOf(errorAt);
@@ -2657,6 +2774,9 @@ final class Viewer extends JFrame {
     boolean errorBarJump() { return errorBar.isVisible() && errorBar.hasJump(); }
     void errorBarClick() { showError(); }
     boolean errorLineShown() { return errorShown; }
+    /** לבדיקות: המשפט של הפס הצהוב (null — לא מוצג), והשורות המסומנות בקובץ שמוצג */
+    String warnBarText() { return warnBar.isVisible() ? warnBar.sentence() : null; }
+    java.util.Set<Integer> warnMarks() { return warnLines.get(codeKey); }
     int shownLine() { return codeLine; }
 
     private static class Pill extends JPanel {
