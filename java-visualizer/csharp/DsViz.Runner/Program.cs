@@ -28,6 +28,24 @@ namespace DsViz
         /// בלי חריגה שלא נתפסה: ב-Visual Studio הפרופיל "הרצה ויזואלית" רץ תחת הדיבאגר, וחריגה כזו עוצרת אותו בתוך הקוד של .NET.
         /// במקום זה — הודעה קצרה בעברית בחלון, ויציאה.
         /// </summary>
+        /// <summary>הרצה רגילה (נפתח חלון) — לא ‎--trace / --errors של הבדיקות: אז גם "שגיאות בקוד" נפתח בחלון</summary>
+        internal static bool Interactive;
+        internal static string ErrorsOut, ProjectName;
+
+        /// <summary>
+        /// "אין מה להריץ" (אין Main, Main ריקה, Main בתוך פעולה אחרת...) עם מקום בקוד: אותו חלון "שגיאות בקוד", עם כרטיס אחד.
+        /// true — החלון נפתח (ואז מהסרגל של Visual Studio לא כותבים ל-stderr — שלא ייפתח גם חלון הודעה).
+        /// </summary>
+        static bool ShowUserError(UserError e)
+        {
+            if (e.File == null) return false;
+            var item = new ErrItem { Path = e.File, Line = e.Line, RefLine = e.RefLine, RefLabel = e.RefLabel, Hebrew = e.Message };
+            var items = new List<ErrItem> { item };
+            const string head = "ההרצה הוויזואלית לא התחילה";
+            try { if (ErrorsOut != null) ErrorReport.Write(ErrorsOut, ProjectName, head, items, 0, null); } catch (Exception) { }
+            return Interactive && ErrorReport.Show(ProjectName, head, items, 0, null);
+        }
+
         static int Main(string[] args)
         {
             try { Console.OutputEncoding = new UTF8Encoding(false); } catch (Exception) { }
@@ -37,7 +55,9 @@ namespace DsViz
             }
             catch (UserError e)
             {
-                Console.Error.WriteLine(e.Message);
+                bool window = false;
+                try { window = ShowUserError(e); } catch (Exception) { }
+                (window && Environment.GetEnvironmentVariable("DSVIZ_VS_PID") != null ? Console.Out : Console.Error).WriteLine(e.Message);
                 return 2;
             }
             catch (Exception e)
@@ -134,12 +154,13 @@ namespace DsViz
             if (args.Length > 1 && args[0] == "--ensure-profile") return EnsureProfile(args[1]);
             if (args.Length > 0 && args[0] == "--school-graphics") { foreach (string t in SchoolUsings.GraphicTypeNames()) Console.WriteLine(t); return 0; }
             if (args.Length > 1 && args[0] == "--tool") return LaunchTool(args[1], args.Length > 2 ? args[2] : "", args.Skip(3).ToArray());
-            string target = null, traceOut = null, inputFile = null;
+            string target = null, traceOut = null, inputFile = null, errorsOut = null;
             var progArgs = new List<string>();
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--") { progArgs.AddRange(args.Skip(i + 1)); break; }
                 if (args[i] == "--trace" && i + 1 < args.Length) traceOut = args[++i];
+                else if (args[i] == "--errors" && i + 1 < args.Length) errorsOut = args[++i];   // הקובץ של חלון "שגיאות בקוד" — לכאן, בלי לפתוח חלון (בדיקות)
                 else if (args[i] == "--input" && i + 1 < args.Length) inputFile = args[++i];   // קלט מהמקלדת מקובץ (בדיקות): שורה בכל פעם שהתוכנית מחכה
                 else if (args[i] == "--version") { Console.WriteLine("dsviz-cs 1.0.1"); return 0; }
                 else if (target == null) target = args[i];
@@ -150,7 +171,10 @@ namespace DsViz
                 return 2;
             }
 
+            Interactive = traceOut == null && errorsOut == null;
+            ErrorsOut = errorsOut;
             var project = ProjectInfo.Load(target);
+            ProjectName = project.Name;
             if (project.Files.Count == 0)
             {
                 Console.Error.WriteLine("לא נמצאו קובצי .cs ב-" + target);
@@ -211,8 +235,8 @@ namespace DsViz
                     // בקובץ שביקשו להריץ אין Main. לא מריצים בשקט Main של קובץ אחר בפרויקט (למשל המחסנית של התבנית) —
                     // התלמיד היה רואה תוכנית שהוא לא כתב. מסבירים מה חסר.
                     // אבל קודם: Main כתובה בקובץ, ורק לא נחשבת (חסרה } לפניה, בלי static, בתוך הערה) — אומרים בדיוק את זה
-                    string why = WhyNoMain(start, Path.GetFileName(project.StartFile));
-                    if (why != null) throw new UserError(why);
+                    UserError why = WhyNoMain(start, Path.GetFileName(project.StartFile));
+                    if (why != null) throw why;
                     // שגיאת כתיבה אחרת בקובץ: שגיאות הקומפילציה (למטה) מסבירות אותה טוב יותר מ"אין Main"
                     bool broken = start.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error);
                     if (!broken)
@@ -223,7 +247,7 @@ namespace DsViz
                     var others = trees.Where(t => t != start && t.FilePath != "GlobalUsings.g.cs" && MainTypeIn(t) != null).Select(t => Path.GetFileName(t.FilePath)).ToList();
                     if (others.Count > 0)
                         msg += nl + "(בפרויקט יש Main בקובץ " + string.Join(", ", others) + " — לא מריצים אותו בשקט, כדי שלא תראו תוכנית אחרת.)";
-                    throw new UserError(msg);
+                    throw new UserError(msg, project.StartFile, 0);
                     }
                 }
             }
@@ -272,26 +296,46 @@ namespace DsViz
             }
             if (errors.Count > 0)
             {
-                foreach (Diagnostic d in errors) Console.Error.WriteLine(Format(d));
-                foreach (string hint in Hints(errors, project)) Console.Error.WriteLine(hint);
+                // כל מה שמודפס — קודם לרשימה: אם נפתח החלון "שגיאות בקוד" מהסרגל של Visual Studio, התוסף לא צריך להציג גם חלון הודעה
+                var lines = new List<string>();
+                var notes = new List<string>();
+                foreach (Diagnostic d in errors) lines.Add(Format(d));
+                foreach (string hint in Hints(errors, project)) notes.Add(hint);
                 // הורשה ופולימורפיזם: הסבר לכל שגיאה (וגם לאזהרות CS0114 / CS0108 — פעולה שמסתירה במקום לדרוס, תכונה שחוזרת)
-                foreach (string hint in PolyHints.For(errors.Concat(original.GetDiagnostics().Where(w => w.Id == "CS0114" || w.Id == "CS0108")), original)) Console.Error.WriteLine(hint);
+                var polyWarnings = original.GetDiagnostics().Where(w => w.Id == "CS0114" || w.Id == "CS0108").ToList();
+                foreach (string hint in PolyHints.For(errors, original)) lines.Add(hint);
+                foreach (string hint in PolyHints.For(polyWarnings, original)) notes.Add(hint);
+                // כל שאר השגיאות: הסבר בעברית — מה לא בסדר ומה עושים (CsExplain)
+                foreach (string hint in ErrorReport.HintLines(errors, original)) lines.Add(hint);
                 var schoolUsings = new HashSet<string>(droppedUsings, StringComparer.Ordinal);
                 schoolUsings.UnionWith(SchoolUsings.GraphicUsings(trees));   // אצלנו ה-namespaces הגרפיים קיימים ריקים — ה-using נבנה, והסוג עצמו חסר
-                foreach (string hint in SchoolUsings.Hints(errors, schoolUsings, project.SchoolLibPath)) Console.Error.WriteLine(hint);
+                foreach (string hint in SchoolUsings.Hints(errors, schoolUsings, project.SchoolLibPath)) notes.Add(hint);
                 // קוד שמשתמש במשהו שאין בספרייה של DSViz (למשל פעולה שקיימת רק בספרייה של בית הספר): ההסבר — מה חסר, ושההרצה הרגילה לא מושפעת
                 int gaps;
-                foreach (string gap in LibraryGaps(errors, original, project, out gaps)) Console.Error.WriteLine(gap);
-                if (gaps > 0 && gaps == errors.Count && project.SchoolLib != null)
+                foreach (string gap in LibraryGaps(errors, original, project, out gaps)) notes.Add(gap);
+                bool libraryGap = gaps > 0 && gaps == errors.Count && project.SchoolLib != null;
+                lines.AddRange(notes);
+                if (libraryGap)
                 {
-                    Console.Error.WriteLine("ההרצה הוויזואלית לא יכולה להריץ את הקוד הזה עם הספרייה של DSViz. ההרצה הרגילה (הכפתור הירוק) לא מושפעת — היא בונה עם " + project.SchoolLib + ".");
+                    lines.Add("ההרצה הוויזואלית לא יכולה להריץ את הקוד הזה עם הספרייה של DSViz. ההרצה הרגילה (הכפתור הירוק) לא מושפעת — היא בונה עם " + project.SchoolLib + ".");
                     // סימון לתוסף (לא מוצג לתלמיד): זו תקלה אצלנו — חסר בספרייה של DSViz משהו שיש בספרייה של בית הספר → דיווח אוטומטי לצוות
-                    if (Environment.GetEnvironmentVariable("DSVIZ_VS_PID") != null) Console.Error.WriteLine(ReportMarker + " library-gap");   // רק מהסרגל של Visual Studio (שם התוסף מוריד את השורה)
+                    if (Environment.GetEnvironmentVariable("DSVIZ_VS_PID") != null) lines.Add(ReportMarker + " library-gap");   // רק מהסרגל של Visual Studio (שם התוסף מוריד את השורה)
                 }
                 else
-                    Console.Error.WriteLine("הקומפילציה נכשלה — " + errors.Count + " שגיאות. מתקנים ומריצים שוב.");
+                    lines.Add("הקומפילציה נכשלה — " + errors.Count + " שגיאות. מתקנים ומריצים שוב.");
+
+                // החלון "שגיאות בקוד": כרטיס לכל שגיאה — הקובץ והשורה, ההסבר, שורת הקוד עם סימון המקום, ומעבר לשורה ב-Visual Studio
+                int hidden;
+                var items = ErrorReport.Build(errors, original, project.StartFile, out hidden);
+                string head = items.Count == 1 ? "יש שגיאה בקוד — ההרצה הוויזואלית לא התחילה" : "יש " + items.Count + " שגיאות בקוד — ההרצה הוויזואלית לא התחילה";
+                if (errorsOut != null) ErrorReport.Write(errorsOut, project.Name, head, items, hidden, notes);
+                bool window = Interactive && !libraryGap && ErrorReport.Show(project.Name, head, items, hidden, notes);
+                // מהסרגל של Visual Studio התוסף מציג את stderr בחלון הודעה — כשהחלון שלנו נפתח, הפירוט הולך ל-stdout (בלי חלון כפול)
+                TextWriter to = window && Environment.GetEnvironmentVariable("DSVIZ_VS_PID") != null ? Console.Out : Console.Error;
+                foreach (string l in lines) to.WriteLine(l);
                 return 1;
             }
+            if (Interactive) ErrorReport.Dismiss();   // חלון שגיאות של הרצה קודמת נסגר — הקוד כבר מתקמפל
 
             // פרויקט של Visual Studio: מוסיפים לו (פעם אחת) את "הרצה ויזואלית" לתפריט שליד כפתור ההפעלה
             if (traceOut == null && LaunchProfile.Ensure(project))
@@ -303,7 +347,8 @@ namespace DsViz
                 var entrySym = original.GetEntryPoint(System.Threading.CancellationToken.None);
                 var entrySyntax = entrySym?.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault();
                 if (entrySyntax != null && entrySyntax.ExpressionBody == null && entrySyntax.Body != null && entrySyntax.Body.Statements.Count == 0)
-                    throw new UserError("הפעולה Main ריקה — אין בה שום קוד, ולכן אין מה להציג בהרצה ויזואלית." + Environment.NewLine
+                    throw new UserError(entrySyntax.SyntaxTree.FilePath, entrySyntax.SyntaxTree.GetLineSpan(entrySyntax.Identifier.Span).StartLinePosition.Line + 1,
+                        "הפעולה Main ריקה — אין בה שום קוד, ולכן אין מה להציג בהרצה ויזואלית." + Environment.NewLine
                         + "כותבים בתוך Main את מה שרוצים לראות: יוצרים מבנה, וקוראים לפעולה שכתבתם (למשל: Console.WriteLine(findNum(tree, 5));).");
             }
             catch (UserError) { throw; }
@@ -491,7 +536,7 @@ namespace DsViz
 
         /// <summary>השם המלא של המחלקה בקובץ שיש בה static Main (או null)</summary>
         /// <summary>Main כתובה בקובץ אבל לא נחשבת פעולת Main — למה (ובאיזו שורה). null: באמת אין Main בקובץ</summary>
-        internal static string WhyNoMain(SyntaxTree tree, string fileName)
+        internal static UserError WhyNoMain(SyntaxTree tree, string fileName)
         {
             string nl = Environment.NewLine;
             int Line(SyntaxNode n) => tree.GetLineSpan(n.Span).StartLinePosition.Line + 1;
@@ -508,15 +553,22 @@ namespace DsViz
                     : outer is LocalFunctionStatementSyntax lf ? lf.Identifier.Text
                     : outer is AccessorDeclarationSyntax ad && ad.Parent?.Parent is PropertyDeclarationSyntax pd ? pd.Identifier.Text : null;
                 if (name != null && !(outer is GlobalStatementSyntax))
-                    return "בקובץ " + fileName + " הפעולה Main (שורה " + Line(local) + ") נמצאת בתוך הפעולה " + name + " (שורה " + Line(outer) + ")," + nl
+                {
+                    var err = new UserError("בקובץ " + fileName + " הפעולה Main (שורה " + Line(local) + ") נמצאת בתוך הפעולה " + name + " (שורה " + Line(outer) + ")," + nl
                         + "ולכן היא לא נחשבת פעולת Main של התוכנית. כנראה חסרה סוגרת } ב-" + name + ": בסוף הפעולה, או של if / while / for בתוכה." + nl
-                        + "לכל { צריכה להיות } משלה. מוסיפים את ה-} החסרה ומריצים שוב.";
+                        + "לכל { צריכה להיות } משלה. מוסיפים את ה-} החסרה ומריצים שוב.", tree.FilePath, Line(local));
+                    // איזה בלוק לא נסגר — לפי ההזחה (ה-if שבתוך הפעולה, או הפעולה עצמה)
+                    BraceCheck.Guess guess = BraceCheck.Find(tree);
+                    err.RefLine = guess != null && !guess.Extra ? guess.Line : Line(outer);
+                    err.RefLabel = "כאן נפתח " + (guess != null && !guess.Extra && guess.What != null ? guess.What : "הפעולה " + name) + " — ה-} שסוגרת חסרה";
+                    return err;
+                }
             }
             // Main בלי static
             var inst = root.DescendantNodes().OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.Text == "Main" && !m.Modifiers.Any(SyntaxKind.StaticKeyword));
             if (inst != null)
-                return "בקובץ " + fileName + " בפעולה Main (שורה " + Line(inst) + ") חסרה המילה static, ולכן היא לא נחשבת פעולת Main של התוכנית." + nl
-                    + "כותבים: static void Main(string[] args) — כמו בתבנית.";
+                return new UserError("בקובץ " + fileName + " בפעולה Main (שורה " + Line(inst) + ") חסרה המילה static, ולכן היא לא נחשבת פעולת Main של התוכנית." + nl
+                    + "כותבים: static void Main(string[] args) — כמו בתבנית.", tree.FilePath, tree.GetLineSpan(inst.Identifier.Span).StartLinePosition.Line + 1);
             // Main בתוך הערה (/* ... */ או //)
             var rx = new System.Text.RegularExpressions.Regex(@"\bvoid\s+Main\s*\(");
             var comment = root.DescendantTrivia().FirstOrDefault(t => (t.IsKind(SyntaxKind.MultiLineCommentTrivia) || t.IsKind(SyntaxKind.SingleLineCommentTrivia)
@@ -526,8 +578,8 @@ namespace DsViz
                 var text = comment.ToFullString();
                 int at = rx.Match(text).Index;
                 int line = tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(comment.SpanStart + at, 0)).StartLinePosition.Line + 1;
-                return "בקובץ " + fileName + " הפעולה Main (שורה " + line + ") נמצאת בתוך הערה (" + (comment.IsKind(SyntaxKind.MultiLineCommentTrivia) ? "בין /* ל-*/" : "אחרי //") + ")," + nl
-                    + "ולכן היא לא חלק מהתוכנית. מוציאים אותה מההערה ומריצים שוב.";
+                return new UserError("בקובץ " + fileName + " הפעולה Main (שורה " + line + ") נמצאת בתוך הערה (" + (comment.IsKind(SyntaxKind.MultiLineCommentTrivia) ? "בין /* ל-*/" : "אחרי //") + ")," + nl
+                    + "ולכן היא לא חלק מהתוכנית. מוציאים אותה מההערה ומריצים שוב.", tree.FilePath, line);
             }
             return null;
         }
@@ -718,7 +770,12 @@ namespace DsViz
     /// <summary>שגיאה של מי שמריץ (נתיב שלא קיים וכו') — מודפסת כמו שהיא, בעברית, בלי שם של חריגה</summary>
     internal sealed class UserError : Exception
     {
+        /// <summary>המקום בקוד שההודעה מדברת עליו (לחלון "שגיאות בקוד"): הקובץ, השורה (מ-1; 0 — כל הקובץ), ושורה קשורה</summary>
+        public string File, RefLabel;
+        public int Line, RefLine;
         public UserError(string message) : base(message) { }
+        public UserError(string message, string file, int line) : base(message) { File = file; Line = line; }
+        public UserError(string file, int line, string message) : base(message) { File = file; Line = line; }
     }
 
     internal sealed class ProjectInfo

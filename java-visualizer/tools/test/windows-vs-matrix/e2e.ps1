@@ -38,6 +38,10 @@ $env:DSVIZ_VS_TRACE = '1'
 $env:DSVIZ_WORKER_URL = 'http://127.0.0.1:9'
 $env:DSVIZ_REPORTS_OFF = '1'   # דיווחים על בעיות (Reporter / Reports.java): נשארים בתיבת היוצא — לא נשלחים לשרת האמיתי
 $reportsDir = Join-Path $env:LOCALAPPDATA 'DSViz\reports\outbox'
+# חלון "שגיאות בקוד" (Java — ErrorsWindow): כשהקובץ הזה קיים dsviz-cs לא פותח אותו, וההודעה מוצגת בחלון ההודעה של Visual Studio כמו
+# כשאין Java (CheckMessage בודק את המסלול הזה, עם "דיווח על הבעיה"). את החלון עצמו בודק CheckErrorsWindow — הוא מוחק את הקובץ לזמן הבדיקה
+$errorsOff = Join-Path $env:TEMP 'dsviz-errors-window.off'
+Set-Content -LiteralPath $errorsOff -Value 'e2e' -Encoding ASCII
 function ReportFiles() { if (Test-Path $reportsDir) { return @(Get-ChildItem $reportsDir -Filter *.json | Sort-Object Name) }; return @() }
 # דיווח חדש בתיבת היוצא (אחרי $before קבצים) — עד $sec שניות (הבדיקה המעמיקה רצה קודם, ברקע). מחזיר את התוכן (אובייקט) או $null
 function WaitReport([int]$before, [int]$sec) {
@@ -411,6 +415,50 @@ function CheckMessage([string]$id, [string]$file, [string]$pattern, [string]$wha
 }
 
 # ------------------------------------------------------------------ הסרגל
+# הקוד לא מתקמפל → במקום חלון ההרצה נפתח חלון "שגיאות בקוד": כרטיס עם השורה וההסבר בעברית, ו-Enter ("מעבר לשורה") מעביר את הסמן
+# ב-Visual Studio לשורה של השגיאה. $pattern — מה שחייב להופיע בקובץ שהחלון מציג (dsviz-errors-last.txt)
+function CheckErrorsWindow([string]$id, [string]$file, [string]$pattern, [string]$what, [switch]$NoLine) {
+    KillRuns; KillJava
+    Remove-Item -LiteralPath $errorsOff -Force -ErrorAction SilentlyContinue
+    $last = Join-Path $env:TEMP 'dsviz-errors-last.txt'
+    Remove-Item -LiteralPath $last -Force -ErrorAction SilentlyContinue
+    try {
+        $act = OpenDoc $file
+        # הסמן בשורה הראשונה — כדי לראות שהמעבר לשורה באמת הזיז אותו
+        Dte { param($x) $x.ActiveDocument.Selection.GotoLine(1, $false); 'ok' } 6 | Out-Null
+        ClearMarkers
+        $clicked = ClickToolbar 'הרצה ויזואלית' "$id-toolbar-visual-run"
+        $win = $null
+        if ($clicked) { $win = WaitFor { JavaWindow 'שגיאות בקוד' } 90 1000 }
+        Step "$id-window"
+        $text = if (Test-Path $last) { [IO.File]::ReadAllText($last, [Text.Encoding]::UTF8) } else { '' }
+        Check $id ($null -ne $win) "$what — נפתח חלון 'שגיאות בקוד' (ולא 'שום דבר לא קורה')" "פעיל: $act · חלונות Java: $((@(Get-Process javaw, java -ErrorAction SilentlyContinue | ForEach-Object { $_.MainWindowTitle }) -join ' | '))"
+        Check "$id-no-box" ($null -eq (FindMessage 'error CS\d+|ההרצה הוויזואלית לא התחילה')) "$what — בלי חלון הודעה נוסף של Visual Studio (רק החלון החדש)" ((@(Dialogs | ForEach-Object { $_.Text }) -join ' || '))
+        Check "$id-no-run" (@(Viewers).Count -eq 0 -and -not (Markers)) "$what — לא רץ שום קוד (אין חלון הרצה, אין סימון)" "סימונים: $(Markers)"
+        $m = [regex]::Match($text, '(?m)^ERR\t([^\t]*)\t(\d+)\t(\d+)\t\d+\t([^\t]*)\t([^\t]*)\t([^\t]*)')
+        $line = if ($m.Success) { [int]$m.Groups[2].Value } else { 0 }
+        Check "$id-content" ($m.Success -and $text -match $pattern -and $m.Groups[1].Value -like "*$(Split-Path $file -Leaf)" -and ($NoLine -or $line -gt 0) -and $m.Groups[6].Value -match '[\u05D0-\u05EA]') `
+            "$what — בחלון: הקובץ, השורה ($line) והסבר בעברית ($($m.Groups[4].Value): $($m.Groups[6].Value))" $text.Substring(0, [Math]::Min(600, $text.Length))
+        if (-not $NoLine) { Check "$id-source" ($text -match "(?m)^SRC\t$line\t") "$what — בכרטיס מוצגת שורת הקוד של השגיאה" $text.Substring(0, [Math]::Min(600, $text.Length)) }
+        Check "$id-editor" ($text -match "(?m)^EDITOR\tvs\t$($script:vsP.Id)\s*$") "$what — החלון יודע מאיזה Visual Studio הופעל (בשביל 'מעבר לשורה')" (($text -split "`n" | Where-Object { $_ -match '^EDITOR' }) -join ' ')
+        if ($win -and $line -gt 0 -and -not $NoLine) {
+            # Enter = "מעבר לשורה" של השגיאה הראשונה: Visual Studio עובר לקובץ ולשורה, וקופץ קדימה
+            [DsReal]::Front($win.MainWindowHandle) | Out-Null
+            Start-Sleep -Milliseconds 600
+            [DsReal]::Chord([uint16[]]@(0x0D))
+            $at = 0
+            for ($i = 0; $i -lt 40 -and $at -ne $line; $i++) { Start-Sleep 1; $at = [int](Dte { param($x) [int]$x.ActiveDocument.Selection.CurrentLine } 3) }
+            Step "$id-jumped"
+            $jumpLog = Join-Path $env:TEMP 'dsviz-errors-jump.txt'
+            Check "$id-jump" ($at -eq $line -and (ActiveDoc) -like "*$(Split-Path $file -Leaf)") "$what — 'מעבר לשורה' (Enter): הסמן ב-Visual Studio עבר לשורה $line של $(Split-Path $file -Leaf)" `
+                "שורה: $at · קובץ: $(ActiveDoc) · יומן: $(if (Test-Path $jumpLog) { (Get-Content $jumpLog -Tail 4) -join ' / ' })"
+        }
+    } finally {
+        Set-Content -LiteralPath $errorsOff -Value 'e2e' -Encoding ASCII
+        KillJava
+    }
+}
+
 function DteToolbar() {
     $r = Dte {
         param($d)
@@ -1094,6 +1142,9 @@ else {
         CheckMessage 't6-no-main' (Join-Path $d 'NoMain\Helper.cs') 'אין פעולת Main' 'קובץ בלי Main (Helper.cs)'
         CheckMessage 't6-empty-main' (Join-Path $d 'EmptyMain\Program.cs') 'Main ריקה' 'Main ריקה'
         CheckMessage 't6-compile-error' (Join-Path $d 'loose\Bad.cs') 'error CS\d+' 'שגיאת קומפילציה' -Report
+        # אותו קובץ, כמו אצל המשתמש (עם Java): חלון "שגיאות בקוד" במקום חלון ההודעה, ו"מעבר לשורה" של Visual Studio
+        CheckErrorsWindow 't6-errors-window' (Join-Path $d 'loose\Bad.cs') 'CS\d+' 'שגיאת קומפילציה'
+        CheckErrorsWindow 't6-errors-no-main' (Join-Path $d 'NoMain\Helper.cs') 'אין פעולת Main' 'קובץ בלי Main (Helper.cs)' -NoLine
         Dte { param($x) foreach ($doc in @($x.Documents)) { if ($doc.FullName -like '*\loose\Bad.cs') { $doc.Close(2) } }; 'ok' } 6 | Out-Null
     } catch { Fail 't6-exception' 'T6 רץ עד הסוף' "$_" }
     try {

@@ -1687,8 +1687,11 @@ final class StructPanel extends JPanel {
         int th = paragraph(null, p.what, PROB_T, GHOST, 0, 0, textW);
         int wh = paragraph(null, p.why, SMALL_B, INK, 0, 0, textW);
         int hh = paragraph(null, "מה עושים: " + p.hint, SMALL, INK, 0, 0, textW - 16);
-        int h = Math.max(16 + th + 8 + wh + 12 + hh + 16 + 16, pic > 0 ? 130 : 0);
-        if (p.kind.equals("cast")) h = Math.max(h, 40 + 20 * (Poly.chain(p.actual).size() + 2));
+        // בראש הכרטיס: איפה התוכנית נעצרה ("נעצר בשורה 7, בפעולה Sum()") — תגית אדומה
+        String at = p.at == null ? null : "התוכנית נעצרה ב" + p.at;
+        int ah = at == null ? 0 : 30;
+        int h = Math.max(16 + ah + th + 8 + wh + 12 + hh + 16 + 16, pic > 0 ? 130 + ah : 0);
+        if (p.kind.equals("cast")) h = Math.max(h, 40 + ah + 20 * (Poly.chain(p.actual).size() + 2));
         if (g == null) return new Dimension(w, h);
         g.setColor(PROB_BG);
         g.fillRoundRect(x, y, w, h, 14, 14);
@@ -1696,12 +1699,21 @@ final class StructPanel extends JPanel {
         g.setStroke(new BasicStroke(2f));
         g.drawRoundRect(x, y, w, h, 14, 14);
         int right = x + w - 18, ty = y + 16;
+        if (at != null) {
+            java.awt.font.TextLayout tl = new java.awt.font.TextLayout(at, SMALL_B, g.getFontRenderContext());
+            int tw = (int) Math.ceil(tl.getAdvance());
+            g.setColor(Viewer.ERROR_INK);
+            g.fillRoundRect(right - tw - 20, ty - 4, tw + 20, 24, 12, 12);
+            g.setColor(Color.WHITE);
+            tl.draw(g, right - tw - 10, ty - 4 + (24 + tl.getAscent() - tl.getDescent()) / 2f);
+            ty += ah;
+        }
         ty += paragraph(g, p.what, PROB_T, GHOST, right, ty, textW) + 8;
         ty += paragraph(g, p.why, SMALL_B, INK, right, ty, textW) + 12;
         g.setColor(HINT_BG);
         g.fillRoundRect(right - textW, ty - 4, textW, hh + 12, 10, 10);
         paragraph(g, "מה עושים: " + p.hint, SMALL, INK, right - 8, ty + 2, textW - 16);
-        if (pic > 0) problemPicture(g, p, x + 18, y + 18, pic - 20, h - 36);
+        if (pic > 0) problemPicture(g, p, x + 18, y + 18 + ah, pic - 20, h - 36 - ah);
         return new Dimension(w, h);
     }
 

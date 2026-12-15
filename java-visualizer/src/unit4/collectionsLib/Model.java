@@ -201,6 +201,7 @@ final class Model {
         String actual;
         int index = -1, length = -1;       // index: התא שניסו, length: כמה תאים יש (loop: index = כמה סיבובים)
         int line = -1;                     // loop: שורת התנאי של הלולאה שלא נגמרת (התגית בקוד)
+        String at;                         // איפה התוכנית נעצרה: "שורה 7, בפעולה Sum()" — בראש הכרטיס (null — לא ידוע / לולאה)
     }
 
     static final class TreeCell extends Cell {

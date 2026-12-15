@@ -1,0 +1,286 @@
+DSVIZ	1	cs
+SRC	Program.cs	using Unit4.CollectionsLib;\npublic class Program\n{\n    public static int Sum(Node<int> p)\n    {\n        int s = 0;\n        while (p.GetValue() != -1)\n        {\n            s += p.GetValue();\n            p = p.GetNext();\n        }\n        return s;\n    }\n    public static void Main(string[] args)\n    {\n        Node<int> a = new Node<int>(3, new Node<int>(5, new Node<int>(8)));\n        Console.WriteLine(Sum(a));\n    }\n}\n
+CLS	Program		0	0	
+CM	Sum	Node	1	s	+	int
+CM	Main		1	s	+	
+STEP	LINE	0	\0	שורה 16:   ‪Node<int> a = new Node<int>(3, new Node<int>(5, new Node<int>(8)));‬
+FR	Program	Main	Program.cs	16
+VARS
+STEP	CREATE	0	\0	new Node(8)
+FR	Program	Main	Program.cs	16
+VARS
+V	CHAIN	1	רשימה	-1	\0	0
+C	8	NEW	0	
+STEP	CREATE	0	\0	new Node(5, [8])
+FR	Program	Main	Program.cs	16
+VARS
+V	CHAIN	1	רשימה	-1	\0	0
+C	5	NEW	0	
+C	8	NONE	0	
+STEP	CREATE	0	\0	new Node(3, [5])
+FR	Program	Main	Program.cs	16
+VARS
+V	CHAIN	1	רשימה	-1	\0	0
+C	3	NEW	0	
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 17:   ‪Console.WriteLine(Sum(a));‬
+FR	Program	Main	Program.cs	17
+VARS
+VAR	a	Node [3]
+V	CHAIN	0	a	-1	\0	0
+C	3	NONE	0	a
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 6:   ‪int s = 0;‬
+FR	Program	Sum	Program.cs	6
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	p, a (Main)	-1	\0	0
+C	3	NONE	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 7:   ‪while (p.GetValue() != -1)‬
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+VAR	s	0
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	p, a (Main)	-1	\0	0
+C	3	NONE	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	READ	0	\0	[3].GetValue()  →  3
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+VAR	s	0
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	p, a (Main)	-1	\0	0
+C	3	READ	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 9:   ‪s += p.GetValue();‬
+FR	Program	Sum	Program.cs	9
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+VAR	s	0
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	p, a (Main)	-1	\0	0
+C	3	NONE	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	READ	0	\0	[3].GetValue()  →  3
+FR	Program	Sum	Program.cs	9
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+VAR	s	0
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	p, a (Main)	-1	\0	0
+C	3	READ	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 10:   ‪p = p.GetNext();‬
+FR	Program	Sum	Program.cs	10
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+VAR	s	3
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	p, a (Main)	-1	\0	0
+C	3	NONE	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	READ	0	\0	[3].GetNext()  →  [5]
+FR	Program	Sum	Program.cs	10
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [3]
+VAR	s	3
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	p, a (Main)	-1	\0	0
+C	3	READ	0	p
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 7:   ‪while (p.GetValue() != -1)‬
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [5]
+VAR	s	3
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	p
+C	8	NONE	0	
+STEP	READ	0	\0	[5].GetValue()  →  5
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [5]
+VAR	s	3
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	READ	0	p
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 9:   ‪s += p.GetValue();‬
+FR	Program	Sum	Program.cs	9
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [5]
+VAR	s	3
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	p
+C	8	NONE	0	
+STEP	READ	0	\0	[5].GetValue()  →  5
+FR	Program	Sum	Program.cs	9
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [5]
+VAR	s	3
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	READ	0	p
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 10:   ‪p = p.GetNext();‬
+FR	Program	Sum	Program.cs	10
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [5]
+VAR	s	8
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	p
+C	8	NONE	0	
+STEP	READ	0	\0	[5].GetNext()  →  [8]
+FR	Program	Sum	Program.cs	10
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [5]
+VAR	s	8
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	READ	0	p
+C	8	NONE	0	
+STEP	LINE	0	\0	שורה 7:   ‪while (p.GetValue() != -1)‬
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [8]
+VAR	s	8
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	NONE	0	p
+STEP	READ	0	\0	[8].GetValue()  →  8
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [8]
+VAR	s	8
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	READ	0	p
+STEP	LINE	0	\0	שורה 9:   ‪s += p.GetValue();‬
+FR	Program	Sum	Program.cs	9
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [8]
+VAR	s	8
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	NONE	0	p
+STEP	READ	0	\0	[8].GetValue()  →  8
+FR	Program	Sum	Program.cs	9
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [8]
+VAR	s	8
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	READ	0	p
+STEP	LINE	0	\0	שורה 10:   ‪p = p.GetNext();‬
+FR	Program	Sum	Program.cs	10
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [8]
+VAR	s	16
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	NONE	0	p
+STEP	READ	0	\0	[8].GetNext()  →  null
+FR	Program	Sum	Program.cs	10
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	Node [8]
+VAR	s	16
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	1	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	READ	0	p
+STEP	LINE	0	\0	שורה 7:   ‪while (p.GetValue() != -1)‬
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	null
+VAR	s	16
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	NONE	0	
+STEP	ERROR	0	\0	שגיאה: NullReferenceException: Object reference not set to an instance of an object.   (ניסיון להשתמש באובייקט שהוא null)
+FR	Program	Sum	Program.cs	7
+FR	Program	Main	Program.cs	17
+VARS
+VAR	p	null
+VAR	s	16
+FV	1
+FV	1	a	Node [3]
+V	CHAIN	0	a (Main)	-1	\0	0
+C	3	NONE	0	
+C	5	NONE	0	
+C	8	NONE	0	
+OUT	

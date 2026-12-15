@@ -183,6 +183,8 @@ namespace Unit4.CollectionsLib
         {
             if (!Active || ended) return;
             ended = true;
+            // אחרי שגיאה — היא הצעד האחרון (עם ההסבר), בלי "התוכנית הסתיימה" אחריה (כמו ב-Java): אחרת הצעד האחרון בחלון מסתיר את השגיאה
+            if (errorRecorded || LoopStopped) { Frames.Clear(); return; }
             Frames.Clear();
             // הצעד האחרון מציג את המבנים כפי שנשארו ב-main (כמו ב-Java), אבל בלי מסגרות קריאה
             Frames.Add(new Frame { Class = "Program", Method = "Main", Vars = endVars, Types = endTypes });

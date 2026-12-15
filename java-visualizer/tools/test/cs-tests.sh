@@ -603,6 +603,62 @@ set +e; viz "$d/ListTargil3.cs" --trace "$d/t.trace" > "$d/out" 2>&1; c=$?; set 
 [ "$c" = 1 ] && grep -q 'CS1002' "$d/out" && ! grep -q 'אין פעולת Main' "$d/out" || { echo "נכשל: שגיאת כתיבה (קוד $c)"; cat "$d/out"; exit 1; }
 echo "Main שלא נחשבת: חסרה } (בסוף פעולה / של if), בלי static, בהערה /* */ ו-// — הסבר עם השורה · שגיאת כתיבה אחרת: שגיאות הקומפילציה"
 
+echo "== 9ג. הקוד לא מתקמפל: הסבר בעברית לכל שגיאה (עם השמות מהקוד והצעה), והקובץ של חלון \"שגיאות בקוד\" — השורה, העמודה ושורות הקוד"
+# דיווח של מורה: "קשה להבין כשיש בעיה בקוד ושגיאה — צריך הכוונה מדויקת באיזו שורה". ‎--errors‎: הקובץ שהחלון (ErrorsWindow) מציג
+CE="$W/cserrors"; rm -rf "$CE"; mkdir -p "$CE"
+ce_run() {   # $1 = שם, $2 = הקוד (printf). הפלט ב-$CE/$1.out, הקובץ של החלון ב-$CE/$1.errors, קוד היציאה ב-CEC
+    mkdir -p "$CE/$1"; cp "$NM/NoMain.csproj" "$CE/$1/$1.csproj"; printf "$2" > "$CE/$1/Program.cs"
+    set +e; viz "$CE/$1" --errors "$CE/$1.errors" > "$CE/$1.out" 2>&1; CEC=$?; set -e
+    sed -i 's/\xE2\x80\xAA//g; s/\xE2\x80\xAC//g' "$CE/$1.out" "$CE/$1.errors" 2>/dev/null || true   # בלי סימני הכיוון הנסתרים (קוד בתוך עברית)
+}
+ce_has() {   # $1 = קובץ, ואחריו הטקסטים שחייבים להופיע
+    f=$1; shift
+    for s in "$@"; do grep -qF -- "$s" "$f" || { echo "נכשל: ב-$f חסר \"$s\""; cat "$f"; exit 1; }; done
+}
+# שגיאות נפוצות של תלמידים — חמש בקובץ אחד: ; חסר, getValue באות קטנה, Sum בלי סוגריים, int לתוך string, שם שלא קיים (totl)
+ce_run mix 'using Unit4.CollectionsLib;\npublic class Program\n{\n    public static int Sum(Node<int> p)\n    {\n        int sum = 0\n        while (p != null)\n        {\n            sum += p.getValue();\n            p = p.GetNext();\n        }\n        return Sum;\n    }\n    public static void Main(string[] args)\n    {\n        Node<int> a = new Node<int>(3, new Node<int>(5));\n        int total = Sum(a);\n        string s = total;\n        Console.WriteLine(totl);\n    }\n}\n'
+[ "$CEC" = 1 ] || { echo "נכשל: mix קוד $CEC"; cat "$CE/mix.out"; exit 1; }
+ce_has "$CE/mix.out" 'Program.cs(6,20): error CS1002' '← Program.cs, שורה 6: חסר ; (נקודה-פסיק) בסוף הפקודה.' \
+    '← Program.cs, שורה 9: ל-Node<int> אין פעולה או תכונה בשם getValue. אולי הכוונה ל-GetValue?' \
+    '← Program.cs, שורה 12: חסרים סוגריים ( ) אחרי Sum' '← Program.cs, שורה 18: ערך מטיפוס int אי אפשר לשים ישר במחרוזת' \
+    '← Program.cs, שורה 19: השם totl לא מוכר כאן. אולי הכוונה ל-total?' 'הקומפילציה נכשלה — 5 שגיאות'
+ce_has "$CE/mix.errors" 'DSVIZ-ERRORS' 'HEAD	יש 5 שגיאות בקוד — ההרצה הוויזואלית לא התחילה' 'Program.cs	6	20	20	CS1002	; expected	חסר ;' 'SRC	6	        int sum = 0' \
+    'Program.cs	19	27	31	CS0103' 'SRC	19	        Console.WriteLine(totl);'
+[ "$(grep -c '^ERR' "$CE/mix.errors")" = 5 ] && [ "$(grep '^HIDDEN' "$CE/mix.errors" | cut -f2)" = 0 ] || { echo "נכשל: mix — 5 כרטיסים"; cat "$CE/mix.errors"; exit 1; }
+# } חסרה ל-if שבתוך לולאה: כרטיס אחד, על השורה שבה נפתח ה-if (ולא על סוף הקובץ, שם המהדר מדווח), והשגיאות שנובעות מזה לא מוצגות
+ce_run brace 'using Unit4.CollectionsLib;\npublic class Program\n{\n    public static int Count(Node<int> p)\n    {\n        int c = 0;\n        while (p != null)\n        {\n            if (p.GetValue() > 0)\n            {\n                c++;\n            p = p.GetNext();\n        }\n        return c;\n    }\n\n    public static void Main(string[] args)\n    {\n        Node<int> a = new Node<int>(3, new Node<int>(5));\n        Console.WriteLine(Count(a));\n    }\n}\n'
+[ "$CEC" = 1 ] && [ "$(grep -c '^ERR' "$CE/brace.errors")" = 1 ] || { echo "נכשל: brace (קוד $CEC)"; cat "$CE/brace.out" "$CE/brace.errors"; exit 1; }
+ce_has "$CE/brace.errors" 'HEAD	יש שגיאה בקוד' 'Program.cs	10	0	0	CS1513' 'כנראה ה-if שנפתח בשורה 10 לא נסגר' 'מוסיפים את ה-} בסוף ה-if' '	22	כאן המהדר גילה שחסרה }' 'SRC	10	            {' 'SRC	22	}'
+[ "$(grep '^HIDDEN' "$CE/brace.errors" | cut -f2)" -ge 1 ] || { echo "נכשל: brace — השגיאות שנובעות מהסוגר לא הוסתרו"; cat "$CE/brace.errors"; exit 1; }
+# } מיותרת
+ce_run extra 'public class Program\n{\n    public static void Main(string[] args)\n    {\n        int x = 3;\n        }\n        Console.WriteLine(x);\n    }\n}\n'
+[ "$CEC" = 1 ] || { echo "נכשל: extra קוד $CEC"; cat "$CE/extra.out"; exit 1; }
+ce_has "$CE/extra.errors" 'מיותרת'
+# הרגלים מ-Java: System.out.println (שלוש שגיאות כתיבה מבלבלות → הסבר אחד), boolean, arr.length, ‎= במקום ==‎, פעולה בלי return, משתנה בלי ערך
+ce_run java 'public class Program\n{\n    public static bool IsBig(int x)\n    {\n        if (x > 10)\n            return true;\n    }\n    static int Twice(int x) { return x * 2; }\n    public static void Main(string[] args)\n    {\n        int[] arr = new int[3];\n        for (int i = 0; i < arr.length; i++)\n            arr[i] = Twice(i, 2);\n        boolean b = IsBig(arr[0]);\n        int y;\n        Console.WriteLine(y);\n        if (y = 3) Console.WriteLine("x");\n        System.out.println(b);\n    }\n}\n'
+ce_has "$CE/java.errors" 'CS0161	' 'הפעולה IsBig צריכה להחזיר ערך בכל מסלול' 'האורך של מערך ב-C# הוא Length' 'לפעולה Twice נשלחו 2 ערכים' 'ב-C# כותבים bool (ולא boolean)' \
+    'המשתנה y עוד לא קיבל ערך' 'אולי כתוב = (השמה) במקום == (השוואה)' 'ב-C# מדפיסים עם Console.WriteLine(...) (ולא System.out.println)'
+[ "$(grep -c 'System.out.println)' "$CE/java.errors")" = 1 ] && ! grep -q 'חסר כאן שם' "$CE/java.errors" \
+    || { echo "נכשל: java — System.out.println צריך כרטיס אחד, בלי שגיאות הכתיבה המבלבלות"; cat "$CE/java.errors"; exit 1; }
+# "אין מה להריץ" עם מקום בקוד (Main שנבלעה בפעולה שלפניה — הדיווח מ-Visual Studio): גם זה בקובץ של החלון, עם שתי השורות
+mkdir -p "$CE/swallow"; cp "$NM/NoMain.csproj" "$CE/swallow/swallow.csproj"
+printf 'public class ListTargil3\n{\n    public static int Count(int n)\n    {\n        int c = n;\n        return c;\n\n    public static void Main(string[] args)\n    {\n        Console.WriteLine(Count(3));\n    }\n}\n' > "$CE/swallow/ListTargil3.cs"
+set +e; viz "$CE/swallow/ListTargil3.cs" --errors "$CE/swallow.errors" > "$CE/swallow.out" 2>&1; CEC=$?; set -e
+[ "$CEC" = 2 ] || { echo "נכשל: swallow קוד $CEC"; cat "$CE/swallow.out"; exit 1; }
+ce_has "$CE/swallow.errors" 'HEAD	ההרצה הוויזואלית לא התחילה' 'ListTargil3.cs	8	0	0			בקובץ ListTargil3.cs הפעולה Main (שורה 8) נמצאת בתוך הפעולה Count (שורה 3)' 'SRC	8	    public static void Main(string[] args)' 'SRC	4	    {'
+grep -q '	4	כאן נפתח הפעולה Count' "$CE/swallow.errors" || { echo "נכשל: swallow — השורה שבה נפתחה הפעולה"; cat "$CE/swallow.errors"; exit 1; }
+# ‎--trace / --errors‎ (בדיקות, "הגשה למורה"): שום חלון לא נפתח; וקוד תקין — בלי קובץ שגיאות
+ce_run fine 'public class Program\n{\n    public static void Main(string[] args)\n    {\n        Console.WriteLine(7);\n    }\n}\n'
+[ "$CEC" = 0 ] && [ ! -e "$CE/fine.errors" ] || { echo "נכשל: fine (קוד $CEC)"; cat "$CE/fine.out"; exit 1; }
+echo "הסברים בעברית: 5 שגיאות נפוצות (עם הצעות לשם הנכון) · } חסרה — כרטיס אחד על הבלוק שלא נסגר · } מיותרת · הרגלים מ-Java · Main שנבלעה — עם שתי השורות"
+# תוכנית שנעצרת בשגיאה: צעד השגיאה הוא האחרון (בלי "התוכנית הסתיימה" אחריו, שהסתיר אותו בחלון) — כמו ב-Java
+mkdir -p "$CE/crash"; cp "$NM/NoMain.csproj" "$CE/crash/crash.csproj"
+printf 'using Unit4.CollectionsLib;\npublic class Program\n{\n    public static int Sum(Node<int> p)\n    {\n        int s = 0;\n        while (p.GetValue() != -1)\n        {\n            s += p.GetValue();\n            p = p.GetNext();\n        }\n        return s;\n    }\n    public static void Main(string[] args)\n    {\n        Node<int> a = new Node<int>(3, new Node<int>(5));\n        Console.WriteLine(Sum(a));\n    }\n}\n' > "$CE/crash/Program.cs"
+set +e; viz "$CE/crash" --trace "$CE/crash.trace" > "$CE/crash.out" 2>&1; set -e
+[ "$(grep -a '^STEP' "$CE/crash.trace" | tail -1 | cut -f2)" = ERROR ] && ! grep -aq '^STEP	END' "$CE/crash.trace" \
+    && grep -a -A1 '^STEP	ERROR' "$CE/crash.trace" | grep -aq '^FR	Program	Sum	Program.cs	7' \
+    && echo "תוכנית שנעצרת בשגיאה: צעד השגיאה אחרון (שורה 7, בתוך Sum) — בלי \"התוכנית הסתיימה\" אחריו" || { echo "נכשל: crash"; grep -a '^STEP\|^FR' "$CE/crash.trace" | tail -6; exit 1; }
+
 echo "== 10. Visual Studio בלי שום פעולה: DSViz.targets (MSBuild ImportAfter) — הספרייה ופרופיל ההרצה בפרויקט שמשתמש בספרייה; פרויקט רגיל לא משתנה"
 # מדמים את %LOCALAPPDATA% של Windows (MSBuildUserExtensionsPath נגזר מ-XDG_DATA_HOME גם ב-Linux) —
 # עם קובץ ה-targets שההתקנה כותבת, ואת תיקיית ההתקנה $(LOCALAPPDATA)\DSViz\cs (dsviz-cs.exe + הספרייה)

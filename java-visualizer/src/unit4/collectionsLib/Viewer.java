@@ -160,6 +160,9 @@ final class Viewer extends JFrame {
     private final List<Integer> inputSteps = new ArrayList<Integer>();
     private boolean inputShown, inputFocused, followEnd;
     private int shownWait = -1, shownWaitStep = -1, pulse, blinkTick, errorAt = -1;
+    /** הצעד שמוצג הוא צעד השגיאה: השורה בקוד מסומנת באדום (ולא בצהוב של "השורה הנוכחית") */
+    private boolean errorShown;
+    private final ErrorBar errorBar = new ErrorBar();
 
     /**
      * סידור החלקים: המשתמש גורר חלק מהכותרת שלו למקום אחר, גורר את הקווים לגודל שהוא רוצה — והכול נשמר לפעם הבאה.
@@ -299,6 +302,9 @@ final class Viewer extends JFrame {
         JPanel north = new JPanel(new BorderLayout(0, 10));
         north.setOpaque(false);
         north.add(bar, BorderLayout.NORTH);
+        // התוכנית נעצרה בשגיאה: פס אדום מתחת לסרגל — מהרגע שזה ידוע (גם בצעד הראשון), עם השורה ועם "מעבר לשגיאה"
+        errorBar.setVisible(false);
+        north.add(errorBar, BorderLayout.SOUTH);
 
         // --- הקוד
         code.setEditable(false);
@@ -1462,6 +1468,7 @@ final class Viewer extends JFrame {
             if (visible(s)) vis.add(i);
         }
         known = n;
+        if (error) errorBar.set(Recorder.step(errorAt));
         if (rebuild) {
             rebuildVisible();
             return;
@@ -1620,6 +1627,8 @@ final class Viewer extends JFrame {
         Step d = after ? Recorder.step(dataIdx(idx)) : s;
         if (d == null) d = s;
         shownSig = unitSig(idx);
+        errorShown = s.kind == Kind.ERROR;
+        errorBar.atError(idx == errorAt);
         adjusting = true;
         timeline.setValue(p);
         adjusting = false;
@@ -2013,12 +2022,12 @@ final class Viewer extends JFrame {
     }
 
     /** צובע את כל רוחב השורה הנוכחית */
-    private static final class LinePainter implements Highlighter.HighlightPainter {
+    private final class LinePainter implements Highlighter.HighlightPainter {
         @SuppressWarnings("deprecation")
         public void paint(Graphics g, int p0, int p1, Shape bounds, JTextComponent c) {
             try {
                 Rectangle r = c.modelToView(p0);
-                g.setColor(Theme.CODE_LINE);
+                g.setColor(errorShown ? ERROR_LINE : Theme.CODE_LINE);
                 g.fillRect(0, r.y, c.getWidth(), r.height);
             } catch (BadLocationException ignored) {}
         }
@@ -2053,9 +2062,9 @@ final class Viewer extends JFrame {
                 if (r.y > clip.y + clip.height) break;
                 boolean cur = i + 1 == codeLine;
                 if (cur) {
-                    g.setColor(Theme.CODE_LINE);
+                    g.setColor(errorShown ? ERROR_LINE : Theme.CODE_LINE);
                     g.fillRect(0, r.y, getWidth() - 1, r.height);
-                    g.setColor(Theme.CODE_BAR);
+                    g.setColor(errorShown ? ERROR_INK : Theme.CODE_BAR);
                     Path2D.Double a = new Path2D.Double();
                     int cy = r.y + r.height / 2;
                     a.moveTo(4, cy - 5);
@@ -2558,7 +2567,99 @@ final class Viewer extends JFrame {
     }
 
     /** רקע מעוגל (עם מסגרת דקה) — לפס המידע ולמתג "שורה שורה / לדלג על פונקציות" */
-    private static final class Pill extends JPanel {
+    static final Color ERROR_LINE = new Color(0xFFD6D6), ERROR_INK = new Color(0xC62828), ERROR_BG = new Color(0xFDECEC), ERROR_EDGE = new Color(0xF19A9A);
+
+    /** "שורה 7, בפעולה Sum()" — איפה התוכנית נעצרה (מהצעד של השגיאה); null — לא ידוע */
+    static String errorWhere(Step s) {
+        Frame f = s == null ? null : s.where != null ? s.where : s.calls.isEmpty() ? null : s.calls.get(0);
+        if (f == null || f.line <= 0) return null;
+        String m = f.method == null ? "" : f.method;
+        boolean main = m.equalsIgnoreCase("main") || m.isEmpty() || m.startsWith("<");
+        return "שורה " + f.line + (main ? "" : ", בפעולה \u202A" + m + "()\u202C");
+    }
+
+    /** המשפט של הפס: "התוכנית נעצרה בשגיאה בשורה 7, בפעולה Sum():  p.GetValue() — אבל p הוא null" */
+    static String errorSentence(Step s) {
+        String where = errorWhere(s), what = null;
+        for (Model.View v : s.views) if (v instanceof Model.ProblemView) { what = ((Model.ProblemView) v).what; break; }
+        if (what == null || what.isEmpty() || what.equals("התוכנית נעצרה בשגיאה"))
+            what = s.text == null ? "" : s.text.replaceFirst("^\u200F?שגיאה:\\s*", "").replaceAll("\\s+\\(.*\\)\\s*$", "");
+        return "התוכנית נעצרה בשגיאה" + (where == null ? "" : " ב" + where) + (what.isEmpty() ? "" : "\u200F:\u200F   " + what);
+    }
+
+    /** הפס האדום "התוכנית נעצרה בשגיאה בשורה N" — מוצג מהרגע שהשגיאה ידועה, בכל צעד; הכפתור מעביר לצעד השגיאה (ושם הוא נעלם) */
+    private final class ErrorBar extends Pill {
+        private final JLabel text = new JLabel();
+        private final JButton go;
+        private String sentence = "";
+
+        ErrorBar() {
+            super(ERROR_BG, ERROR_EDGE);
+            setLayout(new BorderLayout(12, 0));
+            setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 8));
+            text.setFont(barFont(Theme.uiBold));
+            text.setForeground(ERROR_INK);
+            text.setIcon(new WarnIcon());
+            text.setIconTextGap(8);
+            go = button("מעבר לשגיאה", null, true, "מציג את הצעד שבו התוכנית נעצרה — עם ההסבר");
+            go.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) { showError(); }
+            });
+            add(text, BorderLayout.CENTER);
+            add(go, BorderLayout.LINE_END);
+            applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        }
+
+        void set(Step s) {
+            sentence = errorSentence(s);
+            text.setText(sentence);
+            text.setToolTipText(sentence);
+            if (!isVisible()) {
+                setVisible(true);
+                if (getParent() != null) getParent().revalidate();
+            }
+        }
+
+        void atError(boolean here) {
+            if (go.isVisible() == here) go.setVisible(!here);
+        }
+
+        String sentence() { return sentence; }
+        boolean hasJump() { return go.isVisible(); }
+    }
+
+    /** עיגול אדום עם "!" */
+    private static final class WarnIcon implements Icon {
+        public int getIconWidth() { return 18; }
+        public int getIconHeight() { return 18; }
+        public void paintIcon(Component c, Graphics g0, int x, int y) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(ERROR_INK);
+            g.fillOval(x, y, 18, 18);
+            g.setColor(Color.WHITE);
+            g.fillRoundRect(x + 8, y + 4, 3, 7, 2, 2);
+            g.fillOval(x + 8, y + 12, 3, 3);
+            g.dispose();
+        }
+    }
+
+    /** קופצים לצעד השגיאה (הוא תמיד מוצג, בכל מצב תצוגה) */
+    private void showError() {
+        int at = vis.indexOf(errorAt);
+        if (at < 0) return;
+        if (player.isRunning()) togglePlay();
+        showPos(at);
+    }
+
+    /** לבדיקות: המשפט של פס השגיאה (null — הפס לא מוצג), והאם יש בו עכשיו "מעבר לשגיאה" */
+    String errorBarText() { return errorBar.isVisible() ? errorBar.sentence() : null; }
+    boolean errorBarJump() { return errorBar.isVisible() && errorBar.hasJump(); }
+    void errorBarClick() { showError(); }
+    boolean errorLineShown() { return errorShown; }
+    int shownLine() { return codeLine; }
+
+    private static class Pill extends JPanel {
         private final Color bg, line;
 
         Pill(Color bg, Color line) {
@@ -2851,7 +2952,7 @@ final class Viewer extends JFrame {
     }
 
     /** סמל החלון: ריבוע כחול מעוגל עם שלושה תאים של מבנה */
-    private static java.awt.Image appIcon() {
+    static java.awt.Image appIcon() {
         BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

@@ -298,6 +298,19 @@ foreach ($file in $targets) {
 }
 
 # 4) מעקב של התוסף עצמו (נכתב רק אם Visual Studio נפתח אחרי שהופעל המעקב) + הפעלת המעקב לפעם הבאה
+Section 'חלון "שגיאות בקוד" — מה שהוצג בפעם האחרונה'
+# dsviz-cs שומר העתק של מה שהחלון הציג (dsviz-errors-last.txt בתיקייה הזמנית): הקובץ, השורה, קוד השגיאה וההסבר — בלי שורות הקוד
+$el = Join-Path $env:TEMP 'dsviz-errors-last.txt'
+if (Test-Path $el) {
+    Put ('עודכן ' + (Get-Item $el).LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
+    foreach ($l in @(Get-Content -LiteralPath $el -Encoding UTF8)) {
+        $f = $l -split "`t"
+        if ($f[0] -eq 'HEAD' -or $f[0] -eq 'EDITOR' -or $f[0] -eq 'HIDDEN') { Put ($f -join ' ') }
+        elseif ($f[0] -eq 'ERR' -and $f.Count -ge 8) { Put ('- ' + (Split-Path $f[1] -Leaf) + ' · שורה ' + $f[2] + ' · ' + $f[5] + ' ' + $f[6] + ' · ' + ($f[7] -replace '[\u202A\u202C]', '')) }
+        elseif ($f[0] -eq 'NOTE') { Put ('  ' + $f[1]) }
+    }
+} else { Put '(עוד לא הוצג)' }
+Put ('כיבוי החלון (dsviz-errors-window.off): ' + $(if (Test-Path (Join-Path $env:TEMP 'dsviz-errors-window.off')) { 'כן' } else { 'לא' }))
 Section 'בדיקה עמוקה 4 — מעקב התוסף (vs-trace.log)'
 $vt = Join-Path $dsviz 'vs-trace.log'
 if (Test-Path $vt) {

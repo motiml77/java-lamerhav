@@ -84,6 +84,7 @@ final class Problems {
                 hit.focus = true;
             }
         }
+        p.at = Viewer.errorWhere(s);
         s.views.add(0, p);
         return p;
     }

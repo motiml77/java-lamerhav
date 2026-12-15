@@ -1,0 +1,31 @@
+DSVIZ-ERRORS	1	cs
+NAME	ce1
+HEAD	יש 5 שגיאות בקוד — ההרצה הוויזואלית לא התחילה
+EDITOR	vs	4242
+HIDDEN	0
+ERR	C:\\Users\\student\\Documents\\Ex01\\Program.cs	6	20	20	CS1002	; expected	חסר ; (נקודה-פסיק) בסוף הפקודה.	0	
+SRC	4	    public static int Sum(Node<int> p)
+SRC	5	    {
+SRC	6	        int sum = 0
+SRC	7	        while (p != null)
+ERR	C:\\Users\\student\\Documents\\Ex01\\Program.cs	9	22	30	CS1061	'Node<int>' does not contain a definition for 'getValue' and no accessible extension method 'getValue' accepting a first argument of type 'Node<int>' could be found (are you missing a using directive or an assembly reference?)	ל-‪Node<int>‬ אין פעולה או תכונה בשם ‪getValue‬. אולי הכוונה ל-‪GetValue‬? (ב-C# שמות הפעולות מתחילים באות גדולה.)	0	
+SRC	7	        while (p != null)
+SRC	8	        {
+SRC	9	            sum += p.getValue();
+SRC	10	            p = p.GetNext();
+ERR	C:\\Users\\student\\Documents\\Ex01\\Program.cs	12	16	19	CS0428	Cannot convert method group 'Sum' to non-delegate type 'int'. Did you intend to invoke the method?	חסרים סוגריים ( ) אחרי ‪Sum‬ — כדי לקרוא לפעולה כותבים ‪Sum()‬.	0	
+SRC	10	            p = p.GetNext();
+SRC	11	        }
+SRC	12	        return Sum;
+SRC	13	    }
+ERR	C:\\Users\\student\\Documents\\Ex01\\Program.cs	18	20	25	CS0029	Cannot implicitly convert type 'int' to 'string'	ערך מטיפוס ‪int‬ אי אפשר לשים ישר במחרוזת. ממירים עם ‪.ToString()‬, או מחברים למחרוזת: ‪"" + x‬.	0	
+SRC	16	        Node<int> a = new Node<int>(3, new Node<int>(5));
+SRC	17	        int total = Sum(a);
+SRC	18	        string s = total;
+SRC	19	        Console.WriteLine(totl);
+ERR	C:\\Users\\student\\Documents\\Ex01\\Program.cs	19	27	31	CS0103	The name 'totl' does not exist in the current context	השם ‪totl‬ לא מוכר כאן. אולי הכוונה ל-‪total‬? (ב-C# אות גדולה ואות קטנה הן אותיות שונות.)	0	
+SRC	17	        int total = Sum(a);
+SRC	18	        string s = total;
+SRC	19	        Console.WriteLine(totl);
+SRC	20	    }
+NOTE	← ב-Node<int> של הספרייה של DSViz (Unit4.CollectionsLib) אין 'getValue'. יש בה: GetValue, GetNext, HasNext, SetValue, SetNext, GetInfo, SetInfo.

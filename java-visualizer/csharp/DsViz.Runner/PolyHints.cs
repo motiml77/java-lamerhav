@@ -34,6 +34,13 @@ namespace DsViz
             }
         }
 
+        /// <summary>ההסבר לשגיאה אחת (בלי "← קובץ, שורה"), או null — לא שגיאה של הורשה / פולימורפיזם</summary>
+        public static string One(Diagnostic d, Compilation comp)
+        {
+            if (!d.Location.IsInSource) return null;
+            try { return Explain(d, comp); } catch (Exception) { return null; }
+        }
+
         static string Explain(Diagnostic d, Compilation comp)
         {
             SyntaxTree tree = d.Location.SourceTree;

@@ -21,6 +21,9 @@ $Lab = (Resolve-Path $Lab).Path
 $script:fails = 0
 # יומן ההרחבה גם לקובץ (SolutionHints.Log -> %LOCALAPPDATA%\DSViz\vs-trace.log): רואים בבדיקה מה ההרחבה עשתה בלחיצה על הרצה. Visual Studio יורש את המשתנה
 $env:DSVIZ_VS_TRACE = '1'
+# חלון "שגיאות בקוד" (ErrorsWindow) כבוי כאן: הבדיקה של קובץ בלי Main (למטה) בודקת את חלון ההודעה של Visual Studio — המסלול שנשאר כשאין
+# Java. את החלון עצמו, עם "מעבר לשורה", בודק windows-vs-matrix/e2e.ps1 (CheckErrorsWindow)
+Set-Content -LiteralPath (Join-Path $env:TEMP 'dsviz-errors-window.off') -Value 'toolbar-e2e' -Encoding ASCII
 $script:lines = New-Object System.Collections.Generic.List[string]
 function Log([string]$s) { Write-Host $s; $script:lines.Add($s) }
 function Ok([string]$id, [string]$s) { Log "  ok   $id  $s" }

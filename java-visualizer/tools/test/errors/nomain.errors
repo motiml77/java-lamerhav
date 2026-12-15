@@ -1,0 +1,13 @@
+DSVIZ-ERRORS	1	cs
+NAME	teacher
+HEAD	ההרצה הוויזואלית לא התחילה
+EDITOR	vs	4242
+HIDDEN	0
+ERR	C:\\Users\\student\\Documents\\Ex01\\ListTargil3.cs	14	0	0			בקובץ ListTargil3.cs הפעולה Main (שורה 14) נמצאת בתוך הפעולה Count (שורה 4),\nולכן היא לא נחשבת פעולת Main של התוכנית. כנראה חסרה סוגרת } ב-Count: בסוף הפעולה, או של if / while / for בתוכה.\nלכל { צריכה להיות } משלה. מוסיפים את ה-} החסרה ומריצים שוב.	5	כאן נפתח הפעולה Count — ה-} שסוגרת חסרה
+SRC	4	    public static int Count(Node<int> p)
+SRC	5	    {
+SRC	6	        int c = 0;
+SRC	12	        return c;
+SRC	13	
+SRC	14	    public static void Main(string[] args)
+SRC	15	    {

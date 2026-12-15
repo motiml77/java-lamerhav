@@ -393,6 +393,29 @@ else
     echo "  (אין xvfb — בלי בדיקת הכרטיסים בחלון)"
 fi
 
+echo "== 5ז1ג. שגיאות: פס אדום \"התוכנית נעצרה בשגיאה בשורה N\" כבר בצעד הראשון, וחלון \"שגיאות בקוד\" כשהקוד לא מתקמפל (הסבר, שורה, מעבר לשורה, דיווח)"
+# דיווח של מורה: "קשה להבין כשיש בעיה בקוד — צריך הכוונה מדויקת באיזו שורה". שני החלונות האמיתיים (xvfb), עם עכבר ומקלדת אמיתיים:
+# crash.trace — p.GetValue() כש-p הוא null (C#, בתוך Sum); sample.errors / nomain.errors — הקובץ ש-dsviz-cs כותב לחלון (ErrorReport)
+if command -v xvfb-run >/dev/null 2>&1; then
+    EC="$W/errors"
+    mkdir -p "$EC/cls"
+    javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$JAR" -d "$EC/cls" errors/ErrorsCheck.java
+    err_run() {   # $1 = שם, ואחריו הארגומנטים
+        en=$1; shift
+        rm -rf "$EC/home-$en" && mkdir -p "$EC/home-$en"
+        DSVIZ_REPORTS_OFF=1 xvfb-run -a -s "-screen 0 1500x1000x24" java -Duser.home="$EC/home-$en" -Dstdout.encoding=UTF-8 -Ddsviz.errorsJumpLog="$EC/jump-$en.log" \
+            -Ddsviz.reports="$EC/reports-$en" -cp "$EC/cls:$JAR" unit4.collectionsLib.ErrorsCheck "$@" > "$EC/out-$en.txt" 2>&1 \
+            && grep -q MARK-END "$EC/out-$en.txt" && grep '^  ok' "$EC/out-$en.txt" || { cat "$EC/out-$en.txt"; exit 1; }
+    }
+    err_run crash viewer errors/crash.trace - "$EC/shots"
+    err_run fine viewer - dock/sample.trace "$EC/shots"
+    rm -rf "$EC/reports-window"
+    err_run window window errors/sample.errors - "$EC/shots" "$EC/jump-window.log" "$EC/reports-window"
+    err_run nomain window - errors/nomain.errors "$EC/shots" "$EC/jump-nomain.log" "$EC/reports-nomain"
+else
+    echo "  (אין xvfb — בלי בדיקת חלונות השגיאה)"
+fi
+
 echo "== 5ז2. מעקב המשתנים לכל פעולה פעילה: הפעולה שרצה, ולכל פעולה שמחכה (גם ברקורסיה) — המשתנים שלה ברגע הזה"
 # [מסגרות #צעד: הפנימית{משתנים} ← מי שקרא לה{...} ← ... ← main{...} | המשפט] — מה שהרשימה במעקב המשתנים מציגה לכל פעולה
 FV="$W/framevars"
