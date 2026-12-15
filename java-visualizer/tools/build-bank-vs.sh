@@ -5,6 +5,7 @@
 # לפני הבנייה כל שאלה נבדקת (tools/test/bank-check.sh — גם גרסת C#, אם יש dotnet).
 set -e
 cd "$(dirname "$0")/.."
+. tools/unz.sh   # unz: כמו unzip -qo ... -x ..., גם כשאין unzip (Git Bash של GitHub)
 [ -f release/dsviz.jar ] || sh tools/build-lib.sh
 [ "$SKIP_BANK_CHECK" = 1 ] || sh tools/test/bank-check.sh
 OUT=build/bank-vs
@@ -12,7 +13,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/bank" "$OUT/icons/topics"
 # נגד dsviz.jar של ההתקנה (VsSubmit, ExercisePipeline, RtlDialog, NestedDiagram...); BankStore ו-BankProgress — מ-eclipse-bank (בלי Eclipse)
 # הכניסה (dsviz-access.jar) בתוך התוספת, כמו CsSolution: גם כשה-dsviz.jar של ההתקנה ישן
 sh tools/build-access.sh > /dev/null
-(cd "$OUT" && unzip -qo ../access/dsviz-access.jar -x 'META-INF/*')
+(cd "$OUT" && unz ../access/dsviz-access.jar 'META-INF/*')
 # מפריד ה-classpath: ב-Windows (Git Bash — javac של Windows, ב-CI של dsviz-vs-matrix.yml) נקודה-פסיק, אחרת נקודתיים
 S=:; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) S=';' ;; esac
 javac ${JAVAC_FLAGS:---release 8} -encoding UTF-8 -nowarn -cp "$OUT${S}release/dsviz.jar" -d "$OUT" \
