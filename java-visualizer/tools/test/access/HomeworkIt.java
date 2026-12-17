@@ -311,7 +311,16 @@ public class HomeworkIt {
         check("עמדת מחשב (אותו קובץ התקדמות, שיעורי הבית עוד בו)", Account.claimStation(code, "מעבדה · עמדה 4").ok() && "station".equals(Submit.mode()), Submit.mode());
         ui(() -> { BankVsWindow.open(null, null); return null; });
         Thread.sleep(1200);
-        check("בעמדת מחשב — אף פעם לא כפתור שיעורי בית", !buttonShown() && ui(() -> BankVsWindow.current.homework == null), buttonText());
+        check("בעמדת מחשב — לא שיעורי הבית של התלמיד שהיה מחובר כאן (הם נשמרו לתלמיד, לא למחשב)", !buttonShown() && ui(() -> BankVsWindow.current.homework == null), buttonText());
+        // המורה שולחת שיעורי בית "למחשבי המעבדה": בעמדה — אותו כפתור במאגר, והרשימה עם השאלות
+        AccountIt.api("POST", "/v1/me/homework", tt, "{\"op\":\"save\",\"to\":\"stations\",\"items\":[\"queue-sum-even\",\"stack-sum-size\"],\"title\":\"תרגול בכיתה\",\"due\":\"\"}");
+        sync();
+        ui(() -> { BankVsWindow.current.refreshHomework(); return null; });
+        check("בעמדת מחשב: שיעורי הבית שנשלחו למחשבי המעבדה — הכפתור במאגר (" + buttonText() + ")", waitUi(() -> BankVsWindow.current.hwHolder.isVisible(), 5000)
+                && buttonShown() && buttonText().contains("2 שאלות להגשה"), buttonText());
+        clickButton();
+        check("בעמדת מחשב: לחיצה על הכפתור — רשימת השאלות של \"תרגול בכיתה\"", popupShown() && ui(() -> String.valueOf(BankVsWindow.current.homework.sheets.get(0).title)).equals("תרגול בכיתה"), "");
+        shot("h5-station-homework");
 
         for (Window w : Window.getWindows()) w.dispose();
         System.out.println("\n" + pass + " עברו, " + fail + " נכשלו");
