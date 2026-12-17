@@ -1232,6 +1232,15 @@ public final class Account {
 
     /** כמו post, עם כותרות נוספות — הכרטיס של מי ששולח (headersOf), לפעולות של המשתמש / העמדה (הגשה למורה) */
     static Result post(String path, Map<String, Object> body, Map<String, String> extra) {
+        return send("POST", path, body, extra);
+    }
+
+    /** קריאה (GET) עם הכרטיס של מי ששואל — לעמדת הניהול בתוכנה (אותן כתובות של הדף בדפדפן) */
+    static Result get(String path, Map<String, String> extra) {
+        return send("GET", path, null, extra);
+    }
+
+    private static Result send(String method, String path, Map<String, Object> body, Map<String, String> extra) {
         String base = serverUrl();
         if (base.isEmpty()) return new Result("error", "כתובת השרת לא מוגדרת.", null);
         HttpURLConnection c = null;
@@ -1240,14 +1249,17 @@ public final class Account {
             OsTrust.apply(c);   // סינון אינטרנט שבודק תעבורה מוצפנת (התעודה שלו במאגר של Windows)
             c.setConnectTimeout(10000);
             c.setReadTimeout(30000);
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            boolean post = !"GET".equals(method);
+            c.setRequestMethod(post ? "POST" : "GET");
+            c.setDoOutput(post);
+            if (post) c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("User-Agent", client.get());
             if (extra != null) for (Map.Entry<String, String> h : extra.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
-            byte[] out = Json.write(body).getBytes(StandardCharsets.UTF_8);
-            try (OutputStream o = c.getOutputStream()) { o.write(out); }
+            if (post) {
+                byte[] out = Json.write(body).getBytes(StandardCharsets.UTF_8);
+                try (OutputStream o = c.getOutputStream()) { o.write(out); }
+            }
             int code = c.getResponseCode();
             InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
             String text = in == null ? "" : readAll(in);
@@ -1399,6 +1411,61 @@ public final class Account {
         Map<String, Object> b = new LinkedHashMap<String, Object>();
         b.put("email", email);
         return post("/v1/teacher/student/release", b, headersOf(false));
+    }
+
+    // ------------------------------------------------------------------ עמדת הניהול בתוכנה (בלי דפדפן): הגשות, קוד, ציונים, שיעורי בית
+
+    /** המורה מחובר במחשב, והשרת יודע לענות לעמדת הניהול שבתוכנה ("desk") — אז מוצגים בה "שיעורי בית" ו"הגשות" */
+    public static boolean deskAvailable() {
+        return teacherInfo() != null && serverHas(false, "desk");
+    }
+
+    /** הכול בבת אחת: הכיתות, התלמידים (עם התקציר של ההגשות שלהם), מחשבי המעבדה, שיעורי הבית, וההגשות של היום מהעמדות */
+    public static Result deskData() {
+        if (!deskAvailable()) return new Result("none", "", null);
+        return get("/v1/me/console", headersOf(false));
+    }
+
+    /** ההגשות של תלמיד (student — המייל) או של מחשב מעבדה (station — המזהה), מהחדשה לישנה */
+    public static Result deskSubmissions(String student, String station) {
+        return get("/v1/me/submissions?" + (student != null && !student.isEmpty() ? "student=" + enc(student) : "station=" + enc(station)), headersOf(false));
+    }
+
+    /** הגשה אחת עם הקוד (body: submission, files[{path, text}], main). פתיחה מסמנת אותה כ"נצפתה" */
+    public static Result deskSubmission(String id) {
+        return get("/v1/me/submission?id=" + enc(id), headersOf(false));
+    }
+
+    /** ציון להגשה של תלמיד: 0–100, או null — הסרת הציון */
+    public static Result deskGrade(String id, Integer grade) {
+        Map<String, Object> b = new LinkedHashMap<String, Object>();
+        b.put("id", id);
+        b.put("grade", grade);
+        return post("/v1/me/submission/grade", b, headersOf(false));
+    }
+
+    /** שיעורי בית: op = save (to: students / stations, classId, items, title, due; id — עדכון) או delete (id) */
+    public static Result deskHomework(Map<String, Object> body) {
+        return post("/v1/me/homework", body, headersOf(false));
+    }
+
+    /** המאגר לבחירת שאלות: body.topics [{id, title}], body.questions [{id, title, topic, level}] */
+    public static Result deskBank() {
+        return get("/v1/me/bank", headersOf(false));
+    }
+
+    /** הנוסח של שאלה אחת מהמאגר (body.text), כמו שהתלמיד רואה אותה */
+    public static Result deskQuestion(String id, boolean cs) {
+        return get("/v1/me/bank?id=" + enc(id) + (cs ? "&lang=cs" : ""), headersOf(false));
+    }
+
+    /**
+     * עמדת מחשב (מחשב מעבדה): שיעורי הבית שהמורה שלח למחשבי המעבדה (body.homework — כמו אצל תלמיד; body.teacher). רק כשהשרת
+     * יודע ("stationHomework"); אחרת — status "none"
+     */
+    public static Result stationHomework() {
+        if (station() == null || !serverHas(true, "stationHomework")) return new Result("none", "", null);
+        return post("/v1/station/homework", new LinkedHashMap<String, Object>(), headersOf(true));
     }
 
     /** פותח את עמדת הניהול של המורה בדפדפן */

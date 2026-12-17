@@ -409,18 +409,42 @@ function byBank(s) {
   }
   return m;
 }
+/** שיעורי בית שנשלחו למחשבי המעבדה (עמדות המחשב של המורה) — ולא לתלמידים שהצטרפו בקוד */
+const forStations = hw => hw.to === 'stations';
 /** שיעורי הבית שניתנו לתלמיד: לכל התלמידים, או לכיתה שלו */
-const hwOf = s => hwList().filter(hw => !hw.classId || hw.classId === s.classId);
-/** שיעורי הבית שמוצגים בתיקייה: בכיתה — שלה ושל כולם; "בלי כיתה" — רק של כולם */
+const hwOf = s => hwList().filter(hw => !forStations(hw) && (!hw.classId || hw.classId === s.classId));
+/** שיעורי הבית שמוצגים בתיקייה: בכיתה — שלה ושל כולם; "בלי כיתה" — רק של כולם; של מחשבי המעבדה — רק ב"כל התלמידים" */
 function hwInFolder(f = S.folder) {
-  return hwList().filter(hw => f === 'all' || (f === '' ? !hw.classId : !hw.classId || hw.classId === f));
+  return hwList().filter(hw => f === 'all' || (!forStations(hw) && (f === '' ? !hw.classId : !hw.classId || hw.classId === f)));
 }
 /** התלמידים (פעילים, בתיקייה) ששיעורי הבית ניתנו להם */
 function hwStudents(hw, f = S.folder) {
+  if (forStations(hw)) return [];
   return inFolder(f).filter(s => !s.left && (!hw.classId || s.classId === hw.classId));
+}
+/** מי הגיש מעמדות המחשב שאלות משיעורי הבית האלה (היום — הגשה מעמדה נשמרת עד סוף היום): לכל מגיש (שם + עמדה) — ההגשה האחרונה לכל שאלה */
+function stationSubmitters(hw) {
+  const by = new Map();
+  for (const w of (data.stationWork || [])) {
+    if (!w.bankId || !hw.items.includes(w.bankId)) continue;
+    const key = w.station + '|' + String(w.who).trim().toLowerCase();
+    if (!by.has(key)) by.set(key, { key, who: w.who, station: w.station, stationName: w.stationName, work: new Map() });
+    const m = by.get(key).work;
+    if (!m.has(w.bankId)) m.set(w.bankId, w);   // stationWork ממוין מהחדש לישן
+  }
+  return [...by.values()].sort((a, b) => collator.compare(a.who, b.who));
 }
 /** כמה הגישו הכול / חלק, כמה הגשות מחכות לציון, וכמה עוד לא נפתחו */
 function hwStats(hw) {
+  if (forStations(hw)) {
+    const subs = stationSubmitters(hw);
+    let full = 0, part = 0, unseen = 0;
+    for (const x of subs) {
+      if (x.work.size === hw.items.length) full++; else part++;
+      for (const w of x.work.values()) if (!w.seen) unseen++;
+    }
+    return { n: subs.length, full, part, waiting: 0, unseen, stations: true };
+  }
   const list = hwStudents(hw);
   let full = 0, part = 0, waiting = 0, unseen = 0;
   for (const s of list) {
@@ -502,7 +526,8 @@ function openComposer(hw) {
   const last = remember('class');
   const known = id => id === '' || data.classes.some(c => c.id === id);
   const def = hw ? hw.classId : last !== null && known(last) ? last : S.folder !== 'all' && S.folder !== '' ? S.folder : '';
-  S.hwEdit = { id: hw ? hw.id : '', classId: def, items: hw ? hw.items.slice() : [], title: hw ? hw.title : '', due: hw ? hw.due : '', topic: '' };
+  S.hwEdit = { id: hw ? hw.id : '', to: hw ? (forStations(hw) ? 'stations' : 'students') : (remember('to') === 'stations' ? 'stations' : 'students'),
+    classId: def, items: hw ? hw.items.slice() : [], title: hw ? hw.title : '', due: hw ? hw.due : '', topic: '' };
   S.hwView = 'list'; S.hwAsk = null; S.open = null; S.cur = null; S.curData = null;
   if (hw) S.hwOpen = hw.id;
   render();
@@ -518,7 +543,7 @@ function composer() {
   const box = h('div', { class: 'hw-comp', id: 'hw-composer' });
   const redraw = () => { const n = composer(); box.replaceWith(n); return n; };
   box.append(h('div', { class: 'hw-comp-head' }, h('h3', null, ed.id ? 'עריכת שיעורי הבית' : 'שיעורי בית חדשים'),
-    h('span', { class: 'small muted' }, 'התלמידים רואים אותם בחלון מאגר התרגילים, עם כפתור שמוביל לשאלות. מגישים כרגיל ב"הגשה למורה".')));
+    h('span', { class: 'small muted' }, 'רואים אותם בחלון מאגר התרגילים, עם כפתור שמוביל לשאלות. מגישים כרגיל ב"הגשה למורה".')));
   if (!bank) {
     box.append(h('div', { class: 'empty' }, 'טוען את המאגר…'));
     loadBank().then(() => { if (box.isConnected) redraw(); });
@@ -532,8 +557,15 @@ function composer() {
   const title = h('input', { class: 'field sm hw-title-in', id: 'hw-title', maxlength: '40', value: ed.title, autocomplete: 'off',
     placeholder: 'שיעורי בית ' + dayMonth(new Date().toISOString()), 'aria-label': 'כותרת (לא חובה)' });
   title.oninput = () => { ed.title = title.value; };
+  // למי: התלמידים שהצטרפו בקוד המורה (מהבית / מהמחשב שלהם), או מחשבי המעבדה (עמדות המחשב — לשיעור בכיתה)
+  const toBtn = (id, label, tip) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(ed.to === id), id: 'hw-to-' + id, title: tip,
+    onclick: () => { ed.to = id; remember('to', id); const n = redraw().querySelector('#hw-to-' + id); if (n) n.focus(); } }, label);
   box.append(h('div', { class: 'hw-fields' },
-    h('label', { class: 'hw-f' }, h('span', null, 'לכיתה'), cls),
+    h('label', { class: 'hw-f' }, h('span', null, 'למי'), h('div', { class: 'seg', role: 'tablist', 'aria-label': 'למי לשלוח', id: 'hw-to' },
+      toBtn('students', `תלמידים (${data.students.filter(x => !x.left).length})`, 'התלמידים שהצטרפו אליך בקוד המורה — רואים את שיעורי הבית בכל מחשב שבו הם מחוברים'),
+      toBtn('stations', `מחשבי המעבדה (${data.stations.length})`, 'עמדות המחשב שלך — מי שיושב ליד המחשב רואה את השאלות, ומגיש עם השם שלו. ההגשות נשמרות עד סוף היום')))));
+  box.append(h('div', { class: 'hw-fields' },
+    ed.to === 'stations' ? null : h('label', { class: 'hw-f' }, h('span', null, 'לכיתה'), cls),
     h('label', { class: 'hw-f' }, h('span', null, 'להגשה עד'), due),
     h('label', { class: 'hw-f' }, h('span', null, 'כותרת'), title)));
   // הנושאים
@@ -582,18 +614,20 @@ function composer() {
   const n = ed.items.length, word = n === 1 ? 'שאלה אחת' : n + ' שאלות';
   const send = h('button', { type: 'button', class: 'btn sm primary', id: 'hw-send', disabled: !n }, ed.id ? `שמירת השינויים (${word})` : `שליחה לתלמידים (${word})`);
   send.onclick = () => busy(send, async () => {
-    const r = await api('POST', '/v1/me/homework', { op: 'save', id: ed.id || undefined, classId: ed.classId, items: ed.items, title: ed.title.trim(), due: ed.due });
-    remember('class', ed.classId);
-    const edited = !!ed.id, to = ed.classId ? 'לכיתה ' + className(ed.classId) : 'לכל התלמידים';
+    const st = ed.to === 'stations';
+    const r = await api('POST', '/v1/me/homework', { op: 'save', id: ed.id || undefined, to: ed.to, classId: st ? '' : ed.classId, items: ed.items, title: ed.title.trim(), due: ed.due });
+    if (!st) remember('class', ed.classId);
+    const edited = !!ed.id, to = st ? 'למחשבי המעבדה' : ed.classId ? 'לכיתה ' + className(ed.classId) : 'לכל התלמידים';
     // תיקייה שלא מציגה את שיעורי הבית האלה — עוברים ל"כל התלמידים", כדי לראות אותם
-    if (!(S.folder === 'all' || (S.folder === '' ? !ed.classId : !ed.classId || ed.classId === S.folder))) S.folder = 'all';
+    if (st || !(S.folder === 'all' || (S.folder === '' ? !ed.classId : !ed.classId || ed.classId === S.folder))) S.folder = 'all';
     S.hwEdit = null; S.hwOpen = r.id; S.hwView = 'list'; S.open = null; S.cur = null; S.curData = null;
     await reload(true);
     toast(edited ? 'השינויים נשמרו' : `שיעורי הבית נשלחו ${to} (${word})`);
   });
   box.append(h('div', { class: 'hw-send' }, send,
     h('button', { type: 'button', class: 'btn sm ghost', id: 'hw-cancel', onclick: () => { S.hwEdit = null; render(); } }, 'ביטול'),
-    ed.classId === '' && data.classes.length ? h('span', { class: 'small muted' }, 'לכל התלמידים — גם למי שבלי כיתה') : null));
+    ed.to === 'stations' ? h('span', { class: 'small muted' }, 'לכל מחשבי המעבדה שלך. ההגשות מהעמדות נשמרות עד סוף היום.')
+      : ed.classId === '' && data.classes.length ? h('span', { class: 'small muted' }, 'לכל התלמידים — גם למי שבלי כיתה') : null));
   return box;
 }
 
@@ -609,10 +643,13 @@ function hwListView() {
     out.push(h('button', { type: 'button', class: 'hw-row hw-grid', 'aria-expanded': String(open), 'data-id': hw.id,
       onclick: () => { S.hwOpen = open ? null : hw.id; S.open = null; S.cur = null; S.curData = null; S.hwAsk = null; if (S.hwEdit && S.hwEdit.id) S.hwEdit = null; render(); } },
       h('span', { class: 'hw-t' }, h('span', { class: 'hw-chev', 'aria-hidden': 'true' }, open ? '▾' : '◂'), h('b', null, hwTitle(hw)), newDot(st.unseen)),
-      h('span', { class: 'hw-c' }, hw.classId ? className(hw.classId) : 'כל התלמידים'),
+      h('span', { class: 'hw-c' }, forStations(hw) ? 'מחשבי המעבדה' : hw.classId ? className(hw.classId) : 'כל התלמידים'),
       h('span', { class: 'hw-n' }, hw.items.length === 1 ? 'שאלה אחת' : hw.items.length + ' שאלות'),
       h('span', { class: 'hw-d' }, hw.due ? [h('span', null, dueText(hw.due)), pastDue(hw) ? pill('orange', 'עבר המועד') : null] : h('span', { class: 'muted' }, '—')),
-      h('span', { class: 'hw-p', title: st.n ? `${st.full} הגישו את כל השאלות` + (st.part ? `, ${st.part} רק חלק` : '') + `, מתוך ${st.n} תלמידים` : 'אין תלמידים' },
+      st.stations
+        ? h('span', { class: 'hw-p', title: 'כמה הגישו היום מעמדות המחשב (הגשה מעמדה נשמרת עד סוף היום)' },
+          h('span', { class: 'hw-pt' }, st.n ? `הגישו היום ${st.n}` : 'עוד לא הגישו היום'), st.part && st.full ? h('span', { class: 'hw-part' }, `· ${st.full} את הכול`) : null)
+        : h('span', { class: 'hw-p', title: st.n ? `${st.full} הגישו את כל השאלות` + (st.part ? `, ${st.part} רק חלק` : '') + `, מתוך ${st.n} תלמידים` : 'אין תלמידים' },
         h('span', { class: 'bar' + (st.n && st.full === st.n ? ' ok' : '') }, h('span', { style: { width: pct + '%' } })),
         h('span', { class: 'hw-pt' }, `הגישו ${st.full} מתוך ${st.n}`), st.part ? h('span', { class: 'hw-part' }, `· ${st.part} בחלקן`) : null),
       h('span', { class: 'hw-w' }, st.waiting ? pill('purple', `ממתינות לציון ${st.waiting}`) : h('span', { class: 'muted' }, '—'))));
@@ -626,7 +663,7 @@ function hwPanel(hw) {
   const panel = h('div', { class: 'hw-panel', id: 'hw-panel' });
   if (S.hwEdit && S.hwEdit.id === hw.id) { panel.append(composer()); return panel; }
   panel.append(h('div', { class: 'hw-acts' },
-    h('span', { class: 'small muted' }, (hw.classId ? 'לכיתה ' + className(hw.classId) : 'לכל התלמידים') + ` · ניתנו ${ago(hw.createdAt)}` + (hw.due ? ` · להגשה עד ${dueText(hw.due)}` : ' · בלי מועד הגשה')),
+    h('span', { class: 'small muted' }, (forStations(hw) ? 'למחשבי המעבדה' : hw.classId ? 'לכיתה ' + className(hw.classId) : 'לכל התלמידים') + ` · ניתנו ${ago(hw.createdAt)}` + (hw.due ? ` · להגשה עד ${dueText(hw.due)}` : ' · בלי מועד הגשה')),
     h('span', { class: 'grow' }),
     h('button', { type: 'button', class: 'btn sm', id: 'hw-edit', onclick: () => openComposer(hw) }, 'עריכה'),
     h('button', { type: 'button', class: 'btn sm danger', id: 'hw-delete', onclick: () => { S.hwAsk = hw.id; render(); } }, 'מחיקה')));
@@ -641,7 +678,7 @@ function hwPanel(hw) {
     panel.append(h('div', { class: 'confirm' }, h('span', { class: 'grow' }, `למחוק את ״${hwTitle(hw)}״? נמחקים רק שיעורי הבית — ההגשות והציונים של התלמידים נשארים.`),
       go, h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { S.hwAsk = null; render(); } }, 'ביטול')));
   }
-  panel.append(hwGrid(hw));
+  panel.append(forStations(hw) ? stationGrid(hw) : hwGrid(hw));
   if (S.open) panel.append(detailPane());
   return panel;
 }
@@ -678,12 +715,39 @@ function hwGrid(hw) {
     h('div', { class: 'tablewrap gwrap' }, h('table', { class: 'gridt', id: 'hw-grid' }, h('thead', null, head), h('tbody', null, rows))));
 }
 
+/** שיעורי בית למחשבי המעבדה: שורה לכל מי שהגיש היום (השם שכתב ב"שם המגיש" + העמדה), עמודה לכל שאלה; לחיצה פותחת את הקוד */
+function stationGrid(hw) {
+  const subs = stationSubmitters(hw);
+  if (!subs.length) {
+    return h('div', { class: 'tablewrap' }, h('div', { class: 'empty', id: 'hw-st-empty' }, data.stations.length
+      ? 'עוד לא הגישו היום מעמדות המחשב. בכל מחשב במעבדה רואים את השאלות בחלון מאגר התרגילים, ומגישים ב"הגשה למורה" עם השם. ההגשות נשמרות עד סוף היום.'
+      : `עוד אין מחשבי מעבדה שמחוברים אליך. במחשב במעבדה בוחרים "עמדת מחשב" ומקלידים את הקוד ${data.teacher.code}.`));
+  }
+  const head = h('tr', null, h('th', { class: 'gname', scope: 'col' }, 'מי הגיש'), h('th', { class: 'gsum', scope: 'col' }, 'עמדה'),
+    h('th', { class: 'gsum', scope: 'col', title: 'כמה מהשאלות הוגשו' }, 'הגיש'),
+    hw.items.map(id => h('th', { class: 'gcol', scope: 'col' }, attachPreview(h('span', { class: 'gt' }, qTitle(id)), { source: 'bank', bankId: id }, 'java'),
+      h('span', { class: 'gc' }, String(subs.filter(x => x.work.has(id)).length)))));
+  const rows = subs.map(x => h('tr', null,
+    h('th', { class: 'gname', scope: 'row' }, h('span', { class: 'gn' }, x.who)),
+    h('td', { class: 'gsum' }, x.stationName || '—'),
+    h('td', { class: 'gsum' + (x.work.size === hw.items.length ? ' gfull' : '') }, `${x.work.size}/${hw.items.length}`),
+    hw.items.map(id => {
+      const w = x.work.get(id);
+      if (!w) return h('td', { class: 'gcell' }, h('span', { class: 'gno', title: 'לא הוגש' }, '–'));
+      const text = `${x.who} · ${qTitle(id)} · ${(RESULT[w.result] || RESULT.none)[1]} · ${ago(w.at)}` + (w.seen ? '' : ' · חדש');
+      return h('td', { class: 'gcell' }, h('button', { type: 'button', class: 'g ' + (RESULT[w.result] ? w.result : 'none') + (w.seen ? '' : ' new'),
+        'aria-current': String(S.cur === w.id), title: text, 'aria-label': text, onclick: () => openRow('st', x.station, w.id) }, MARK[w.result] || MARK.none));
+    })));
+  return h('div', { class: 'stack', style: { gap: '8px' } }, gridLegend(false),
+    h('div', { class: 'tablewrap gwrap' }, h('table', { class: 'gridt', id: 'hw-grid' }, h('thead', null, head), h('tbody', null, rows))));
+}
+
 /** "סיכום תלמידים": לכל תלמיד — כמה שאלות הגיש מכל מה שקיבל, באיחור, ממוצע, ופס קטן — ריבוע לכל שיעורי בית (החדשים מימין) */
 function hwSummary() {
   if (!hwList().length) return h('div', { class: 'tablewrap' }, h('div', { class: 'empty', id: 'hw-empty' }, hwEmpty()));
   const list = inFolder(S.folder).filter(s => !s.left);
   if (!list.length) return h('div', { class: 'tablewrap' }, h('div', { class: 'empty' }, S.folder === 'all' ? hwEmpty() : 'אין כאן תלמידים עדיין.'));
-  const hws = hwInFolder();
+  const hws = hwInFolder().filter(hw => !forStations(hw));
   const withClass = S.folder === 'all' && data.classes.length > 0;
   const rows = list.map(s => {
     const t = hwTotals(s);

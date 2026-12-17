@@ -33,10 +33,29 @@ final class BankSubmit {
 
     static void syncGrades() {
         try {
-            if (!"student".equals(Submit.mode())) return;
+            String mode = Submit.mode();
+            if ("station".equals(mode)) { applyStation(Account.stationHomework(), Submit.teacher()); return; }
+            if (!"student".equals(mode)) return;
             applyWork(Account.studentWork());
         } catch (Throwable ignored) {
             // בפעם הבאה
+        }
+    }
+
+    /**
+     * מחשב מעבדה: שיעורי הבית שהמורה שלח למחשבי המעבדה (Account.stationHomework). שרת שלא מכיר ("none") — אין; בלי אינטרנט —
+     * נשאר מה ששמור. נשמרים על BankHomework.STATION (לא על תלמיד)
+     */
+    static void applyStation(Account.Result r, String teacher) {
+        if ("none".equals(r.status)) {
+            // רק מה שנשמר למחשב המעבדה — לא שיעורי בית של תלמיד שהתחבר כאן קודם (הם נעלמים לבד: התלמיד השמור שונה)
+            if (BankHomework.STATION.equals(Json.str(BankProgress.get().homeworkData().get("student")))) BankProgress.get().clearHomework();
+            return;
+        }
+        if (!r.ok()) return;
+        if (r.body.get("homework") instanceof List) {
+            String t = teacher == null || teacher.isEmpty() ? Json.str(Json.obj(r.body.get("teacher")).get("name")) : teacher;
+            BankProgress.get().syncHomework(t, BankHomework.STATION, Json.arr(r.body.get("homework")));
         }
     }
 

@@ -13,7 +13,8 @@ import java.util.Set;
  * Swing), בלי ממשק: מה הגיע מהשרת (BankSubmit.syncGrades — באותה בקשה של הציונים; נשמר בקובץ ההתקדמות, ולכן מוצג גם בלי אינטרנט),
  * אילו שאלות עוד לא הוגשו, והטקסטים של הכפתור ושל הרשימה.
  *
- * רק לתלמיד שמחובר בעצמו ומשויך למורה (Submit.mode() = "student") — אף פעם לא בעמדת מחשב של הכיתה. שאלה שהתלמיד הגיש מהמחשב
+ * לתלמיד שמחובר בעצמו ומשויך למורה (Submit.mode() = "student") — שיעורי הבית שהמורה שלח לתלמידים; ובעמדת מחשב של הכיתה
+ * (Submit.mode() = "station") — אלה שהמורה שלח "למחשבי המעבדה" (שם אין ציונים, וההגשות נשמרות אצל המורה עד סוף היום). שאלה שהתלמיד הגיש מהמחשב
  * הזה ("הגשה למורה") נחשבת "הוגשה" מיד — עוד לפני שהשרת יודע; הבדיקה הבאה מול השרת מאשרת. הגשה ששמורה במחשב ומחכה לאינטרנט
  * (Submit — תיבת היוצא) מוצגת כ"נשמר במחשב — יישלח כשיהיה אינטרנט": לא "להגשה" ולא "הוגש"; כשהיא נשלחת — "✓ הוגש".
  * בלי שיעורי בית (או מול שרת ישן שלא מכיר אותם) — current() מחזיר null, והחלון נראה בדיוק כמו קודם.
@@ -51,6 +52,9 @@ final class BankHomework {
         }
     }
 
+    /** "התלמיד" ששיעורי הבית של מחשב מעבדה נשמרים עליו (במקום מייל) — כך תלמיד שמתחבר באותו מחשב לא רואה אותם, ולהפך */
+    static final String STATION = "@station";
+
     /** לבדיקות בלי שרת (חלון ה-SWT לבד): המורה של התלמיד, כאילו Submit.mode() = "student" */
     static volatile String teacherForTest;
 
@@ -71,10 +75,17 @@ final class BankHomework {
         String t = teacherForTest, student = "";
         if (t == null) {
             try {
-                if (!"student".equals(Submit.mode())) return null;
-                t = Submit.teacher();
-                Account.Access a = Account.current();
-                student = a == null ? "" : a.email;
+                String mode = Submit.mode();
+                if ("station".equals(mode)) {
+                    // מחשב מעבדה: שיעורי בית שהמורה שלח "למחשבי המעבדה" (BankSubmit.syncGrades — Account.stationHomework)
+                    t = Submit.teacher();
+                    student = STATION;
+                } else {
+                    if (!"student".equals(mode)) return null;
+                    t = Submit.teacher();
+                    Account.Access a = Account.current();
+                    student = a == null ? "" : a.email;
+                }
             } catch (Throwable e) {
                 return null;   // בלי הכניסה (ספרייה חסרה) — בלי שיעורי בית
             }

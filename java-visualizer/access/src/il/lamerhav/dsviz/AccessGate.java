@@ -892,6 +892,10 @@ public final class AccessGate {
         final Roster roster = new Roster(this, Account.CLASSROOM);
         /** החלון נמדד (fitWindow) כשהרשימות מוצגות / מוסתרות */
         private boolean sizedWithRoster;
+        /** "הגשות התלמידים" / "שיעורי בית" (TeacherDesk) — מוצגים כשהשרת יודע לענות לעמדת הניהול שבתוכנה */
+        private final JPanel deskRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        private final JLabel deskNote = text(" ", 13, false, MUTED);
+        private final JButton openWeb = secondary("פתח עמדת ניהול בדפדפן");
         private int releasesLeft = -1;
         private String codeText = "";
         /** לבדיקות: כמה פעמים הנתונים נטענו מחדש מהשרת */
@@ -964,21 +968,36 @@ public final class AccessGate {
             root.add(roster, BorderLayout.CENTER);
 
             JPanel bottom = column();
-            bottom.add(text(Account.CLASSROOM ? "ההגשות, הציונים והכיתות — בעמדת הניהול בדפדפן." : "קניית עמדות ושאר הפעולות — בעמדת הניהול בדפדפן.", 13, false, MUTED));
+            // "הגשות התלמידים" ו"שיעורי בית" — כאן בתוכנה, בלי דפדפן (TeacherDesk); רק כשהשרת יודע לענות ("desk")
+            deskNote.putClientProperty("dsviz.id", "desk-note");
+            bottom.add(deskNote);
+            bottom.add(Box.createVerticalStrut(8));
+            deskRow.setOpaque(false);
+            deskRow.setAlignmentX(Component.RIGHT_ALIGNMENT);
+            JButton subs = primary("הגשות התלמידים"), hw = primary("שיעורי בית");
+            subs.putClientProperty("dsviz.id", "open-subs");
+            hw.putClientProperty("dsviz.id", "open-hw");
+            subs.setToolTipText("מי הגיש, הקוד של כל הגשה, תוצאת בדיקת ההרצה, וציון");
+            hw.setToolTipText("שליחת שאלות מהמאגר לתלמידים או למחשבי המעבדה, ומעקב מי הגיש");
+            subs.addActionListener(e -> TeacherDesk.open(this, "subs"));
+            hw.addActionListener(e -> TeacherDesk.open(this, "hw"));
+            deskRow.add(hw);
+            deskRow.add(subs);
+            bottom.add(deskRow);
             bottom.add(Box.createVerticalStrut(10));
             JPanel row = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
             row.setOpaque(false);
             row.setAlignmentX(Component.RIGHT_ALIGNMENT);
-            JButton open = primary("פתח עמדת ניהול בדפדפן");
-            open.addActionListener(e -> Account.openManagement());
+            openWeb.addActionListener(e -> Account.openManagement());
             JButton out = secondary("התנתקות");
             out.addActionListener(e -> signOut(this, null));
             JButton close = secondary("סגירה");
             close.addActionListener(e -> dispose());
-            row.add(open);
+            row.add(openWeb);
             row.add(out);
             row.add(close);
             bottom.add(row);
+            showDesk();
             root.add(bottom, BorderLayout.SOUTH);
             root.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
             setContentPane(root);
@@ -1049,6 +1068,14 @@ public final class AccessGate {
                 copy.setEnabled(!codeText.isEmpty());
             }
             refit();
+        }
+
+        /** הכפתורים של עמדת הניהול שבתוכנה — לפי מה שהשרת יודע עכשיו (מתעדכן אחרי כל בדיקה מול השרת) */
+        void showDesk() {
+            boolean desk = Account.CLASSROOM && Account.deskAvailable();
+            deskRow.setVisible(desk);
+            deskNote.setText(RLM + (desk ? "ההגשות, הקוד, הציונים ושיעורי הבית — כאן בתוכנה. כיתות וקניית עמדות — בעמדת הניהול בדפדפן."
+                    : Account.CLASSROOM ? "ההגשות, הציונים והכיתות — בעמדת הניהול בדפדפן." : "קניית עמדות ושאר הפעולות — בעמדת הניהול בדפדפן."));
         }
 
         /** כמה הגשות חדשות מחכות למורה (מתלמידים וממחשבי המעבדה), או שאין. בלי תשובה מהשרת — השורה מוסתרת */
@@ -1146,6 +1173,7 @@ public final class AccessGate {
                     if (!isDisplayable()) return;
                     Map<String, Object> info = Account.teacherInfo();
                     if (online || info == null) fill(info);
+                    showDesk();
                     showFresh(info == null ? null : summary);
                     showLists(panel, info != null);
                     reloads++;

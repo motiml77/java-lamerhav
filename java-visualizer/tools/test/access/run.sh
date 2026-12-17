@@ -8,6 +8,7 @@
 #   AccountIt      — עמדה / מורה / תלמיד מול השרת המקומי והאמולטור
 #   GateUi         — מסך הכניסה (Swing, ב-xvfb)
 #   TeacherPanelIt — עמדת הניהול של המורה והתנתקות (Swing, ב-xvfb)
+#   TeacherDeskIt  — "עבודות התלמידים" בתוך התוכנה (TeacherDesk): שיעורי בית לתלמידים / למחשבי המעבדה, מי הגיש, הקוד, ציון — מקצה לקצה
 #   SubmitIt       — "הגשה למורה" מחלון השאלה (BankVsFloat): בדיקת ההרצה, השליחה, מה שהמורה רואה, "סיימתי", עמדה, בלי אינטרנט
 #   BankHomeworkTest — שיעורי בית: הלוגיקה המשותפת (BankHomework / BankProgress / BankSubmit.applyWork), בלי שרת
 #   HomeworkIt     — שיעורי בית בחלון המאגר (BankVsWindow, Swing, ב-xvfb): בלי / זוהר / רגוע, הרשימה, בחירה, C#, עמדה
@@ -91,7 +92,7 @@ PORT=8787 ADMIN_EMAILS=motiml77@gmail.com node "${ACC_SERVER_ROOT:-$R}/worker/to
 DEV=$!
 trap 'kill $DEV 2>/dev/null' EXIT
 for i in $(seq 100); do curl -s "$SERVER/v1/access/config" > /dev/null && break; sleep 0.2; done
-for t in AccountIt GateUi TeacherPanelIt SubmitIt HomeworkIt OutboxIt ShareIt AutomataIt; do
+for t in AccountIt GateUi TeacherPanelIt TeacherDeskIt SubmitIt HomeworkIt OutboxIt ShareIt AutomataIt; do
     case " ${ACC_ONLY:-$t} " in *" $t "*) ;; *) continue ;; esac   # ACC_ONLY="ShareIt AutomataIt" — רק אלה
     echo "=== $t"
     case $t in

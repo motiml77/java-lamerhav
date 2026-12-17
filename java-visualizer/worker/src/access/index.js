@@ -298,7 +298,9 @@ export async function resolveToken(env, token, machine, caps) {
  * (באותה תשובה של /v1/student/work). התוסף מציג את הכפתור רק כשהשרת אמר
  * שהוא יודע — כך גרסה חדשה של התוסף מול שרת ישן (או שרת שבו ההגשה כבויה) לא מציגה כפתור שלא עובד
  */
-const FEATURES = ['submit', 'summary', 'grades', 'panel', 'homework'];
+// desk — עמדת הניהול בתוכנה עושה הכול בלי דפדפן (ההגשות, הקוד, הציונים, שיעורי הבית: אותן פעולות של /v1/me/* עם כרטיס המורה);
+// stationHomework — שיעורי בית שנשלחו למחשבי המעבדה (POST /v1/station/homework)
+const FEATURES = ['submit', 'summary', 'grades', 'panel', 'homework', 'desk', 'stationHomework'];
 
 async function accessReply(env, r, extra) {
   const s = await settings(env);

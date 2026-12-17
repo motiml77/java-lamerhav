@@ -392,14 +392,16 @@ await test('שיעורי בית: המורה נותן לכיתה / לכל התל�
   hwAll = all.body.id;
   // במסמך: רק המזהים (בלי שמות / נוסח / מה הוגש)
   const doc = await rawDoc('homework/' + hwA);
-  assert.deepEqual(Object.keys(doc.fields).sort(), ['classId', 'createdAt', 'due', 'items', 'teacher', 'title', 'updatedAt']);
+  assert.deepEqual(Object.keys(doc.fields).sort(), ['classId', 'createdAt', 'due', 'items', 'teacher', 'title', 'to', 'updatedAt']);
+  assert.equal(doc.fields.to.stringValue, 'students', 'בלי בחירה — לתלמידים');
   assert.deepEqual(doc.fields.items.arrayValue.values.map(v => v.stringValue), ['queue-sum-even', 'stack-sum-size'], 'בלי כפילות');
   const c = await call('GET', '/v1/me/console', { token: sara });
   assert.deepEqual(c.body.homework.map(h => h.id), [hwAll, hwA], 'מהחדש לישן');
   const h = c.body.homework.find(x => x.id === hwA);
   assert.deepEqual({ title: h.title, classId: h.classId, items: h.items, due: h.due }, { title: 'חזרה על תור', classId: classA, items: ['queue-sum-even', 'stack-sum-size'], due: '2026-12-03' });
   assert.ok(h.createdAt);
-  assert.deepEqual(Object.keys(h).sort(), ['classId', 'createdAt', 'due', 'id', 'items', 'title']);
+  assert.deepEqual(Object.keys(h).sort(), ['classId', 'createdAt', 'due', 'id', 'items', 'title', 'to']);
+  assert.equal(h.to, 'students');
   assert.equal(c.body.homework.find(x => x.id === hwAll).classId, '');
   assert.equal((await call('GET', '/v1/me/console', { token: david })).body.homework.length, 0, 'בידוד: מורה אחר לא רואה');
 });
@@ -785,6 +787,74 @@ await test('עמדת הניהול בתוכנה (מורה מחובר במחשב):
     assert.match(rel.body.error, /בקשה להנהלה/);
   }
   assert.equal((await call('POST', '/v1/teacher/station/release', { headers: plugin(t), body: { id: 'nope' } })).status, 404);
+});
+
+await test('עמדת הניהול בתוכנה בלי דפדפן (כרטיס המורה במחשב): ההגשות, הקוד, ציון, המאגר ושיעורי בית — לתלמידים או למחשבי המעבדה', async () => {
+  const t = await signInPlugin('sara@test.dev', 'teacher', 'שרה כהן');
+  assert.ok((await call('POST', '/v1/access/check', { body: { token: t.token, machine: t.machine } })).body.features.includes('desk'), 'השרת מודיע לתוסף שהוא יודע (desk)');
+  // אותן כתובות של הדף, עם הכרטיס של המורה במחשב (בלי Authorization)
+  const c = await call('GET', '/v1/me/console', { headers: plugin(t) });
+  assert.equal(c.status, 200, JSON.stringify(c.body).slice(0, 200));
+  assert.equal(c.body.teacher.email, 'sara@test.dev');
+  assert.ok(Array.isArray(c.body.students) && Array.isArray(c.body.stations) && Array.isArray(c.body.homework) && Array.isArray(c.body.stationWork));
+  const bank = await call('GET', '/v1/me/bank', { headers: plugin(t) });
+  assert.ok(bank.body.topics.length >= 5 && bank.body.questions.length >= 100 && bank.body.questions.every(q => q.id && q.title && q.topic), 'המאגר: נושאים ושאלות, בלי הנוסח');
+  assert.ok(!JSON.stringify(bank.body.questions[0]).includes('sections'));
+  const one = await call('GET', '/v1/me/bank?id=queue-sum-even', { headers: plugin(t) });
+  assert.ok(one.status === 200 && one.body.title && one.body.text.length > 30, 'הנוסח של שאלה אחת');
+  assert.equal((await call('GET', '/v1/me/bank?id=no-such', { headers: plugin(t) })).status, 404);
+  // מחשב מעבדה של שרה
+  const m = machine();
+  const cl = await call('POST', '/v1/station/claim', { body: { code: codes['sara@test.dev'], name: 'מעבדה 7 · מחשב 1', machine: m, client: 'test' } });
+  assert.equal(cl.body.status, 'ok', JSON.stringify(cl.body));
+  const lab = { token: cl.body.token, machine: m }, sid = cl.body.token.split('.')[1];
+  assert.ok((await call('POST', '/v1/access/check', { body: { token: lab.token, machine: lab.machine } })).body.features.includes('stationHomework'));
+  assert.deepEqual((await call('POST', '/v1/station/homework', { headers: plugin(lab), body: {} })).body.homework, [], 'עוד אין');
+  // שיעורי בית למחשבי המעבדה — מהתוכנה. בלי כיתה (גם אם נשלחה)
+  const hs = await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'save', to: 'stations', classId: 'whatever', items: ['queue-sum-even', 'stack-sum-size'], title: 'בכיתה', due: '' } });
+  assert.equal(hs.status, 200, JSON.stringify(hs.body));
+  const doc = await rawDoc('homework/' + hs.body.id);
+  assert.equal(doc.fields.to.stringValue, 'stations');
+  assert.equal(doc.fields.classId.stringValue, '');
+  const got = (await call('POST', '/v1/station/homework', { headers: plugin(lab), body: {} })).body;
+  assert.equal(got.teacher.name, 'שרה כהן');
+  assert.deepEqual(got.homework.map(h => [h.id, h.title, h.items.map(i => [i.bankId, i.done])]), [[hs.body.id, 'בכיתה', [['queue-sum-even', false], ['stack-sum-size', false]]]]);
+  assert.ok(got.homework[0].items[0].title && got.homework[0].items[0].topic, 'השם והנושא מהמאגר');
+  // התלמידים של שרה לא רואים אותם; ושיעורי בית לתלמידים לא מגיעים למחשב המעבדה
+  assert.ok(!(await call('POST', '/v1/student/work', { headers: plugin(noam), body: {} })).body.homework.some(h => h.id === hs.body.id), 'לא אצל התלמיד');
+  const forKids = await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'save', to: 'students', items: ['tree-count-sum'] } });
+  assert.equal(forKids.status, 200);
+  assert.ok((await call('POST', '/v1/student/work', { headers: plugin(noam), body: {} })).body.homework.some(h => h.id === forKids.body.id), 'אצל התלמיד');
+  assert.deepEqual((await call('POST', '/v1/station/homework', { headers: plugin(lab), body: {} })).body.homework.map(h => h.id), [hs.body.id], 'לא במחשב המעבדה');
+  // הגשה מהמחשב במעבדה → "הוגשה" אצל המחשב, ואצל המורה ב-stationWork (מי, איזו שאלה) — והקוד נפתח מהתוכנה
+  const sub = await call('POST', '/v1/submit', { headers: plugin(lab), body: { who: 'דנה לוי', exercise: { source: 'bank', bankId: 'queue-sum-even', title: 'סכום הזוגיים' },
+    files: [{ path: 'T.java', text: 'class T {}' }], main: 'T.java', check: { ran: true, compiles: true, output: '4', expected: '4', outputMatch: true } } });
+  assert.equal(sub.status, 200, JSON.stringify(sub.body));
+  assert.deepEqual((await call('POST', '/v1/station/homework', { headers: plugin(lab), body: {} })).body.homework[0].items.map(i => i.done), [true, false]);
+  const c2 = (await call('GET', '/v1/me/console', { headers: plugin(t) })).body;
+  const sw = c2.stationWork.find(w => w.id === sub.body.id);
+  assert.deepEqual({ station: sw.station, stationName: sw.stationName, who: sw.who, bankId: sw.bankId, result: sw.result, seen: sw.seen },
+    { station: sid, stationName: 'מעבדה 7 · מחשב 1', who: 'דנה לוי', bankId: 'queue-sum-even', result: 'ok', seen: false });
+  assert.equal(c2.homework.find(h => h.id === hs.body.id).to, 'stations');
+  assert.equal(c2.homework.find(h => h.id === forKids.body.id).to, 'students');
+  const list = await call('GET', '/v1/me/submissions?station=' + sid, { headers: plugin(t) });
+  assert.ok(list.body.submissions.some(x => x.id === sub.body.id));
+  const open = await call('GET', '/v1/me/submission?id=' + sub.body.id, { headers: plugin(t) });
+  assert.equal(open.body.files[0].text, 'class T {}');
+  // ציון — מהתוכנה, באותה כתובת (להגשה ממחשב מעבדה אין ציון: היא נמחקת בסוף היום)
+  const g = await call('POST', '/v1/me/submission/grade', { headers: plugin(t), body: { id: sub.body.id, grade: 88 } });
+  assert.equal(g.body.code, 'station', JSON.stringify(g.body));
+  // רק מורה: תלמיד / מחשב מעבדה / בלי כרטיס / מורה אחר
+  assert.equal((await call('GET', '/v1/me/console', { headers: plugin(noam) })).status, 403, 'תלמיד');
+  assert.equal((await call('GET', '/v1/me/console', { headers: plugin(lab) })).status, 403, 'מחשב מעבדה');
+  assert.equal((await call('GET', '/v1/me/console', {})).status, 401);
+  assert.equal((await call('POST', '/v1/station/homework', { headers: plugin(t), body: {} })).status, 403, 'רק עמדת מחשב');
+  const other = await signInPlugin('david@test.dev', 'teacher', 'דוד לוי', []);   // בלי caps: דוד נשאר "מורה שלא השתמש בגרסה עם מרכז הבקרה" (נבדק בהמשך)
+  assert.equal((await call('GET', '/v1/me/submission?id=' + sub.body.id, { headers: plugin(other) })).status, 404, 'מורה אחר לא פותח');
+  assert.equal((await call('POST', '/v1/me/homework', { headers: plugin(other), body: { op: 'delete', id: hs.body.id } })).status, 404, 'מורה אחר לא מוחק');
+  // ניקוי
+  for (const id of [hs.body.id, forKids.body.id]) assert.equal((await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'delete', id } })).status, 200);
+  assert.deepEqual((await call('POST', '/v1/station/homework', { headers: plugin(lab), body: {} })).body.homework, []);
 });
 
 await test('מעבר לתשלום: גם תלמיד רשום שכבר מחובר נדרש לשלם (pay); מי שעוד לא נרשם — קודם ההרשמה (בחינם), ואז התשלום', async () => {
