@@ -142,6 +142,20 @@ public class TeacherDeskIt {
         ui(() -> { c1.questionList.setSelectedIndex(0); c1.toggle(q1); c1.toggle(q2); c1.due.setText("8.1"); c1.title.setText("חזרה למבחן"); return null; });
         GateUi.waitUntil(() -> c1.preview.getText().contains(q1Title), 10000);
         check("השאלה שנבחרה מוצגת כמו שהתלמיד רואה אותה (הנוסח מהמאגר)", c1.preview.getText().contains(q1Title) && c1.preview.getText().length() > q1Title.length() + 20);
+        GateUi.waitUntil(() -> TeacherDesk.bankFull != null, 15000);
+        ui(() -> { c1.questionList.clearSelection(); c1.questionList.setSelectedIndex(0); return null; });
+        GateUi.waitUntil(() -> c1.preview.getText().contains("\n\nא. "), 10000);
+        check("העותק המלא של המאגר נטען פעם אחת — השאלה מוצגת מיד, עם הסעיפים (כרטיס לכל סעיף, והציורים)",
+                TeacherDesk.bankFull != null && c1.preview.getText().contains("\n\nא. ") && c1.preview.getComponentCount() >= 3);
+        ui(() -> { c1.search.setText("עץ"); return null; });
+        boolean allTrees = c1.questions.size() > 0;
+        for (int i = 0; i < c1.questions.size(); i++) allTrees &= Json.str(c1.questions.get(i).get("title")).contains("עץ");
+        check("חיפוש בכל המאגר: רק שאלות שבשם שלהן \"עץ\" (" + c1.questions.size() + ")", allTrees && c1.topicList.getSelectedIndex() < 0);
+        ui(() -> { c1.search.setText(""); c1.topicList.setSelectedIndex(0); c1.levelFilter.setSelectedIndex(1); return null; });
+        boolean allEasy = c1.questions.size() > 0;
+        for (int i = 0; i < c1.questions.size(); i++) allEasy &= "easy".equals(Json.str(c1.questions.get(i).get("level")));
+        check("סינון לפי רמה: רק השאלות הקלות של הנושא", allEasy);
+        ui(() -> { c1.levelFilter.setSelectedIndex(0); return null; });
         check("נבחרו שתי שאלות — הכפתור \"שליחה לתלמידים (2 שאלות)\"", c1.send.isEnabled() && c1.send.getText().contains("שליחה לתלמידים (2 שאלות)"));
         GateUi.shot(c1, "desk-2-compose-students");
         TeacherPanelIt.clickId(c1, "hw-send");

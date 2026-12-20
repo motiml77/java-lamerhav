@@ -1460,6 +1460,32 @@ public final class Account {
     }
 
     /**
+     * העותק של המאגר שבשרת (‎/static/bank-preview.json‎ — הנוסח והציורים של כל השאלות, בלי ההצעות לפתרון; אותו קובץ שעמדת
+     * הניהול בדפדפן מציגה ממנו): מזהה → {title, topic, level, java: {q}, cs: {q}}. נטען פעם אחת, כדי שהבחירה של שאלות לשיעורי
+     * בית תציג כל שאלה מיד. null — לא נטען (אין חיבור / שרת ישן)
+     */
+    public static Map<String, Object> bankPreview() {
+        String base = serverUrl();
+        if (base.isEmpty()) return null;
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(base + "/static/bank-preview.json").openConnection();
+            OsTrust.apply(c);
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("User-Agent", client.get());
+            if (c.getResponseCode() != 200) return null;
+            Object j = Json.parse(readAll(c.getInputStream()));
+            return j instanceof Map ? Json.obj(j) : null;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /**
      * עמדת מחשב (מחשב מעבדה): שיעורי הבית שהמורה שלח למחשבי המעבדה (body.homework — כמו אצל תלמיד; body.teacher). רק כשהשרת
      * יודע ("stationHomework"); אחרת — status "none"
      */

@@ -21,6 +21,7 @@ import java.util.Set;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -223,7 +224,25 @@ final class TeacherDesk extends JDialog {
         });
     }
 
+    /** העותק המלא של המאגר (הנוסח והציורים) — פעם אחת לכל התוכנה, ברקע (Account.bankPreview); null — עוד לא / לא נטען */
+    static volatile Map<String, Object> bankFull;
+    private static volatile boolean bankFullLoading;
+
+    private static void loadBankFull(final Runnable then) {
+        if (bankFull != null || bankFullLoading) return;
+        bankFullLoading = true;
+        Thread t = new Thread(() -> {
+            Map<String, Object> m = Account.bankPreview();
+            if (m != null) bankFull = m;
+            bankFullLoading = false;
+            if (m != null && then != null) SwingUtilities.invokeLater(then);
+        }, "dsviz-teacher-bank");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private void loadBank(final Runnable then) {
+        loadBankFull(() -> { if (composer != null) composer.showQuestion(); });
         bg(Account::deskBank, r -> {
             if (!r.ok()) return;
             bankTopics = Json.arr(r.body.get("topics"));
@@ -867,25 +886,35 @@ final class TeacherDesk extends JDialog {
         final JToggleButton toStudents = tab("תלמידים", "hw-to-students"), toStations = tab("מחשבי המעבדה", "hw-to-stations");
         final JComboBox<String> cls = new JComboBox<String>();
         private final List<String> classIds = new ArrayList<String>();
-        final JTextField due = new JTextField(9), title = new JTextField(18);
+        final JTextField due = new JTextField(9), title = new JTextField(18), search = new JTextField(14);
+        final JComboBox<String> levelFilter = new JComboBox<String>(new String[] { RLM + "כל הרמות", RLM + "קל", RLM + "בינוני", RLM + "קשה" });
         final DefaultListModel<Map<String, Object>> topics = new DefaultListModel<Map<String, Object>>();
         final JList<Map<String, Object>> topicList = new JList<Map<String, Object>>(topics);
         final DefaultListModel<Map<String, Object>> questions = new DefaultListModel<Map<String, Object>>();
         final JList<Map<String, Object>> questionList = new JList<Map<String, Object>>(questions);
-        final JTextArea preview = area(false);
+        /** הנוסח של השאלה שנבחרה, כמו אצל התלמיד (DeskQuestionView) */
+        final DeskQuestionView preview = new DeskQuestionView();
+        private final JScrollPane previewScroll = new JScrollPane(preview);
         final Set<String> chosen = new LinkedHashSet<String>();
-        private final JLabel picked = AccessGate.text(" ", 13, false, MUTED), error = AccessGate.text(" ", 13, true, RED), toNote = AccessGate.text(" ", 12, false, MUTED);
+        /** הנוסח שכבר הגיע מהשרת (כשהעותק המלא של המאגר לא נטען): מזהה → {title, text} */
+        private final Map<String, Map<String, Object>> fetched = new java.util.HashMap<String, Map<String, Object>>();
+        private final JLabel error = AccessGate.text(" ", 13, true, RED), toNote = AccessGate.text(" ", 12, false, MUTED),
+                listNote = AccessGate.text(" ", 12, false, MUTED);
+        /** "נבחרו": תווית לכל שאלה שנבחרה, עם ✕ להסרה */
+        private final JPanel pickedRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 4));
+        private final JLabel picked = AccessGate.text(" ", 13, true, INK);
         final JButton send = AccessGate.primary("שליחה");
         private final JLabel clsLabel = AccessGate.text("לכיתה:", 14, true, INK);
 
         Composer() {
             super(TeacherDesk.this, "שיעורי בית חדשים", ModalityType.APPLICATION_MODAL);
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+            loadBankFull(this::showQuestion);
             JPanel root = new JPanel(new BorderLayout(0, 12));
             root.setBackground(AccessGate.PAGE);
             root.setBorder(BorderFactory.createEmptyBorder(16, 20, 14, 20));
 
-            // למי, עד מתי, כותרת
+            // ---- הכותרת, ומי מקבל / עד מתי / כותרת — בכרטיס אחד
             int kids = 0;
             for (Map<String, Object> s : maps("students")) if (!Boolean.TRUE.equals(s.get("left"))) kids++;
             toStudents.setText(RLM + "תלמידים (" + kids + ")");
@@ -904,74 +933,82 @@ final class TeacherDesk extends JDialog {
             }
             cls.putClientProperty("dsviz.id", "hw-class");
             due.putClientProperty("dsviz.id", "hw-due");
+            due.putClientProperty("JTextField.placeholderText", "למשל 8.1");
             due.setToolTipText("לא חובה. למשל 8.1 או 8.1.2027");
             title.putClientProperty("dsviz.id", "hw-title");
+            title.putClientProperty("JTextField.placeholderText", "שיעורי בית והתאריך של היום");
             title.setToolTipText("לא חובה. בלי כותרת: \"שיעורי בית\" והתאריך של היום");
             JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
             row1.setOpaque(false);
-            row1.add(AccessGate.text("למי שולחים:", 14, true, INK));
+            row1.add(label("למי שולחים"));
             row1.add(toStudents);
             row1.add(toStations);
-            row1.add(Box.createHorizontalStrut(10));
+            row1.add(Box.createHorizontalStrut(14));
             row1.add(clsLabel);
             row1.add(cls);
             JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
             row2.setOpaque(false);
-            row2.add(AccessGate.text("להגשה עד (לא חובה):", 14, true, INK));
+            row2.add(label("להגשה עד"));
             row2.add(due);
-            row2.add(AccessGate.text("למשל 8.1", 12, false, MUTED));
-            row2.add(Box.createHorizontalStrut(10));
-            row2.add(AccessGate.text("כותרת (לא חובה):", 14, true, INK));
+            row2.add(AccessGate.text("(לא חובה)", 12, false, MUTED));
+            row2.add(Box.createHorizontalStrut(14));
+            row2.add(label("כותרת"));
             row2.add(title);
+            row2.add(AccessGate.text("(לא חובה)", 12, false, MUTED));
+            AccessGate.Rounded settings = new AccessGate.Rounded(Color.WHITE, LINE, 16);
+            settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
+            settings.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+            for (JComponent c : new JComponent[] { row1, toNote, row2 }) c.setAlignmentX(Component.RIGHT_ALIGNMENT);
+            settings.add(row1);
+            settings.add(Box.createVerticalStrut(4));
+            settings.add(indent(toNote));
+            settings.add(Box.createVerticalStrut(10));
+            settings.add(row2);
             JPanel head = AccessGate.column();
-            head.add(AccessGate.text("שיעורי בית חדשים", 19, true, INK));
+            JLabel h1 = AccessGate.text("שיעורי בית חדשים", 21, true, INK);
+            head.add(h1);
+            head.add(AccessGate.text("בוחרים למי לשלוח, ומסמנים עד " + MAX_ITEMS + " שאלות מהמאגר. בצד שמאל — השאלה בדיוק כמו שהתלמיד יראה אותה.", 13, false, MUTED));
             head.add(Box.createVerticalStrut(10));
-            head.add(row1);
-            head.add(Box.createVerticalStrut(4));
-            head.add(toNote);
-            head.add(Box.createVerticalStrut(8));
-            head.add(row2);
+            head.add(settings);
             root.add(head, BorderLayout.NORTH);
 
-            // הנושאים, השאלות של הנושא, והנוסח של השאלה
+            // ---- נושאים | שאלות (חיפוש, רמה, סימון) | השאלה כמו אצל התלמיד
             for (Object o : bankTopics) topics.addElement(Json.obj(o));
             topicList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             topicList.putClientProperty("dsviz.id", "hw-topics");
-            topicList.setFixedCellHeight(30);
+            topicList.setFixedCellHeight(36);
             topicList.setCellRenderer(new DefaultListCellRenderer() {
                 private static final long serialVersionUID = 1L;
                 @Override
                 public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean focus) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> t = (Map<String, Object>) v;
-                    int n = 0;
-                    for (Object q : bankQuestions) if (chosen.contains(Json.str(Json.obj(q).get("id"))) && Json.str(Json.obj(q).get("topic")).equals(Json.str(t.get("id")))) n++;
-                    JLabel c = (JLabel) super.getListCellRendererComponent(l, RLM + Json.str(t.get("title")) + (n > 0 ? "  (" + n + ")" : ""), i, sel, false);
-                    c.setFont(c.getFont().deriveFont(n > 0 ? Font.BOLD : Font.PLAIN, 14f));
-                    return row(c, sel);
+                    int n = chosenIn(Json.str(t.get("id")));
+                    JLabel c = (JLabel) super.getListCellRendererComponent(l, RLM + Json.str(t.get("title")) + (n > 0 ? "  · " + n : ""), i, sel, false);
+                    c.setFont(c.getFont().deriveFont(n > 0 || sel ? Font.BOLD : Font.PLAIN, 14f));
+                    Component r = row(c, sel);
+                    if (n > 0 && !sel) c.setForeground(BLUE);
+                    return r;
                 }
             });
-            topicList.addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) fillQuestions(); });
+            topicList.addListSelectionListener(e -> {
+                if (e.getValueIsAdjusting()) return;
+                if (topicList.getSelectedIndex() >= 0 && !search.getText().trim().isEmpty()) search.setText("");
+                fillQuestions();
+            });
             questionList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             questionList.putClientProperty("dsviz.id", "hw-questions");
-            questionList.setFixedCellHeight(30);
-            final JCheckBox box = new JCheckBox();
-            questionList.setCellRenderer((l, v, i, sel, focus) -> {
-                box.setText(RLM + Json.str(v.get("title")) + "   · " + level(Json.str(v.get("level"))));
-                box.setSelected(chosen.contains(Json.str(v.get("id"))));
-                box.setFont(new Font(Font.DIALOG, box.isSelected() ? Font.BOLD : Font.PLAIN, 14));
-                box.setOpaque(true);
-                box.setBackground(sel ? SEL : Color.WHITE);
-                box.setForeground(INK);
-                box.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
-                box.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-                return box;
-            });
+            questionList.setFixedCellHeight(40);
+            questionList.setCellRenderer(new QuestionRow());
             questionList.addMouseListener(new MouseAdapter() {
                 @Override
-                public void mouseClicked(MouseEvent e) {
+                public void mousePressed(MouseEvent e) {
                     int i = questionList.locationToIndex(e.getPoint());
-                    if (i >= 0 && questionList.getCellBounds(i, i).contains(e.getPoint())) toggle(Json.str(questions.get(i).get("id")));
+                    if (i < 0 || !questionList.getCellBounds(i, i).contains(e.getPoint())) return;
+                    // לחיצה על תיבת הסימון (בצד ימין) מסמנת; לחיצה על השם — מציגה, ולחיצה כפולה מסמנת
+                    java.awt.Rectangle b = questionList.getCellBounds(i, i);
+                    boolean onBox = b.x + b.width - e.getX() < 40;
+                    if (onBox ? e.getClickCount() == 1 : e.getClickCount() == 2) toggle(Json.str(questions.get(i).get("id")));
                 }
             });
             questionList.getInputMap().put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_SPACE, 0), "toggle");
@@ -983,33 +1020,66 @@ final class TeacherDesk extends JDialog {
                 }
             });
             questionList.addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) showQuestion(); });
+            search.putClientProperty("dsviz.id", "hw-search");
+            search.putClientProperty("JTextField.placeholderText", "חיפוש בכל המאגר…");
+            search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                public void insertUpdate(javax.swing.event.DocumentEvent e) { fillQuestions(); }
+                public void removeUpdate(javax.swing.event.DocumentEvent e) { fillQuestions(); }
+                public void changedUpdate(javax.swing.event.DocumentEvent e) { fillQuestions(); }
+            });
+            levelFilter.putClientProperty("dsviz.id", "hw-level");
+            levelFilter.addActionListener(e -> fillQuestions());
+            preview.message("בוחרים נושא, ואז מסמנים שאלות (עד " + MAX_ITEMS + ").\nכאן מוצגת השאלה בדיוק כמו שהתלמיד רואה אותה.");
             preview.putClientProperty("dsviz.id", "hw-preview");
-            preview.setText("בוחרים נושא, ואז מסמנים שאלות (עד " + MAX_ITEMS + ").\nכאן מוצגת השאלה כמו שהתלמיד רואה אותה.");
+            previewScroll.setBorder(BorderFactory.createEmptyBorder());
+            previewScroll.getVerticalScrollBar().setUnitIncrement(18);
+            previewScroll.getViewport().setBackground(AccessGate.PAGE);
             JScrollPane tl = new JScrollPane(topicList);
-            tl.setPreferredSize(new Dimension(190, 100));
+            tl.setBorder(BorderFactory.createEmptyBorder());
             JScrollPane ql = new JScrollPane(questionList);
-            ql.setPreferredSize(new Dimension(360, 100));
+            ql.setBorder(BorderFactory.createEmptyBorder());
+            JPanel filters = new JPanel(new BorderLayout(6, 0));
+            filters.setOpaque(false);
+            filters.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+            filters.add(search, BorderLayout.CENTER);
+            filters.add(levelFilter, BorderLayout.LINE_END);
+            JPanel qBody = new JPanel(new BorderLayout());
+            qBody.setOpaque(false);
+            qBody.add(filters, BorderLayout.NORTH);
+            qBody.add(ql, BorderLayout.CENTER);
+            qBody.add(indent(listNote), BorderLayout.SOUTH);
+            JPanel left = new JPanel(new BorderLayout(10, 0));
+            left.setOpaque(false);
+            JComponent topicsCard = pane("נושא", tl);
+            topicsCard.setPreferredSize(new Dimension(190, 100));
+            left.add(topicsCard, BorderLayout.LINE_START);
+            JComponent qCard = pane("השאלות — מסמנים בתיבה (או רווח / לחיצה כפולה)", qBody);
+            qCard.setPreferredSize(new Dimension(400, 100));
+            left.add(qCard, BorderLayout.CENTER);
             JPanel mid = new JPanel(new BorderLayout(10, 0));
             mid.setOpaque(false);
-            mid.add(titled("נושא", tl), BorderLayout.LINE_START);
-            JPanel qp = new JPanel(new BorderLayout(10, 0));
-            qp.setOpaque(false);
-            qp.add(titled("השאלות (לוחצים כדי לסמן)", ql), BorderLayout.LINE_START);
-            qp.add(titled("השאלה, כמו שהתלמיד רואה אותה", new JScrollPane(preview)), BorderLayout.CENTER);
-            mid.add(qp, BorderLayout.CENTER);
+            mid.add(left, BorderLayout.LINE_START);
+            mid.add(pane("השאלה, כמו שהתלמיד רואה אותה", previewScroll), BorderLayout.CENTER);
             root.add(mid, BorderLayout.CENTER);
 
+            // ---- נבחרו (עם ✕), שגיאה, ושליחה
             send.putClientProperty("dsviz.id", "hw-send");
             send.addActionListener(e -> send());
             JButton cancel = AccessGate.secondary("ביטול");
             cancel.addActionListener(e -> dispose());
-            JPanel south = new JPanel(new BorderLayout(10, 0));
-            south.setOpaque(false);
-            JPanel notes = AccessGate.column();
             picked.putClientProperty("dsviz.id", "hw-picked");
             error.putClientProperty("dsviz.id", "hw-error");
-            notes.add(picked);
+            pickedRow.setOpaque(false);
+            JPanel notes = AccessGate.column();
+            JPanel pr = new JPanel(new BorderLayout(6, 0));
+            pr.setOpaque(false);
+            pr.add(picked, BorderLayout.LINE_START);
+            pr.add(pickedRow, BorderLayout.CENTER);
+            pr.setAlignmentX(Component.RIGHT_ALIGNMENT);
+            notes.add(pr);
             notes.add(error);
+            JPanel south = new JPanel(new BorderLayout(10, 0));
+            south.setOpaque(false);
             south.add(notes, BorderLayout.CENTER);
             JPanel btns = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
             btns.setOpaque(false);
@@ -1021,7 +1091,7 @@ final class TeacherDesk extends JDialog {
             setContentPane(root);
             root.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
             java.awt.Rectangle scr = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-            setSize(Math.min(1040, scr.width - 60), Math.min(640, scr.height - 60));
+            setSize(Math.min(1240, scr.width - 60), Math.min(760, scr.height - 60));
             setLocationRelativeTo(TeacherDesk.this);
             if (!topics.isEmpty()) topicList.setSelectedIndex(0);
             target();
@@ -1032,8 +1102,69 @@ final class TeacherDesk extends JDialog {
             });
         }
 
+        private JLabel label(String s) {
+            return AccessGate.text(s + ":", 14, true, INK);
+        }
+
+        private JComponent indent(JComponent c) {
+            c.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+            return c;
+        }
+
+        /** כרטיס לבן עם כותרת קטנה — לכל אחת משלוש העמודות */
+        private JComponent pane(String head, JComponent body) {
+            AccessGate.Rounded card = new AccessGate.Rounded(Color.WHITE, LINE, 16);
+            card.setLayout(new BorderLayout(0, 6));
+            card.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+            card.add(AccessGate.text(head, 13, true, MUTED), BorderLayout.NORTH);
+            body.setOpaque(false);
+            card.add(body, BorderLayout.CENTER);
+            return card;
+        }
+
+        private int chosenIn(String topic) {
+            int n = 0;
+            for (Object q : bankQuestions) if (chosen.contains(Json.str(Json.obj(q).get("id"))) && Json.str(Json.obj(q).get("topic")).equals(topic)) n++;
+            return n;
+        }
+
         private String level(String l) {
             return "easy".equals(l) ? "קל" : "medium".equals(l) ? "בינוני" : "hard".equals(l) ? "קשה" : l;
+        }
+
+        /** שורה ברשימת השאלות: תיבת סימון, השם, ותווית הרמה בצבע */
+        private final class QuestionRow extends JPanel implements javax.swing.ListCellRenderer<Map<String, Object>> {
+            private static final long serialVersionUID = 1L;
+            private final JCheckBox box = new JCheckBox();
+            private final JLabel name = new JLabel();
+            private DeskQuestionView.Chip chip;
+            private final JPanel chipBox = new JPanel(new BorderLayout());
+
+            QuestionRow() {
+                super(new BorderLayout(6, 0));
+                box.setOpaque(false);
+                box.setFocusable(false);
+                chipBox.setOpaque(false);
+                add(box, BorderLayout.LINE_START);
+                add(name, BorderLayout.CENTER);
+                add(chipBox, BorderLayout.LINE_END);
+                setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE), BorderFactory.createEmptyBorder(0, 8, 0, 8)));
+                applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            }
+
+            @Override
+            public Component getListCellRendererComponent(JList<? extends Map<String, Object>> l, Map<String, Object> v, int i, boolean sel, boolean focus) {
+                boolean on = chosen.contains(Json.str(v.get("id")));
+                box.setSelected(on);
+                name.setText(RLM + Json.str(v.get("title")));
+                name.setFont(new Font(Font.DIALOG, on ? Font.BOLD : Font.PLAIN, 14));
+                name.setForeground(INK);
+                chipBox.removeAll();
+                chip = new DeskQuestionView.Chip(level(Json.str(v.get("level"))));
+                chipBox.add(chip, BorderLayout.CENTER);
+                setBackground(sel ? SEL : on ? new Color(0xF5F8FF) : Color.WHITE);
+                return this;
+            }
         }
 
         private void target() {
@@ -1046,18 +1177,35 @@ final class TeacherDesk extends JDialog {
             count();
         }
 
+        /** השאלות של הנושא (או, כשמחפשים — מכל המאגר), לפי הרמה שנבחרה; קודם הקלות */
         private void fillQuestions() {
+            Map<String, Object> keep = questionList.getSelectedValue();
+            String q = search.getText().trim().toLowerCase(java.util.Locale.ROOT);
             Map<String, Object> t = topicList.getSelectedValue();
+            int lv = levelFilter.getSelectedIndex();
+            String wantLevel = lv == 1 ? "easy" : lv == 2 ? "medium" : lv == 3 ? "hard" : "";
             questions.clear();
-            if (t == null) return;
             List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
-            for (Object o : bankQuestions) if (Json.str(Json.obj(o).get("topic")).equals(Json.str(t.get("id")))) list.add(Json.obj(o));
+            for (Object o : bankQuestions) {
+                Map<String, Object> m = Json.obj(o);
+                if (!wantLevel.isEmpty() && !wantLevel.equals(Json.str(m.get("level")))) continue;
+                if (!q.isEmpty()) {
+                    String hay = (Json.str(m.get("title")) + " " + Json.str(m.get("id"))).toLowerCase(java.util.Locale.ROOT);
+                    boolean all = true;
+                    for (String w : q.split("\\s+")) if (!hay.contains(w)) { all = false; break; }
+                    if (all) list.add(m);
+                } else if (t != null && Json.str(m.get("topic")).equals(Json.str(t.get("id")))) list.add(m);
+            }
             final List<String> order = java.util.Arrays.asList("easy", "medium", "hard");
             java.util.Collections.sort(list, (a, b) -> {
                 int d = order.indexOf(Json.str(a.get("level"))) - order.indexOf(Json.str(b.get("level")));
                 return d != 0 ? d : Json.str(a.get("title")).compareTo(Json.str(b.get("title")));
             });
-            for (Map<String, Object> q : list) questions.addElement(q);
+            for (Map<String, Object> m : list) questions.addElement(m);
+            if (!q.isEmpty() && topicList.getSelectedIndex() >= 0) topicList.clearSelection();
+            listNote.setText(RLM + (list.isEmpty() ? (q.isEmpty() ? "אין שאלות ברמה הזו בנושא." : "לא נמצאו שאלות.")
+                    : (list.size() == 1 ? "שאלה אחת" : list.size() + " שאלות") + (q.isEmpty() ? "" : " מכל המאגר")));
+            if (keep != null && questions.contains(keep)) questionList.setSelectedValue(keep, true);
         }
 
         void toggle(String id) {
@@ -1073,22 +1221,53 @@ final class TeacherDesk extends JDialog {
         private void count() {
             int n = chosen.size();
             String word = n == 1 ? "שאלה אחת" : n + " שאלות";
-            StringBuilder b = new StringBuilder();
-            for (String id : chosen) b.append(b.length() > 0 ? " · " : "").append(qTitle(id));
-            picked.setText(RLM + (n == 0 ? "עוד לא נבחרו שאלות." : "נבחרו " + word + ": " + (b.length() > 110 ? b.substring(0, 110) + "…" : b)));
+            picked.setText(RLM + (n == 0 ? "עוד לא נבחרו שאלות." : "נבחרו " + word + ":"));
+            pickedRow.removeAll();
+            for (final String id : chosen) {
+                String t = qTitle(id);
+                JButton b = new JButton(RLM + (t.length() > 28 ? t.substring(0, 28) + "…" : t) + "  ✕");
+                b.setToolTipText("להוריד מהרשימה: " + t);
+                b.setFont(new Font(Font.DIALOG, Font.PLAIN, 12));
+                b.setFocusable(false);
+                b.putClientProperty("FlatLaf.style", "arc: 999; background: #E8EFFD; foreground: #2F6FED; borderWidth: 0; focusWidth: 0");
+                b.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+                b.addActionListener(e -> toggle(id));
+                pickedRow.add(b);
+            }
+            pickedRow.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            pickedRow.revalidate();
+            pickedRow.repaint();
             send.setText(RLM + (toStations.isSelected() ? "שליחה למחשבי המעבדה" : "שליחה לתלמידים") + (n > 0 ? " (" + word + ")" : ""));
             send.setEnabled(n > 0);
         }
 
-        private void showQuestion() {
+        /** מציג את השאלה שנבחרה: מיד מהעותק המלא של המאגר; בלעדיו — מהשרת (פעם אחת לכל שאלה) */
+        void showQuestion() {
             final Map<String, Object> q = questionList.getSelectedValue();
             if (q == null) return;
-            final String id = Json.str(q.get("id"));
+            final String id = Json.str(q.get("id")), title = Json.str(q.get("title")), lv = level(Json.str(q.get("level")));
             final boolean cs = Account.client.get().contains("-vs");
+            Map<String, Object> full = bankFull;
+            if (full != null && full.get(id) instanceof Map) {
+                Map<String, Object> e = Json.obj(full.get(id));
+                Object v = cs && e.get("cs") instanceof Map ? e.get("cs") : e.get("java");
+                if (v instanceof Map && Json.obj(v).get("q") instanceof Map) {
+                    preview.show(title, lv, Json.obj(Json.obj(v).get("q")));
+                    previewScroll.getVerticalScrollBar().setValue(0);
+                    return;
+                }
+            }
+            Map<String, Object> got = fetched.get(id);
+            if (got != null) {
+                preview.showText(title, lv, Json.str(got.get("text")));
+                return;
+            }
+            preview.showText(title, lv, "טוען את השאלה…");
             bg(() -> Account.deskQuestion(id, cs), r -> {
+                if (r.ok()) fetched.put(id, r.body);
                 if (questionList.getSelectedValue() != q || !isDisplayable()) return;
-                preview.setText(r.ok() ? Json.str(r.body.get("title")) + "\n\n" + Json.str(r.body.get("text")) : fail(r));
-                preview.setCaretPosition(0);
+                if (r.ok()) preview.showText(title, lv, Json.str(r.body.get("text")));
+                else preview.message(fail(r));
             });
         }
 
