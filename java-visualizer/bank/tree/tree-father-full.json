@@ -1,0 +1,211 @@
+{
+  "id": "tree-father-full",
+  "topic": "tree",
+  "level": "easy",
+  "title": "אב של צומת, ועץ בינארי לחלוטין",
+  "question": {
+    "intro": "נתון עץ בינארי של מספרים שלמים. בשני הסעיפים יש לכתוב פעולה רקורסיבית.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה isFather, המקבלת עץ בינארי t שכל הערכים בו שונים זה מזה, ושני מספרים x ו-y. הפעולה מחזירה true אם הצומת שערכו x הוא האב של הצומת שערכו y, אחרת — false\nאם x או y אינם נמצאים בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 5 הפעולה תחזיר true\nדוגמה נוספת: עבור אותו עץ ו-x = 7 ו-y = 5 הפעולה תחזיר false, כי 7 אינו האב של 5 אלא הסב שלו",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              7,
+              3,
+              9,
+              1,
+              5,
+              null,
+              null,
+              null,
+              null,
+              4,
+              6
+            ],
+            "caption": "העץ t"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "עץ בינארי לחלוטין הוא עץ שבו כל צומת הוא עלה, או שיש לו שני בנים.\nכתוב פעולה ששמה isFull, המקבלת עץ בינארי t שאינו ריק, ומחזירה true אם העץ הוא עץ בינארי לחלוטין, אחרת — false\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר true\nדוגמה נוספת: עבור העץ שבציור של סעיף זה הפעולה תחזיר false, כי לצומת 3 יש רק בן אחד",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              7,
+              3,
+              9,
+              1,
+              null,
+              8,
+              12
+            ],
+            "caption": "עץ שאינו בינארי לחלוטין"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "אב של צומת, ועץ בינארי לחלוטין",
+    "topic": "trees",
+    "mainClass": "TreeTargil16",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil16",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isFather",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          },
+          {
+            "type": "int",
+            "name": "x"
+          },
+          {
+            "type": "int",
+            "name": "y"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה isFather, המקבלת עץ בינארי t שכל הערכים בו שונים זה מזה, ושני מספרים x ו-y. הפעולה מחזירה true אם הצומת שערכו x הוא האב של הצומת שערכו y, אחרת — false\nאם x או y אינם נמצאים בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 5 הפעולה תחזיר true\nדוגמה נוספת: עבור אותו עץ ו-x = 7 ו-y = 5 הפעולה תחזיר false, כי 7 אינו האב של 5 אלא הסב שלו",
+        "solution": "public static boolean isFather(BinNode<Integer> t, int x, int y) {\n    if (t == null) {\n        return false;\n    }\n    if (t.getValue() == x) {\n        // הערכים שונים זה מזה, ולכן זה הצומת היחיד שערכו x: בודקים את הבנים שלו\n        if (t.getLeft() != null && t.getLeft().getValue() == y) {\n            return true;\n        }\n        return t.getRight() != null && t.getRight().getValue() == y;\n    }\n    return isFather(t.getLeft(), x, y) || isFather(t.getRight(), x, y);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil16",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isFull",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          }
+        ],
+        "instructions": "עץ בינארי לחלוטין הוא עץ שבו כל צומת הוא עלה, או שיש לו שני בנים.\nכתוב פעולה ששמה isFull, המקבלת עץ בינארי t שאינו ריק, ומחזירה true אם העץ הוא עץ בינארי לחלוטין, אחרת — false\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר true\nדוגמה נוספת: עבור העץ שבציור של סעיף זה הפעולה תחזיר false, כי לצומת 3 יש רק בן אחד",
+        "solution": "public static boolean isFull(BinNode<Integer> t) {\n    if (t.getLeft() == null && t.getRight() == null) {\n        return true;    // עלה\n    }\n    if (t.getLeft() == null || t.getRight() == null) {\n        return false;   // רק בן אחד\n    }\n    return isFull(t.getLeft()) && isFull(t.getRight());\n}"
+      }
+    ],
+    "givenCode": [],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> t = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 3, new BinNode<Integer>(new BinNode<Integer>(4), 5, new BinNode<Integer>(6))), 7, new BinNode<Integer>(9));\nSystem.out.println(\"סעיף א: \" + isFather(t, 3, 5) + \" \" + isFather(t, 7, 5) + \" \" + isFather(t, 5, 3) + \" \" + isFather(t, 5, 6) + \" \" + isFather(t, 2, 4));\nBinNode<Integer> t2 = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 3, null), 7, new BinNode<Integer>(new BinNode<Integer>(8), 9, new BinNode<Integer>(12)));\nSystem.out.println(\"סעיף ב: \" + isFull(t) + \" \" + isFull(t2) + \" \" + isFull(new BinNode<Integer>(4)));",
+    "expectedOutput": "סעיף א: true false false true false\nסעיף ב: true false true"
+  },
+  "csharp": {
+    "question": {
+      "intro": "נתון עץ בינארי של מספרים שלמים. בשני הסעיפים יש לכתוב פעולה רקורסיבית.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה IsFather, המקבלת עץ בינארי t שכל הערכים בו שונים זה מזה, ושני מספרים x ו-y. הפעולה מחזירה true אם הצומת שערכו x הוא האב של הצומת שערכו y, אחרת — false\nאם x או y אינם נמצאים בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 5 הפעולה תחזיר true\nדוגמה נוספת: עבור אותו עץ ו-x = 7 ו-y = 5 הפעולה תחזיר false, כי 7 אינו האב של 5 אלא הסב שלו",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                7,
+                3,
+                9,
+                1,
+                5,
+                null,
+                null,
+                null,
+                null,
+                4,
+                6
+              ],
+              "caption": "העץ t"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "עץ בינארי לחלוטין הוא עץ שבו כל צומת הוא עלה, או שיש לו שני בנים.\nכתוב פעולה ששמה IsFull, המקבלת עץ בינארי t שאינו ריק, ומחזירה true אם העץ הוא עץ בינארי לחלוטין, אחרת — false\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר true\nדוגמה נוספת: עבור העץ שבציור של סעיף זה הפעולה תחזיר false, כי לצומת 3 יש רק בן אחד",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                7,
+                3,
+                9,
+                1,
+                null,
+                8,
+                12
+              ],
+              "caption": "עץ שאינו בינארי לחלוטין"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "אב של צומת, ועץ בינארי לחלוטין",
+      "topic": "trees",
+      "mainClass": "TreeTargil16",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil16",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsFather",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            },
+            {
+              "type": "int",
+              "name": "x"
+            },
+            {
+              "type": "int",
+              "name": "y"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה IsFather, המקבלת עץ בינארי t שכל הערכים בו שונים זה מזה, ושני מספרים x ו-y. הפעולה מחזירה true אם הצומת שערכו x הוא האב של הצומת שערכו y, אחרת — false\nאם x או y אינם נמצאים בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 5 הפעולה תחזיר true\nדוגמה נוספת: עבור אותו עץ ו-x = 7 ו-y = 5 הפעולה תחזיר false, כי 7 אינו האב של 5 אלא הסב שלו",
+          "solution": "public static bool IsFather(BinNode<int> t, int x, int y)\n{\n    if (t == null)\n    {\n        return false;\n    }\n    if (t.GetValue() == x)\n    {\n        // הערכים שונים זה מזה, ולכן זה הצומת היחיד שערכו x: בודקים את הבנים שלו\n        if (t.GetLeft() != null && t.GetLeft().GetValue() == y)\n        {\n            return true;\n        }\n        return t.GetRight() != null && t.GetRight().GetValue() == y;\n    }\n    return IsFather(t.GetLeft(), x, y) || IsFather(t.GetRight(), x, y);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil16",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsFull",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            }
+          ],
+          "instructions": "עץ בינארי לחלוטין הוא עץ שבו כל צומת הוא עלה, או שיש לו שני בנים.\nכתוב פעולה ששמה IsFull, המקבלת עץ בינארי t שאינו ריק, ומחזירה true אם העץ הוא עץ בינארי לחלוטין, אחרת — false\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר true\nדוגמה נוספת: עבור העץ שבציור של סעיף זה הפעולה תחזיר false, כי לצומת 3 יש רק בן אחד",
+          "solution": "public static bool IsFull(BinNode<int> t)\n{\n    if (t.GetLeft() == null && t.GetRight() == null)\n    {\n        return true;    // עלה\n    }\n    if (t.GetLeft() == null || t.GetRight() == null)\n    {\n        return false;   // רק בן אחד\n    }\n    return IsFull(t.GetLeft()) && IsFull(t.GetRight());\n}"
+        }
+      ],
+      "givenCode": [],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> t = new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 3, new BinNode<int>(new BinNode<int>(4), 5, new BinNode<int>(6))), 7, new BinNode<int>(9));\nConsole.WriteLine(\"סעיף א: \" + IsFather(t, 3, 5) + \" \" + IsFather(t, 7, 5) + \" \" + IsFather(t, 5, 3) + \" \" + IsFather(t, 5, 6) + \" \" + IsFather(t, 2, 4));\nBinNode<int> t2 = new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 3, null), 7, new BinNode<int>(new BinNode<int>(8), 9, new BinNode<int>(12)));\nConsole.WriteLine(\"סעיף ב: \" + IsFull(t) + \" \" + IsFull(t2) + \" \" + IsFull(new BinNode<int>(4)));",
+      "expectedOutput": "סעיף א: True False False True False\nסעיף ב: True False True"
+    },
+    "manual": true
+  }
+}

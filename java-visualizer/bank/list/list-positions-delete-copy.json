@@ -1,0 +1,187 @@
+{
+  "id": "list-positions-delete-copy",
+  "topic": "list",
+  "level": "hard",
+  "title": "שרשרת של מקומות: מחיקה ממקום זוגי, העתקה ממקום אי-זוגי",
+  "question": {
+    "intro": "נתונות שתי שרשראות חוליות של מספרים שלמים, L1 ו-L2, ששתיהן אינן ריקות. כל הערכים ב-L1 גדולים מ-0\nכל ערך ב-L1 מציין מקום בשרשרת L2: המקום של החוליה הראשונה ב-L2 הוא 1, של החוליה השנייה 2, וכן הלאה.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה positions, המקבלת את השרשראות L1 ו-L2, ומחזירה שרשרת חדשה L3:\npublic static Node<Integer> positions(Node<Integer> L1, Node<Integer> L2)\nהפעולה עוברת על הערכים של L1 לפי הסדר. לכל ערך k שב-L1:\nאם k זוגי — מוחקים מ-L2 את החוליה שבמקום k\nאם k אי-זוגי — מוסיפים ל-L3 חוליה חדשה ובה הערך של החוליה שבמקום k ב-L2, והחוליה נשארת ב-L2\nאם אין ב-L2 חוליה במקום k — לא עושים דבר\nאת המקומות סופרים ב-L2 כפי שהיא באותו רגע, כלומר אחרי המחיקות שכבר נעשו.\nהסדר של הערכים ב-L3 אינו חשוב. אם לא נוסף ל-L3 אף ערך — הפעולה תחזיר null\nהשרשרת L1 אינה משתנה. מקום זוגי הוא לפחות 2, ולכן החוליה הראשונה של L2 אינה נמחקת לעולם — ואין צורך להחזיר את L2\nלדוגמה: עבור L1 ו-L2 שבשני הציורים הראשונים, בסוף הפעולה L2 תיראה כמו בציור השלישי, והפעולה תחזיר את L3 שבציור הרביעי.\nהסבר, לפי הסדר של הערכים ב-L1:\n4 זוגי: מוחקים את החוליה שבמקום 4, ובה הערך 1\n3 אי-זוגי: מוסיפים ל-L3 את הערך שבמקום 3, שהוא 19\n2 זוגי: מוחקים את החוליה שבמקום 2, ובה הערך 11\n6 זוגי: ב-L2 נשארו רק ארבע חוליות, ולכן לא עושים דבר",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              4,
+              3,
+              2,
+              6
+            ],
+            "caption": "השרשרת L1"
+          },
+          {
+            "type": "list",
+            "values": [
+              10,
+              11,
+              19,
+              1,
+              7,
+              100
+            ],
+            "caption": "השרשרת L2 לפני הפעולה"
+          },
+          {
+            "type": "list",
+            "values": [
+              10,
+              19,
+              7,
+              100
+            ],
+            "caption": "השרשרת L2 בסוף הפעולה"
+          },
+          {
+            "type": "list",
+            "values": [
+              19
+            ],
+            "caption": "השרשרת L3 שהפעולה מחזירה"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "שרשרת של מקומות: מחיקה ממקום זוגי, העתקה ממקום אי-זוגי",
+    "topic": "list",
+    "mainClass": "ListTargil19",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil19",
+        "isStatic": true,
+        "returnType": "Node<Integer>",
+        "methodName": "positions",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "L1"
+          },
+          {
+            "type": "Node<Integer>",
+            "name": "L2"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה positions, המקבלת את השרשראות L1 ו-L2, ומחזירה שרשרת חדשה L3:\npublic static Node<Integer> positions(Node<Integer> L1, Node<Integer> L2)\nהפעולה עוברת על הערכים של L1 לפי הסדר. לכל ערך k שב-L1:\nאם k זוגי — מוחקים מ-L2 את החוליה שבמקום k\nאם k אי-זוגי — מוסיפים ל-L3 חוליה חדשה ובה הערך של החוליה שבמקום k ב-L2, והחוליה נשארת ב-L2\nאם אין ב-L2 חוליה במקום k — לא עושים דבר\nאת המקומות סופרים ב-L2 כפי שהיא באותו רגע, כלומר אחרי המחיקות שכבר נעשו.\nהסדר של הערכים ב-L3 אינו חשוב. אם לא נוסף ל-L3 אף ערך — הפעולה תחזיר null\nהשרשרת L1 אינה משתנה. מקום זוגי הוא לפחות 2, ולכן החוליה הראשונה של L2 אינה נמחקת לעולם — ואין צורך להחזיר את L2\nלדוגמה: עבור L1 ו-L2 שבשני הציורים הראשונים, בסוף הפעולה L2 תיראה כמו בציור השלישי, והפעולה תחזיר את L3 שבציור הרביעי.\nהסבר, לפי הסדר של הערכים ב-L1:\n4 זוגי: מוחקים את החוליה שבמקום 4, ובה הערך 1\n3 אי-זוגי: מוסיפים ל-L3 את הערך שבמקום 3, שהוא 19\n2 זוגי: מוחקים את החוליה שבמקום 2, ובה הערך 11\n6 זוגי: ב-L2 נשארו רק ארבע חוליות, ולכן לא עושים דבר",
+        "solution": "public static Node<Integer> positions(Node<Integer> L1, Node<Integer> L2) {\n    Node<Integer> L3 = null;\n    for (Node<Integer> p = L1; p != null; p = p.getNext()) {\n        int k = p.getValue();\n        if (k % 2 == 0) {\n            // מחיקה: מגיעים לחוליה שבמקום k - 1, ומדלגים על החוליה שאחריה\n            Node<Integer> q = L2;\n            for (int i = 1; i < k - 1 && q != null; i++) {\n                q = q.getNext();\n            }\n            if (q != null && q.getNext() != null) {\n                q.setNext(q.getNext().getNext());\n            }\n        } else {\n            // מגיעים לחוליה שבמקום k, ומוסיפים את הערך שלה לתחילת L3\n            Node<Integer> q = L2;\n            for (int i = 1; i < k && q != null; i++) {\n                q = q.getNext();\n            }\n            if (q != null) {\n                L3 = new Node<Integer>(q.getValue(), L3);\n            }\n        }\n    }\n    return L3;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil19",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// שרשרת עם הערכים שבמערך, לפי הסדר\npublic static Node<Integer> make(int[] values) {\n    Node<Integer> first = null;\n    for (int i = values.length - 1; i >= 0; i--) {\n        first = new Node<Integer>(values[i], first);\n    }\n    return first;\n}\n\n// הערכים שבשרשרת לפי הסדר, למשל 10 -> 19 -> null\npublic static String show(Node<Integer> lst) {\n    String s = \"\";\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        s = s + p.getValue() + \" -> \";\n    }\n    return s + \"null\";\n}\n\n// הערכים שבשרשרת ממוינים מהקטן לגדול — לבדיקה של L3, שבה הסדר אינו חשוב\npublic static String sorted(Node<Integer> lst) {\n    int count = 0;\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        count++;\n    }\n    int[] values = new int[count];\n    int k = 0;\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        values[k] = p.getValue();\n        k++;\n    }\n    java.util.Arrays.sort(values);\n    return show(make(values));\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Node<Integer> a1 = make(new int[] {4, 3, 2, 6});\nNode<Integer> a2 = make(new int[] {10, 11, 19, 1, 7, 100});\nNode<Integer> a3 = positions(a1, a2);\nSystem.out.println(\"סעיף א, בדיקה 1 (הדוגמה — L3): \" + check(sorted(a3), \"19 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (הדוגמה — L2 בסוף הפעולה): \" + check(show(a2), \"10 -> 19 -> 7 -> 100 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (הדוגמה — L1 לא השתנתה): \" + check(show(a1), \"4 -> 3 -> 2 -> 6 -> null\"));\nNode<Integer> b1 = make(new int[] {1, 3, 5, 9});\nNode<Integer> b2 = make(new int[] {5, 6, 7, 8, 9});\nNode<Integer> b3 = positions(b1, b2);\nSystem.out.println(\"סעיף א, בדיקה 4 (רק מקומות אי-זוגיים — L3): \" + check(sorted(b3), \"5 -> 7 -> 9 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 5 (רק מקומות אי-זוגיים — L2 בסוף הפעולה): \" + check(show(b2), \"5 -> 6 -> 7 -> 8 -> 9 -> null\"));\nNode<Integer> c1 = make(new int[] {2, 2, 2});\nNode<Integer> c2 = make(new int[] {1, 2, 3, 4});\nNode<Integer> c3 = positions(c1, c2);\nSystem.out.println(\"סעיף א, בדיקה 6 (רק מקומות זוגיים — L3): \" + check(sorted(c3), \"null\"));\nSystem.out.println(\"סעיף א, בדיקה 7 (רק מקומות זוגיים — L2 בסוף הפעולה): \" + check(show(c2), \"1 -> null\"));\nNode<Integer> d1 = make(new int[] {2, 3, 1, 8});\nNode<Integer> d2 = make(new int[] {4, 9, 6, 2, 5});\nNode<Integer> d3 = positions(d1, d2);\nSystem.out.println(\"סעיף א, בדיקה 8 (מקום אחרי מחיקה — L3): \" + check(sorted(d3), \"2 -> 4 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 9 (מקום אחרי מחיקה — L2 בסוף הפעולה): \" + check(show(d2), \"4 -> 6 -> 2 -> 5 -> null\"));\nNode<Integer> e1 = make(new int[] {1, 1, 2});\nNode<Integer> e2 = make(new int[] {7});\nNode<Integer> e3 = positions(e1, e2);\nSystem.out.println(\"סעיף א, בדיקה 10 (אותו מקום פעמיים — L3): \" + check(sorted(e3), \"7 -> 7 -> null\"));\nSystem.out.println(\"סעיף א, בדיקה 11 (אותו מקום פעמיים — L2 בסוף הפעולה): \" + check(show(e2), \"7 -> null\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה — L3): נכון\nסעיף א, בדיקה 2 (הדוגמה — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 3 (הדוגמה — L1 לא השתנתה): נכון\nסעיף א, בדיקה 4 (רק מקומות אי-זוגיים — L3): נכון\nסעיף א, בדיקה 5 (רק מקומות אי-זוגיים — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 6 (רק מקומות זוגיים — L3): נכון\nסעיף א, בדיקה 7 (רק מקומות זוגיים — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 8 (מקום אחרי מחיקה — L3): נכון\nסעיף א, בדיקה 9 (מקום אחרי מחיקה — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 10 (אותו מקום פעמיים — L3): נכון\nסעיף א, בדיקה 11 (אותו מקום פעמיים — L2 בסוף הפעולה): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "נתונות שתי שרשראות חוליות של מספרים שלמים, L1 ו-L2, ששתיהן אינן ריקות. כל הערכים ב-L1 גדולים מ-0\nכל ערך ב-L1 מציין מקום בשרשרת L2: המקום של החוליה הראשונה ב-L2 הוא 1, של החוליה השנייה 2, וכן הלאה.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה Positions, המקבלת את השרשראות L1 ו-L2, ומחזירה שרשרת חדשה L3:\npublic static Node<int> Positions(Node<int> L1, Node<int> L2)\nהפעולה עוברת על הערכים של L1 לפי הסדר. לכל ערך k שב-L1:\nאם k זוגי — מוחקים מ-L2 את החוליה שבמקום k\nאם k אי-זוגי — מוסיפים ל-L3 חוליה חדשה ובה הערך של החוליה שבמקום k ב-L2, והחוליה נשארת ב-L2\nאם אין ב-L2 חוליה במקום k — לא עושים דבר\nאת המקומות סופרים ב-L2 כפי שהיא באותו רגע, כלומר אחרי המחיקות שכבר נעשו.\nהסדר של הערכים ב-L3 אינו חשוב. אם לא נוסף ל-L3 אף ערך — הפעולה תחזיר null\nהשרשרת L1 אינה משתנה. מקום זוגי הוא לפחות 2, ולכן החוליה הראשונה של L2 אינה נמחקת לעולם — ואין צורך להחזיר את L2\nלדוגמה: עבור L1 ו-L2 שבשני הציורים הראשונים, בסוף הפעולה L2 תיראה כמו בציור השלישי, והפעולה תחזיר את L3 שבציור הרביעי.\nהסבר, לפי הסדר של הערכים ב-L1:\n4 זוגי: מוחקים את החוליה שבמקום 4, ובה הערך 1\n3 אי-זוגי: מוסיפים ל-L3 את הערך שבמקום 3, שהוא 19\n2 זוגי: מוחקים את החוליה שבמקום 2, ובה הערך 11\n6 זוגי: ב-L2 נשארו רק ארבע חוליות, ולכן לא עושים דבר",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                4,
+                3,
+                2,
+                6
+              ],
+              "caption": "השרשרת L1"
+            },
+            {
+              "type": "list",
+              "values": [
+                10,
+                11,
+                19,
+                1,
+                7,
+                100
+              ],
+              "caption": "השרשרת L2 לפני הפעולה"
+            },
+            {
+              "type": "list",
+              "values": [
+                10,
+                19,
+                7,
+                100
+              ],
+              "caption": "השרשרת L2 בסוף הפעולה"
+            },
+            {
+              "type": "list",
+              "values": [
+                19
+              ],
+              "caption": "השרשרת L3 שהפעולה מחזירה"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "שרשרת של מקומות: מחיקה ממקום זוגי, העתקה ממקום אי-זוגי",
+      "topic": "list",
+      "mainClass": "ListTargil19",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil19",
+          "isStatic": true,
+          "returnType": "Node<int>",
+          "methodName": "Positions",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "L1"
+            },
+            {
+              "type": "Node<int>",
+              "name": "L2"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה Positions, המקבלת את השרשראות L1 ו-L2, ומחזירה שרשרת חדשה L3:\npublic static Node<int> Positions(Node<int> L1, Node<int> L2)\nהפעולה עוברת על הערכים של L1 לפי הסדר. לכל ערך k שב-L1:\nאם k זוגי — מוחקים מ-L2 את החוליה שבמקום k\nאם k אי-זוגי — מוסיפים ל-L3 חוליה חדשה ובה הערך של החוליה שבמקום k ב-L2, והחוליה נשארת ב-L2\nאם אין ב-L2 חוליה במקום k — לא עושים דבר\nאת המקומות סופרים ב-L2 כפי שהיא באותו רגע, כלומר אחרי המחיקות שכבר נעשו.\nהסדר של הערכים ב-L3 אינו חשוב. אם לא נוסף ל-L3 אף ערך — הפעולה תחזיר null\nהשרשרת L1 אינה משתנה. מקום זוגי הוא לפחות 2, ולכן החוליה הראשונה של L2 אינה נמחקת לעולם — ואין צורך להחזיר את L2\nלדוגמה: עבור L1 ו-L2 שבשני הציורים הראשונים, בסוף הפעולה L2 תיראה כמו בציור השלישי, והפעולה תחזיר את L3 שבציור הרביעי.\nהסבר, לפי הסדר של הערכים ב-L1:\n4 זוגי: מוחקים את החוליה שבמקום 4, ובה הערך 1\n3 אי-זוגי: מוסיפים ל-L3 את הערך שבמקום 3, שהוא 19\n2 זוגי: מוחקים את החוליה שבמקום 2, ובה הערך 11\n6 זוגי: ב-L2 נשארו רק ארבע חוליות, ולכן לא עושים דבר",
+          "solution": "public static Node<int> Positions(Node<int> L1, Node<int> L2)\n{\n    Node<int> L3 = null;\n    for (Node<int> p = L1; p != null; p = p.GetNext())\n    {\n        int k = p.GetValue();\n        if (k % 2 == 0)\n        {\n            // מחיקה: מגיעים לחוליה שבמקום k - 1, ומדלגים על החוליה שאחריה\n            Node<int> q = L2;\n            for (int i = 1; i < k - 1 && q != null; i++)\n            {\n                q = q.GetNext();\n            }\n            if (q != null && q.GetNext() != null)\n            {\n                q.SetNext(q.GetNext().GetNext());\n            }\n        }\n        else\n        {\n            // מגיעים לחוליה שבמקום k, ומוסיפים את הערך שלה לתחילת L3\n            Node<int> q = L2;\n            for (int i = 1; i < k && q != null; i++)\n            {\n                q = q.GetNext();\n            }\n            if (q != null)\n            {\n                L3 = new Node<int>(q.GetValue(), L3);\n            }\n        }\n    }\n    return L3;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil19",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// שרשרת עם הערכים שבמערך, לפי הסדר\npublic static Node<int> Make(int[] values)\n{\n    Node<int> first = null;\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        first = new Node<int>(values[i], first);\n    }\n    return first;\n}\n\n// הערכים שבשרשרת לפי הסדר, למשל 10 -> 19 -> null\npublic static string Show(Node<int> lst)\n{\n    string s = \"\";\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        s = s + p.GetValue() + \" -> \";\n    }\n    return s + \"null\";\n}\n\n// הערכים שבשרשרת ממוינים מהקטן לגדול — לבדיקה של L3, שבה הסדר אינו חשוב\npublic static string Sorted(Node<int> lst)\n{\n    int count = 0;\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        count++;\n    }\n    int[] values = new int[count];\n    int k = 0;\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        values[k] = p.GetValue();\n        k++;\n    }\n    System.Array.Sort(values);\n    return Show(Make(values));\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Node<int> a1 = Make(new int[] {4, 3, 2, 6});\nNode<int> a2 = Make(new int[] {10, 11, 19, 1, 7, 100});\nNode<int> a3 = Positions(a1, a2);\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה — L3): \" + Check(Sorted(a3), \"19 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (הדוגמה — L2 בסוף הפעולה): \" + Check(Show(a2), \"10 -> 19 -> 7 -> 100 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (הדוגמה — L1 לא השתנתה): \" + Check(Show(a1), \"4 -> 3 -> 2 -> 6 -> null\"));\nNode<int> b1 = Make(new int[] {1, 3, 5, 9});\nNode<int> b2 = Make(new int[] {5, 6, 7, 8, 9});\nNode<int> b3 = Positions(b1, b2);\nConsole.WriteLine(\"סעיף א, בדיקה 4 (רק מקומות אי-זוגיים — L3): \" + Check(Sorted(b3), \"5 -> 7 -> 9 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (רק מקומות אי-זוגיים — L2 בסוף הפעולה): \" + Check(Show(b2), \"5 -> 6 -> 7 -> 8 -> 9 -> null\"));\nNode<int> c1 = Make(new int[] {2, 2, 2});\nNode<int> c2 = Make(new int[] {1, 2, 3, 4});\nNode<int> c3 = Positions(c1, c2);\nConsole.WriteLine(\"סעיף א, בדיקה 6 (רק מקומות זוגיים — L3): \" + Check(Sorted(c3), \"null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 7 (רק מקומות זוגיים — L2 בסוף הפעולה): \" + Check(Show(c2), \"1 -> null\"));\nNode<int> d1 = Make(new int[] {2, 3, 1, 8});\nNode<int> d2 = Make(new int[] {4, 9, 6, 2, 5});\nNode<int> d3 = Positions(d1, d2);\nConsole.WriteLine(\"סעיף א, בדיקה 8 (מקום אחרי מחיקה — L3): \" + Check(Sorted(d3), \"2 -> 4 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 9 (מקום אחרי מחיקה — L2 בסוף הפעולה): \" + Check(Show(d2), \"4 -> 6 -> 2 -> 5 -> null\"));\nNode<int> e1 = Make(new int[] {1, 1, 2});\nNode<int> e2 = Make(new int[] {7});\nNode<int> e3 = Positions(e1, e2);\nConsole.WriteLine(\"סעיף א, בדיקה 10 (אותו מקום פעמיים — L3): \" + Check(Sorted(e3), \"7 -> 7 -> null\"));\nConsole.WriteLine(\"סעיף א, בדיקה 11 (אותו מקום פעמיים — L2 בסוף הפעולה): \" + Check(Show(e2), \"7 -> null\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה — L3): נכון\nסעיף א, בדיקה 2 (הדוגמה — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 3 (הדוגמה — L1 לא השתנתה): נכון\nסעיף א, בדיקה 4 (רק מקומות אי-זוגיים — L3): נכון\nסעיף א, בדיקה 5 (רק מקומות אי-זוגיים — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 6 (רק מקומות זוגיים — L3): נכון\nסעיף א, בדיקה 7 (רק מקומות זוגיים — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 8 (מקום אחרי מחיקה — L3): נכון\nסעיף א, בדיקה 9 (מקום אחרי מחיקה — L2 בסוף הפעולה): נכון\nסעיף א, בדיקה 10 (אותו מקום פעמיים — L3): נכון\nסעיף א, בדיקה 11 (אותו מקום פעמיים — L2 בסוף הפעולה): נכון"
+    },
+    "manual": true
+  }
+}

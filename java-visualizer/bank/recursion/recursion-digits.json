@@ -4,7 +4,7 @@
   "level": "easy",
   "title": "ספרות של מספר ברקורסיה",
   "question": {
-    "intro": "בשאלה זו n הוא מספר שלם חיובי. בשני הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות.",
+    "intro": "בשאלה זו n הוא מספר שלם חיובי. בכל הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות.",
     "sections": [
       {
         "label": "א",
@@ -13,6 +13,10 @@
       {
         "label": "ב",
         "text": "כתוב פעולה רקורסיבית ששמה countDigits, המקבלת מספר שלם חיובי n ומחזירה כמה ספרות יש בו.\nלדוגמה: עבור n = 4096 הפעולה תחזיר 4"
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה רקורסיבית ששמה sumEvenDigits, המקבלת מספר שלם חיובי n ומחזירה את סכום הספרות הזוגיות שלו. אם אין במספר ספרות זוגיות — הפעולה תחזיר 0\nלדוגמה: עבור n = 43265 הפעולה תחזיר 12\nהסבר: 4 + 2 + 6 = 12"
       }
     ]
   },
@@ -55,16 +59,32 @@
         ],
         "instructions": "כתוב פעולה רקורסיבית ששמה countDigits, המקבלת מספר שלם חיובי n ומחזירה כמה ספרות יש בו.\nלדוגמה: עבור n = 4096 הפעולה תחזיר 4",
         "solution": "public static int countDigits(int n) {\n    if (n < 10) {\n        return 1;\n    }\n    return 1 + countDigits(n / 10);\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Rec1",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "sumEvenDigits",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "n"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה sumEvenDigits, המקבלת מספר שלם חיובי n ומחזירה את סכום הספרות הזוגיות שלו. אם אין במספר ספרות זוגיות — הפעולה תחזיר 0\nלדוגמה: עבור n = 43265 הפעולה תחזיר 12\nהסבר: 4 + 2 + 6 = 12",
+        "solution": "public static int sumEvenDigits(int n) {\n    if (n == 0) {\n        return 0;\n    }\n    int digit = n % 10;\n    if (digit % 2 == 0) {\n        return digit + sumEvenDigits(n / 10);\n    }\n    return sumEvenDigits(n / 10);\n}"
       }
     ],
     "givenCode": [],
     "otherQuestions": [],
-    "mainCode": "System.out.println(\"סעיף א: \" + sumDigits(4096) + \" \" + sumDigits(7));\nSystem.out.println(\"סעיף ב: \" + countDigits(4096) + \" \" + countDigits(7));",
-    "expectedOutput": "סעיף א: 19 7\nסעיף ב: 4 1"
+    "mainCode": "System.out.println(\"סעיף א: \" + sumDigits(4096) + \" \" + sumDigits(7));\nSystem.out.println(\"סעיף ב: \" + countDigits(4096) + \" \" + countDigits(7));\nSystem.out.println(\"סעיף ג: \" + sumEvenDigits(43265) + \" \" + sumEvenDigits(7) + \" \" + sumEvenDigits(2048));",
+    "expectedOutput": "סעיף א: 19 7\nסעיף ב: 4 1\nסעיף ג: 12 0 14"
   },
   "csharp": {
     "question": {
-      "intro": "בשאלה זו n הוא מספר שלם חיובי. בשני הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות.",
+      "intro": "בשאלה זו n הוא מספר שלם חיובי. בכל הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות.",
       "sections": [
         {
           "label": "א",
@@ -73,6 +93,10 @@
         {
           "label": "ב",
           "text": "כתוב פעולה רקורסיבית ששמה CountDigits, המקבלת מספר שלם חיובי n ומחזירה כמה ספרות יש בו.\nלדוגמה: עבור n = 4096 הפעולה תחזיר 4"
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה רקורסיבית ששמה SumEvenDigits, המקבלת מספר שלם חיובי n ומחזירה את סכום הספרות הזוגיות שלו. אם אין במספר ספרות זוגיות — הפעולה תחזיר 0\nלדוגמה: עבור n = 43265 הפעולה תחזיר 12\nהסבר: 4 + 2 + 6 = 12"
         }
       ]
     },
@@ -115,12 +139,28 @@
           ],
           "instructions": "כתוב פעולה רקורסיבית ששמה CountDigits, המקבלת מספר שלם חיובי n ומחזירה כמה ספרות יש בו.\nלדוגמה: עבור n = 4096 הפעולה תחזיר 4",
           "solution": "public static int CountDigits(int n)\n{\n    if (n < 10)\n    {\n        return 1;\n    }\n    return 1 + CountDigits(n / 10);\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Rec1",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "SumEvenDigits",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "n"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה SumEvenDigits, המקבלת מספר שלם חיובי n ומחזירה את סכום הספרות הזוגיות שלו. אם אין במספר ספרות זוגיות — הפעולה תחזיר 0\nלדוגמה: עבור n = 43265 הפעולה תחזיר 12\nהסבר: 4 + 2 + 6 = 12",
+          "solution": "public static int SumEvenDigits(int n)\n{\n    if (n == 0)\n    {\n        return 0;\n    }\n    int digit = n % 10;\n    if (digit % 2 == 0)\n    {\n        return digit + SumEvenDigits(n / 10);\n    }\n    return SumEvenDigits(n / 10);\n}"
         }
       ],
       "givenCode": [],
       "otherQuestions": [],
-      "mainCode": "Console.WriteLine(\"סעיף א: \" + SumDigits(4096) + \" \" + SumDigits(7));\nConsole.WriteLine(\"סעיף ב: \" + CountDigits(4096) + \" \" + CountDigits(7));",
-      "expectedOutput": "סעיף א: 19 7\nסעיף ב: 4 1"
+      "mainCode": "Console.WriteLine(\"סעיף א: \" + SumDigits(4096) + \" \" + SumDigits(7));\nConsole.WriteLine(\"סעיף ב: \" + CountDigits(4096) + \" \" + CountDigits(7));\nConsole.WriteLine(\"סעיף ג: \" + SumEvenDigits(43265) + \" \" + SumEvenDigits(7) + \" \" + SumEvenDigits(2048));",
+      "expectedOutput": "סעיף א: 19 7\nסעיף ב: 4 1\nסעיף ג: 12 0 14"
     }
   }
 }

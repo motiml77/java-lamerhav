@@ -1,0 +1,246 @@
+{
+  "id": "list-expr-sum",
+  "topic": "list",
+  "level": "medium",
+  "title": "ביטויים חשבוניים: המחלקה Expr ושרשרת של ביטויים",
+  "question": {
+    "intro": "נתונה המחלקה Expr המייצגת ביטוי חשבוני פשוט: מספר, פעולת חשבון ומספר נוסף. למחלקה שלוש תכונות:\nnum1: המספר הראשון, מטיפוס שלם\nop: פעולת החשבון, מטיפוס תו\nnum2: המספר השני, מטיפוס שלם\nפעולת החשבון היא אחד מארבעת התווים האלה: '+', '-', '*', '/'\nהנח שיש פעולות get לתכונות המחלקה, ושכאשר פעולת החשבון היא חילוק — המספר השני אינו 0\nהשאלה על פי שאלה מבחינת הבגרות, קיץ 2005",
+    "sections": [
+      {
+        "label": "א",
+        "text": "ממש את הפעולה הבונה של המחלקה Expr, המקבלת ערכים לשלוש התכונות:\npublic Expr(int num1, char op, int num2)"
+      },
+      {
+        "label": "ב",
+        "text": "ממש במחלקה Expr את הפעולה toString, המחזירה את הביטוי כמחרוזת: המספר הראשון, רווח, פעולת החשבון, רווח והמספר השני.\npublic String toString()\nלדוגמה: עבור הביטוי שבו num1 = 3 ו-op = '+' ו-num2 = 4 הפעולה תחזיר \"3 + 4\""
+      },
+      {
+        "label": "ג",
+        "text": "ממש במחלקה Expr את הפעולה calculate, המחזירה את הערך של הביטוי:\npublic double calculate()\nשים לב: החילוק הוא חילוק ממשי, והתוצאה שלו יכולה להיות מספר לא שלם.\nלדוגמה: עבור הביטוי \"3 + 4\" הפעולה תחזיר 7\nדוגמה נוספת: עבור הביטוי \"8 / 5\" הפעולה תחזיר 1.6"
+      },
+      {
+        "label": "ד",
+        "text": "כתוב פעולה חיצונית ששמה sumExpressions, המקבלת הפניה lst לשרשרת חוליות של ביטויים מטיפוס Expr, ומחזירה את סכום הערכים של כל הביטויים שבשרשרת. אם השרשרת ריקה (lst הוא null) — הפעולה תחזיר 0\npublic static double sumExpressions(Node<Expr> lst)\nיש להשתמש בפעולה calculate מסעיף ג.\nלדוגמה: עבור השרשרת שבציור הפעולה תחזיר 908\nהסבר: ערכי הביטויים לפי הסדר הם 7 ו-4 ו-3- ו-900, וסכומם 908",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              "3 + 4",
+              "8 / 2",
+              "7 - 10",
+              "9 * 100"
+            ],
+            "caption": "השרשרת lst"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "ביטויים חשבוניים: המחלקה Expr ושרשרת של ביטויים",
+    "topic": "list",
+    "mainClass": "ListTargil18",
+    "imports": [],
+    "classes": [
+      {
+        "name": "Expr",
+        "code": "public class Expr {\n    private int num1;   // המספר הראשון\n    private char op;    // פעולת החשבון\n    private int num2;   // המספר השני\n\n    public int getNum1() { return num1; }\n    public char getOp() { return op; }\n    public int getNum2() { return num2; }\n}"
+      }
+    ],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "constructor",
+        "className": "Expr",
+        "isStatic": false,
+        "methodName": "Expr",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "num1"
+          },
+          {
+            "type": "char",
+            "name": "op"
+          },
+          {
+            "type": "int",
+            "name": "num2"
+          }
+        ],
+        "instructions": "ממש את הפעולה הבונה של המחלקה Expr, המקבלת ערכים לשלוש התכונות:\npublic Expr(int num1, char op, int num2)",
+        "solution": "public Expr(int num1, char op, int num2) {\n    this.num1 = num1;\n    this.op = op;\n    this.num2 = num2;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Expr",
+        "isStatic": false,
+        "returnType": "String",
+        "methodName": "toString",
+        "parameters": [],
+        "instructions": "ממש במחלקה Expr את הפעולה toString, המחזירה את הביטוי כמחרוזת: המספר הראשון, רווח, פעולת החשבון, רווח והמספר השני.\npublic String toString()\nלדוגמה: עבור הביטוי שבו num1 = 3 ו-op = '+' ו-num2 = 4 הפעולה תחזיר \"3 + 4\"",
+        "solution": "public String toString() {\n    return num1 + \" \" + op + \" \" + num2;\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Expr",
+        "isStatic": false,
+        "returnType": "double",
+        "methodName": "calculate",
+        "parameters": [],
+        "instructions": "ממש במחלקה Expr את הפעולה calculate, המחזירה את הערך של הביטוי:\npublic double calculate()\nשים לב: החילוק הוא חילוק ממשי, והתוצאה שלו יכולה להיות מספר לא שלם.\nלדוגמה: עבור הביטוי \"3 + 4\" הפעולה תחזיר 7\nדוגמה נוספת: עבור הביטוי \"8 / 5\" הפעולה תחזיר 1.6",
+        "solution": "public double calculate() {\n    if (op == '+') {\n        return num1 + num2;\n    }\n    if (op == '-') {\n        return num1 - num2;\n    }\n    if (op == '*') {\n        return num1 * num2;\n    }\n    return (double) num1 / num2;   // חילוק ממשי: בלי ההמרה זה חילוק שלמים\n}"
+      },
+      {
+        "label": "ד",
+        "kind": "method",
+        "className": "ListTargil18",
+        "isStatic": true,
+        "returnType": "double",
+        "methodName": "sumExpressions",
+        "parameters": [
+          {
+            "type": "Node<Expr>",
+            "name": "lst"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה sumExpressions, המקבלת הפניה lst לשרשרת חוליות של ביטויים מטיפוס Expr, ומחזירה את סכום הערכים של כל הביטויים שבשרשרת. אם השרשרת ריקה (lst הוא null) — הפעולה תחזיר 0\npublic static double sumExpressions(Node<Expr> lst)\nיש להשתמש בפעולה calculate מסעיף ג.\nלדוגמה: עבור השרשרת שבציור הפעולה תחזיר 908\nהסבר: ערכי הביטויים לפי הסדר הם 7 ו-4 ו-3- ו-900, וסכומם 908",
+        "solution": "public static double sumExpressions(Node<Expr> lst) {\n    double sum = 0;\n    while (lst != null) {\n        sum = sum + lst.getValue().calculate();\n        lst = lst.getNext();\n    }\n    return sum;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil18",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "Expr e1 = new Expr(3, '+', 4);\nSystem.out.println(\"סעיף א, בדיקה 1: \" + check(e1.getNum1() + \" \" + e1.getOp() + \" \" + e1.getNum2(), \"3 + 4\"));\nExpr e2 = new Expr(9, '*', 100);\nSystem.out.println(\"סעיף א, בדיקה 2: \" + check(e2.getNum1() + \" \" + e2.getOp() + \" \" + e2.getNum2(), \"9 * 100\"));\nSystem.out.println(\"סעיף ב, בדיקה 1: \" + check(e1.toString(), \"3 + 4\"));\nSystem.out.println(\"סעיף ב, בדיקה 2: \" + check(new Expr(7, '-', 10).toString(), \"7 - 10\"));\nSystem.out.println(\"סעיף ג, בדיקה 1 (חיבור): \" + check(e1.calculate(), 7.0));\nSystem.out.println(\"סעיף ג, בדיקה 2 (חיסור): \" + check(new Expr(7, '-', 10).calculate(), -3.0));\nSystem.out.println(\"סעיף ג, בדיקה 3 (כפל): \" + check(e2.calculate(), 900.0));\nSystem.out.println(\"סעיף ג, בדיקה 4 (חילוק ממשי): \" + check(new Expr(8, '/', 5).calculate(), 1.6));\nSystem.out.println(\"סעיף ג, בדיקה 5 (חילוק בלי שארית): \" + check(new Expr(8, '/', 2).calculate(), 4.0));\nNode<Expr> lst = new Node<Expr>(new Expr(3, '+', 4), new Node<Expr>(new Expr(8, '/', 2), new Node<Expr>(new Expr(7, '-', 10), new Node<Expr>(new Expr(9, '*', 100)))));\nSystem.out.println(\"סעיף ד, בדיקה 1: \" + check(sumExpressions(lst), 908.0));\nSystem.out.println(\"סעיף ד, בדיקה 2 (שרשרת ריקה): \" + check(sumExpressions(null), 0.0));\nSystem.out.println(\"סעיף ד, בדיקה 3 (ביטוי אחד): \" + check(sumExpressions(new Node<Expr>(new Expr(1, '/', 4))), 0.25));",
+    "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף ב, בדיקה 1: נכון\nסעיף ב, בדיקה 2: נכון\nסעיף ג, בדיקה 1 (חיבור): נכון\nסעיף ג, בדיקה 2 (חיסור): נכון\nסעיף ג, בדיקה 3 (כפל): נכון\nסעיף ג, בדיקה 4 (חילוק ממשי): נכון\nסעיף ג, בדיקה 5 (חילוק בלי שארית): נכון\nסעיף ד, בדיקה 1: נכון\nסעיף ד, בדיקה 2 (שרשרת ריקה): נכון\nסעיף ד, בדיקה 3 (ביטוי אחד): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "נתונה המחלקה Expr המייצגת ביטוי חשבוני פשוט: מספר, פעולת חשבון ומספר נוסף. למחלקה שלוש תכונות:\nnum1: המספר הראשון, מטיפוס שלם\nop: פעולת החשבון, מטיפוס תו\nnum2: המספר השני, מטיפוס שלם\nפעולת החשבון היא אחד מארבעת התווים האלה: '+', '-', '*', '/'\nהנח שיש פעולות get לתכונות המחלקה, ושכאשר פעולת החשבון היא חילוק — המספר השני אינו 0\nהשאלה על פי שאלה מבחינת הבגרות, קיץ 2005",
+      "sections": [
+        {
+          "label": "א",
+          "text": "ממש את הפעולה הבונה של המחלקה Expr, המקבלת ערכים לשלוש התכונות:\npublic Expr(int num1, char op, int num2)"
+        },
+        {
+          "label": "ב",
+          "text": "ממש במחלקה Expr את הפעולה ToString, המחזירה את הביטוי כמחרוזת: המספר הראשון, רווח, פעולת החשבון, רווח והמספר השני.\npublic override string ToString()\nלדוגמה: עבור הביטוי שבו num1 = 3 ו-op = '+' ו-num2 = 4 הפעולה תחזיר \"3 + 4\""
+        },
+        {
+          "label": "ג",
+          "text": "ממש במחלקה Expr את הפעולה Calculate, המחזירה את הערך של הביטוי:\npublic double Calculate()\nשים לב: החילוק הוא חילוק ממשי, והתוצאה שלו יכולה להיות מספר לא שלם.\nלדוגמה: עבור הביטוי \"3 + 4\" הפעולה תחזיר 7\nדוגמה נוספת: עבור הביטוי \"8 / 5\" הפעולה תחזיר 1.6"
+        },
+        {
+          "label": "ד",
+          "text": "כתוב פעולה חיצונית ששמה SumExpressions, המקבלת הפניה lst לשרשרת חוליות של ביטויים מטיפוס Expr, ומחזירה את סכום הערכים של כל הביטויים שבשרשרת. אם השרשרת ריקה (lst הוא null) — הפעולה תחזיר 0\npublic static double SumExpressions(Node<Expr> lst)\nיש להשתמש בפעולה Calculate מסעיף ג.\nלדוגמה: עבור השרשרת שבציור הפעולה תחזיר 908\nהסבר: ערכי הביטויים לפי הסדר הם 7 ו-4 ו-3- ו-900, וסכומם 908",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                "3 + 4",
+                "8 / 2",
+                "7 - 10",
+                "9 * 100"
+              ],
+              "caption": "השרשרת lst"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "ביטויים חשבוניים: המחלקה Expr ושרשרת של ביטויים",
+      "topic": "list",
+      "mainClass": "ListTargil18",
+      "imports": [],
+      "classes": [
+        {
+          "name": "Expr",
+          "code": "public class Expr\n{\n    private int num1;   // המספר הראשון\n    private char op;    // פעולת החשבון\n    private int num2;   // המספר השני\n\n    public int GetNum1() { return num1; }\n    public char GetOp() { return op; }\n    public int GetNum2() { return num2; }\n}"
+        }
+      ],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "constructor",
+          "className": "Expr",
+          "isStatic": false,
+          "methodName": "Expr",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "num1"
+            },
+            {
+              "type": "char",
+              "name": "op"
+            },
+            {
+              "type": "int",
+              "name": "num2"
+            }
+          ],
+          "instructions": "ממש את הפעולה הבונה של המחלקה Expr, המקבלת ערכים לשלוש התכונות:\npublic Expr(int num1, char op, int num2)",
+          "solution": "public Expr(int num1, char op, int num2)\n{\n    this.num1 = num1;\n    this.op = op;\n    this.num2 = num2;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Expr",
+          "isStatic": false,
+          "returnType": "string",
+          "methodName": "ToString",
+          "parameters": [],
+          "instructions": "ממש במחלקה Expr את הפעולה ToString, המחזירה את הביטוי כמחרוזת: המספר הראשון, רווח, פעולת החשבון, רווח והמספר השני.\npublic override string ToString()\nלדוגמה: עבור הביטוי שבו num1 = 3 ו-op = '+' ו-num2 = 4 הפעולה תחזיר \"3 + 4\"",
+          "solution": "public override string ToString()\n{\n    return num1 + \" \" + op + \" \" + num2;\n}",
+          "modifier": "override"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Expr",
+          "isStatic": false,
+          "returnType": "double",
+          "methodName": "Calculate",
+          "parameters": [],
+          "instructions": "ממש במחלקה Expr את הפעולה Calculate, המחזירה את הערך של הביטוי:\npublic double Calculate()\nשים לב: החילוק הוא חילוק ממשי, והתוצאה שלו יכולה להיות מספר לא שלם.\nלדוגמה: עבור הביטוי \"3 + 4\" הפעולה תחזיר 7\nדוגמה נוספת: עבור הביטוי \"8 / 5\" הפעולה תחזיר 1.6",
+          "solution": "public double Calculate()\n{\n    if (op == '+')\n    {\n        return num1 + num2;\n    }\n    if (op == '-')\n    {\n        return num1 - num2;\n    }\n    if (op == '*')\n    {\n        return num1 * num2;\n    }\n    return (double) num1 / num2;   // חילוק ממשי: בלי ההמרה זה חילוק שלמים\n}"
+        },
+        {
+          "label": "ד",
+          "kind": "method",
+          "className": "ListTargil18",
+          "isStatic": true,
+          "returnType": "double",
+          "methodName": "SumExpressions",
+          "parameters": [
+            {
+              "type": "Node<Expr>",
+              "name": "lst"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה SumExpressions, המקבלת הפניה lst לשרשרת חוליות של ביטויים מטיפוס Expr, ומחזירה את סכום הערכים של כל הביטויים שבשרשרת. אם השרשרת ריקה (lst הוא null) — הפעולה תחזיר 0\npublic static double SumExpressions(Node<Expr> lst)\nיש להשתמש בפעולה Calculate מסעיף ג.\nלדוגמה: עבור השרשרת שבציור הפעולה תחזיר 908\nהסבר: ערכי הביטויים לפי הסדר הם 7 ו-4 ו-3- ו-900, וסכומם 908",
+          "solution": "public static double SumExpressions(Node<Expr> lst)\n{\n    double sum = 0;\n    while (lst != null)\n    {\n        sum = sum + lst.GetValue().Calculate();\n        lst = lst.GetNext();\n    }\n    return sum;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil18",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Expr e1 = new Expr(3, '+', 4);\nConsole.WriteLine(\"סעיף א, בדיקה 1: \" + Check(e1.GetNum1() + \" \" + e1.GetOp() + \" \" + e1.GetNum2(), \"3 + 4\"));\nExpr e2 = new Expr(9, '*', 100);\nConsole.WriteLine(\"סעיף א, בדיקה 2: \" + Check(e2.GetNum1() + \" \" + e2.GetOp() + \" \" + e2.GetNum2(), \"9 * 100\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 1: \" + Check(e1.ToString(), \"3 + 4\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2: \" + Check(new Expr(7, '-', 10).ToString(), \"7 - 10\"));\nConsole.WriteLine(\"סעיף ג, בדיקה 1 (חיבור): \" + Check(e1.Calculate(), 7.0));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (חיסור): \" + Check(new Expr(7, '-', 10).Calculate(), -3.0));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (כפל): \" + Check(e2.Calculate(), 900.0));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (חילוק ממשי): \" + Check(new Expr(8, '/', 5).Calculate(), 1.6));\nConsole.WriteLine(\"סעיף ג, בדיקה 5 (חילוק בלי שארית): \" + Check(new Expr(8, '/', 2).Calculate(), 4.0));\nNode<Expr> lst = new Node<Expr>(new Expr(3, '+', 4), new Node<Expr>(new Expr(8, '/', 2), new Node<Expr>(new Expr(7, '-', 10), new Node<Expr>(new Expr(9, '*', 100)))));\nConsole.WriteLine(\"סעיף ד, בדיקה 1: \" + Check(SumExpressions(lst), 908.0));\nConsole.WriteLine(\"סעיף ד, בדיקה 2 (שרשרת ריקה): \" + Check(SumExpressions(null), 0.0));\nConsole.WriteLine(\"סעיף ד, בדיקה 3 (ביטוי אחד): \" + Check(SumExpressions(new Node<Expr>(new Expr(1, '/', 4))), 0.25));",
+      "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2: נכון\nסעיף ב, בדיקה 1: נכון\nסעיף ב, בדיקה 2: נכון\nסעיף ג, בדיקה 1 (חיבור): נכון\nסעיף ג, בדיקה 2 (חיסור): נכון\nסעיף ג, בדיקה 3 (כפל): נכון\nסעיף ג, בדיקה 4 (חילוק ממשי): נכון\nסעיף ג, בדיקה 5 (חילוק בלי שארית): נכון\nסעיף ד, בדיקה 1: נכון\nסעיף ד, בדיקה 2 (שרשרת ריקה): נכון\nסעיף ד, בדיקה 3 (ביטוי אחד): נכון"
+    },
+    "manual": true
+  }
+}

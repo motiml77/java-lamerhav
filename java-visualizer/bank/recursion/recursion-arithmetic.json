@@ -1,0 +1,103 @@
+{
+  "id": "recursion-arithmetic",
+  "topic": "recursion",
+  "level": "easy",
+  "title": "האיבר ה-n בסדרה חשבונית",
+  "question": {
+    "intro": "בסדרה חשבונית כל איבר שווה לאיבר שלפניו ועוד מספר קבוע d (ההפרש של הסדרה). האיבר הראשון בסדרה הוא a1\nלדוגמה, כאשר a1 = 3 ו-d = 4, אלה חמשת האיברים הראשונים בסדרה: 3, 7, 11, 15, 19",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה רקורסיבית ששמה nthTerm, המקבלת את האיבר הראשון a1, את ההפרש d ומספר שלם חיובי n, ומחזירה את האיבר שבמקום n בסדרה. אין להשתמש בלולאות, ואין להשתמש בנוסחה של האיבר הכללי.\nלדוגמה: עבור a1 = 3 ו-d = 4 ו-n = 5 הפעולה תחזיר 19"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "האיבר ה-n בסדרה חשבונית",
+    "topic": "recursion",
+    "mainClass": "Rec9",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Rec9",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "nthTerm",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "a1"
+          },
+          {
+            "type": "int",
+            "name": "d"
+          },
+          {
+            "type": "int",
+            "name": "n"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה nthTerm, המקבלת את האיבר הראשון a1, את ההפרש d ומספר שלם חיובי n, ומחזירה את האיבר שבמקום n בסדרה. אין להשתמש בלולאות, ואין להשתמש בנוסחה של האיבר הכללי.\nלדוגמה: עבור a1 = 3 ו-d = 4 ו-n = 5 הפעולה תחזיר 19",
+        "solution": "public static int nthTerm(int a1, int d, int n) {\n    if (n == 1) {\n        return a1;\n    }\n    return nthTerm(a1, d, n - 1) + d;   // האיבר שלפניו ועוד ההפרש\n}"
+      }
+    ],
+    "givenCode": [],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א: \" + nthTerm(3, 4, 5) + \" \" + nthTerm(10, -3, 4) + \" \" + nthTerm(7, 2, 1));",
+    "expectedOutput": "סעיף א: 19 1 7"
+  },
+  "csharp": {
+    "question": {
+      "intro": "בסדרה חשבונית כל איבר שווה לאיבר שלפניו ועוד מספר קבוע d (ההפרש של הסדרה). האיבר הראשון בסדרה הוא a1\nלדוגמה, כאשר a1 = 3 ו-d = 4, אלה חמשת האיברים הראשונים בסדרה: 3, 7, 11, 15, 19",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה רקורסיבית ששמה NthTerm, המקבלת את האיבר הראשון a1, את ההפרש d ומספר שלם חיובי n, ומחזירה את האיבר שבמקום n בסדרה. אין להשתמש בלולאות, ואין להשתמש בנוסחה של האיבר הכללי.\nלדוגמה: עבור a1 = 3 ו-d = 4 ו-n = 5 הפעולה תחזיר 19"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "האיבר ה-n בסדרה חשבונית",
+      "topic": "recursion",
+      "mainClass": "Rec9",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Rec9",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "NthTerm",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "a1"
+            },
+            {
+              "type": "int",
+              "name": "d"
+            },
+            {
+              "type": "int",
+              "name": "n"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה NthTerm, המקבלת את האיבר הראשון a1, את ההפרש d ומספר שלם חיובי n, ומחזירה את האיבר שבמקום n בסדרה. אין להשתמש בלולאות, ואין להשתמש בנוסחה של האיבר הכללי.\nלדוגמה: עבור a1 = 3 ו-d = 4 ו-n = 5 הפעולה תחזיר 19",
+          "solution": "public static int NthTerm(int a1, int d, int n)\n{\n    if (n == 1)\n    {\n        return a1;\n    }\n    return NthTerm(a1, d, n - 1) + d;   // האיבר שלפניו ועוד ההפרש\n}"
+        }
+      ],
+      "givenCode": [],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א: \" + NthTerm(3, 4, 5) + \" \" + NthTerm(10, -3, 4) + \" \" + NthTerm(7, 2, 1));",
+      "expectedOutput": "סעיף א: 19 1 7"
+    },
+    "manual": true
+  }
+}

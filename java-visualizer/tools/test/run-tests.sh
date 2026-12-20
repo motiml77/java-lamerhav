@@ -684,7 +684,7 @@ DEPS="$(cd ../../build/eclipse-deps && pwd)"
 mkdir -p "$W/mentor/cls"
 javac -encoding UTF-8 -nowarn -cp "$(ls "$DEPS"/*.jar | tr '\n' ':')" -d "$W/mentor/cls" ../../eclipse-plugin/src/il/lamerhav/dsviz/Mentor.java \
     ../../eclipse-plugin/src/il/lamerhav/dsviz/MentorRules.java ../../eclipse-plugin/src/il/lamerhav/dsviz/MentorSource.java \
-    ../../eclipse-plugin/src/il/lamerhav/dsviz/HebrewErrors.java ../../eclipse-plugin/src/il/lamerhav/dsviz/RtlText.java RtlTextTest.java MentorTest.java
+    ../../eclipse-plugin/src/il/lamerhav/dsviz/HebrewErrors.java ../../access/src/il/lamerhav/dsviz/RtlText.java RtlTextTest.java MentorTest.java
 cp ../../eclipse-plugin/src/il/lamerhav/dsviz/problems_he.properties "$W/mentor/cls/il/lamerhav/dsviz/"
 (cd "$W/mentor" && jar xf "$DEPS/ecj.jar" org/eclipse/jdt/internal/compiler/problem/messages.properties)
 java -Dstdout.encoding=UTF-8 -Dclean=../../src/examples:../../src/Main.java -Dmessages="$W/mentor/org/eclipse/jdt/internal/compiler/problem/messages.properties" \

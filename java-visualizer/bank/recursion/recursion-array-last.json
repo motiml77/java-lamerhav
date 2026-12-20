@@ -1,0 +1,323 @@
+{
+  "id": "recursion-array-last",
+  "topic": "recursion",
+  "level": "easy",
+  "title": "מערך ברקורסיה: מהתא האחרון להתחלה",
+  "question": {
+    "intro": "בכל הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות. המערך arr אינו ריק.\nכל פעולה מקבלת מערך arr ומספר i, ומטפלת בתאים של המערך מהמקום 0 עד המקום i (כולל).\nבקריאה הראשונה שולחים ב-i את המקום של התא האחרון במערך:\ni = arr.length - 1",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה רקורסיבית ששמה sumArr, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור ו-i = 5 הפעולה תחזיר 13",
+        "figures": [
+          {
+            "type": "array",
+            "values": [
+              3,
+              -2,
+              8,
+              -5,
+              3,
+              6
+            ],
+            "caption": "המערך arr"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה רקורסיבית ששמה sumPositive, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים החיוביים שבתאים מ-0 עד i (כולל). אם אין שם ערכים חיוביים — הפעולה תחזיר 0\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 20\nהסבר: 3 + 8 + 3 + 6 = 20"
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה רקורסיבית ששמה countEven, המקבלת מערך arr ומקום i, ומחזירה כמה ערכים זוגיים יש בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 3"
+      },
+      {
+        "label": "ד",
+        "text": "כתוב פעולה רקורסיבית ששמה countX, המקבלת מערך arr, מקום i ומספר x, ומחזירה כמה פעמים x מופיע בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 ו-x = 3 הפעולה תחזיר 2"
+      },
+      {
+        "label": "ה",
+        "text": "כתוב פעולה רקורסיבית ששמה maxArr, המקבלת מערך arr ומקום i, ומחזירה את הערך הגדול ביותר שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 8"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מערך ברקורסיה: מהתא האחרון להתחלה",
+    "topic": "recursion",
+    "mainClass": "Rec10",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Rec10",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "sumArr",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          },
+          {
+            "type": "int",
+            "name": "i"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה sumArr, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור ו-i = 5 הפעולה תחזיר 13",
+        "solution": "public static int sumArr(int[] arr, int i) {\n    if (i < 0) {\n        return 0;\n    }\n    return arr[i] + sumArr(arr, i - 1);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Rec10",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "sumPositive",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          },
+          {
+            "type": "int",
+            "name": "i"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה sumPositive, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים החיוביים שבתאים מ-0 עד i (כולל). אם אין שם ערכים חיוביים — הפעולה תחזיר 0\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 20\nהסבר: 3 + 8 + 3 + 6 = 20",
+        "solution": "public static int sumPositive(int[] arr, int i) {\n    if (i < 0) {\n        return 0;\n    }\n    if (arr[i] > 0) {\n        return arr[i] + sumPositive(arr, i - 1);\n    }\n    return sumPositive(arr, i - 1);\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Rec10",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "countEven",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          },
+          {
+            "type": "int",
+            "name": "i"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה countEven, המקבלת מערך arr ומקום i, ומחזירה כמה ערכים זוגיים יש בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 3",
+        "solution": "public static int countEven(int[] arr, int i) {\n    if (i < 0) {\n        return 0;\n    }\n    if (arr[i] % 2 == 0) {\n        return 1 + countEven(arr, i - 1);\n    }\n    return countEven(arr, i - 1);\n}"
+      },
+      {
+        "label": "ד",
+        "kind": "method",
+        "className": "Rec10",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "countX",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          },
+          {
+            "type": "int",
+            "name": "i"
+          },
+          {
+            "type": "int",
+            "name": "x"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה countX, המקבלת מערך arr, מקום i ומספר x, ומחזירה כמה פעמים x מופיע בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 ו-x = 3 הפעולה תחזיר 2",
+        "solution": "public static int countX(int[] arr, int i, int x) {\n    if (i < 0) {\n        return 0;\n    }\n    if (arr[i] == x) {\n        return 1 + countX(arr, i - 1, x);\n    }\n    return countX(arr, i - 1, x);\n}"
+      },
+      {
+        "label": "ה",
+        "kind": "method",
+        "className": "Rec10",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "maxArr",
+        "parameters": [
+          {
+            "type": "int[]",
+            "name": "arr"
+          },
+          {
+            "type": "int",
+            "name": "i"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה maxArr, המקבלת מערך arr ומקום i, ומחזירה את הערך הגדול ביותר שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 8",
+        "solution": "public static int maxArr(int[] arr, int i) {\n    if (i == 0) {\n        return arr[0];\n    }\n    int max = maxArr(arr, i - 1);   // הגדול ביותר בתאים שלפני המקום i\n    if (arr[i] > max) {\n        return arr[i];\n    }\n    return max;\n}"
+      }
+    ],
+    "givenCode": [],
+    "otherQuestions": [],
+    "mainCode": "int[] arr = {3, -2, 8, -5, 3, 6};\nSystem.out.println(\"סעיף א: \" + sumArr(arr, arr.length - 1) + \" \" + sumArr(arr, 2) + \" \" + sumArr(arr, 0));\nSystem.out.println(\"סעיף ב: \" + sumPositive(arr, arr.length - 1) + \" \" + sumPositive(arr, 1) + \" \" + sumPositive(new int[] {-1, -2}, 1));\nSystem.out.println(\"סעיף ג: \" + countEven(arr, arr.length - 1) + \" \" + countEven(arr, 1) + \" \" + countEven(new int[] {1, 3}, 1));\nSystem.out.println(\"סעיף ד: \" + countX(arr, arr.length - 1, 3) + \" \" + countX(arr, 3, 3) + \" \" + countX(arr, arr.length - 1, 7));\nSystem.out.println(\"סעיף ה: \" + maxArr(arr, arr.length - 1) + \" \" + maxArr(arr, 1) + \" \" + maxArr(new int[] {-7, -3, -9}, 2));",
+    "expectedOutput": "סעיף א: 13 9 3\nסעיף ב: 20 3 0\nסעיף ג: 3 1 0\nסעיף ד: 2 1 0\nסעיף ה: 8 3 -3"
+  },
+  "csharp": {
+    "question": {
+      "intro": "בכל הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות. המערך arr אינו ריק.\nכל פעולה מקבלת מערך arr ומספר i, ומטפלת בתאים של המערך מהמקום 0 עד המקום i (כולל).\nבקריאה הראשונה שולחים ב-i את המקום של התא האחרון במערך:\ni = arr.Length - 1",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה רקורסיבית ששמה SumArr, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור ו-i = 5 הפעולה תחזיר 13",
+          "figures": [
+            {
+              "type": "array",
+              "values": [
+                3,
+                -2,
+                8,
+                -5,
+                3,
+                6
+              ],
+              "caption": "המערך arr"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה רקורסיבית ששמה SumPositive, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים החיוביים שבתאים מ-0 עד i (כולל). אם אין שם ערכים חיוביים — הפעולה תחזיר 0\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 20\nהסבר: 3 + 8 + 3 + 6 = 20"
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה רקורסיבית ששמה CountEven, המקבלת מערך arr ומקום i, ומחזירה כמה ערכים זוגיים יש בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 3"
+        },
+        {
+          "label": "ד",
+          "text": "כתוב פעולה רקורסיבית ששמה CountX, המקבלת מערך arr, מקום i ומספר x, ומחזירה כמה פעמים x מופיע בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 ו-x = 3 הפעולה תחזיר 2"
+        },
+        {
+          "label": "ה",
+          "text": "כתוב פעולה רקורסיבית ששמה MaxArr, המקבלת מערך arr ומקום i, ומחזירה את הערך הגדול ביותר שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 8"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מערך ברקורסיה: מהתא האחרון להתחלה",
+      "topic": "recursion",
+      "mainClass": "Rec10",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Rec10",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "SumArr",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            },
+            {
+              "type": "int",
+              "name": "i"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה SumArr, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור ו-i = 5 הפעולה תחזיר 13",
+          "solution": "public static int SumArr(int[] arr, int i)\n{\n    if (i < 0)\n    {\n        return 0;\n    }\n    return arr[i] + SumArr(arr, i - 1);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Rec10",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "SumPositive",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            },
+            {
+              "type": "int",
+              "name": "i"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה SumPositive, המקבלת מערך arr ומקום i, ומחזירה את סכום הערכים החיוביים שבתאים מ-0 עד i (כולל). אם אין שם ערכים חיוביים — הפעולה תחזיר 0\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 20\nהסבר: 3 + 8 + 3 + 6 = 20",
+          "solution": "public static int SumPositive(int[] arr, int i)\n{\n    if (i < 0)\n    {\n        return 0;\n    }\n    if (arr[i] > 0)\n    {\n        return arr[i] + SumPositive(arr, i - 1);\n    }\n    return SumPositive(arr, i - 1);\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Rec10",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "CountEven",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            },
+            {
+              "type": "int",
+              "name": "i"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה CountEven, המקבלת מערך arr ומקום i, ומחזירה כמה ערכים זוגיים יש בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 3",
+          "solution": "public static int CountEven(int[] arr, int i)\n{\n    if (i < 0)\n    {\n        return 0;\n    }\n    if (arr[i] % 2 == 0)\n    {\n        return 1 + CountEven(arr, i - 1);\n    }\n    return CountEven(arr, i - 1);\n}"
+        },
+        {
+          "label": "ד",
+          "kind": "method",
+          "className": "Rec10",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "CountX",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            },
+            {
+              "type": "int",
+              "name": "i"
+            },
+            {
+              "type": "int",
+              "name": "x"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה CountX, המקבלת מערך arr, מקום i ומספר x, ומחזירה כמה פעמים x מופיע בתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 ו-x = 3 הפעולה תחזיר 2",
+          "solution": "public static int CountX(int[] arr, int i, int x)\n{\n    if (i < 0)\n    {\n        return 0;\n    }\n    if (arr[i] == x)\n    {\n        return 1 + CountX(arr, i - 1, x);\n    }\n    return CountX(arr, i - 1, x);\n}"
+        },
+        {
+          "label": "ה",
+          "kind": "method",
+          "className": "Rec10",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "MaxArr",
+          "parameters": [
+            {
+              "type": "int[]",
+              "name": "arr"
+            },
+            {
+              "type": "int",
+              "name": "i"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה MaxArr, המקבלת מערך arr ומקום i, ומחזירה את הערך הגדול ביותר שבתאים מ-0 עד i (כולל).\nלדוגמה: עבור המערך שבציור של סעיף א ו-i = 5 הפעולה תחזיר 8",
+          "solution": "public static int MaxArr(int[] arr, int i)\n{\n    if (i == 0)\n    {\n        return arr[0];\n    }\n    int max = MaxArr(arr, i - 1);   // הגדול ביותר בתאים שלפני המקום i\n    if (arr[i] > max)\n    {\n        return arr[i];\n    }\n    return max;\n}"
+        }
+      ],
+      "givenCode": [],
+      "otherQuestions": [],
+      "mainCode": "int[] arr = {3, -2, 8, -5, 3, 6};\nConsole.WriteLine(\"סעיף א: \" + SumArr(arr, arr.Length - 1) + \" \" + SumArr(arr, 2) + \" \" + SumArr(arr, 0));\nConsole.WriteLine(\"סעיף ב: \" + SumPositive(arr, arr.Length - 1) + \" \" + SumPositive(arr, 1) + \" \" + SumPositive(new int[] {-1, -2}, 1));\nConsole.WriteLine(\"סעיף ג: \" + CountEven(arr, arr.Length - 1) + \" \" + CountEven(arr, 1) + \" \" + CountEven(new int[] {1, 3}, 1));\nConsole.WriteLine(\"סעיף ד: \" + CountX(arr, arr.Length - 1, 3) + \" \" + CountX(arr, 3, 3) + \" \" + CountX(arr, arr.Length - 1, 7));\nConsole.WriteLine(\"סעיף ה: \" + MaxArr(arr, arr.Length - 1) + \" \" + MaxArr(arr, 1) + \" \" + MaxArr(new int[] {-7, -3, -9}, 2));",
+      "expectedOutput": "סעיף א: 13 9 3\nסעיף ב: 20 3 0\nסעיף ג: 3 1 0\nסעיף ד: 2 1 0\nסעיף ה: 8 3 -3"
+    },
+    "manual": true
+  }
+}

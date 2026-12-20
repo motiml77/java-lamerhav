@@ -1,0 +1,201 @@
+{
+  "id": "recursion-div-mod-gcd",
+  "topic": "recursion",
+  "level": "medium",
+  "title": "מנה, שארית ומחלק משותף גדול ביותר ברקורסיה",
+  "question": {
+    "intro": "בכל הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה רקורסיבית ששמה divide, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את המנה השלמה של a חלקי b — בלי להשתמש בפעולת החילוק / ובלי להשתמש ב-%\nרמז: כמה פעמים אפשר להחסיר את b מ-a?\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 3"
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה רקורסיבית ששמה remainder, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את השארית של a חלקי b — בלי להשתמש בפעולת השארית % ובלי להשתמש בפעולת החילוק /\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 2"
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה רקורסיבית ששמה gcd, המקבלת שני מספרים שלמים חיוביים a ו-b ומחזירה את המחלק המשותף הגדול ביותר שלהם, לפי האלגוריתם של אוקלידס:\nאם b שווה ל-0 — המחלק המשותף הגדול ביותר הוא a\nאחרת — הוא שווה למחלק המשותף הגדול ביותר של b ושל השארית של a חלקי b\nבסעיף זה מותר להשתמש בפעולת השארית %\nלדוגמה: עבור a = 48 ו-b = 18 הפעולה תחזיר 6"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מנה, שארית ומחלק משותף גדול ביותר ברקורסיה",
+    "topic": "recursion",
+    "mainClass": "Rec8",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Rec8",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "divide",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "a"
+          },
+          {
+            "type": "int",
+            "name": "b"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה divide, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את המנה השלמה של a חלקי b — בלי להשתמש בפעולת החילוק / ובלי להשתמש ב-%\nרמז: כמה פעמים אפשר להחסיר את b מ-a?\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 3",
+        "solution": "public static int divide(int a, int b) {\n    if (a < b) {\n        return 0;\n    }\n    return 1 + divide(a - b, b);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Rec8",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "remainder",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "a"
+          },
+          {
+            "type": "int",
+            "name": "b"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה remainder, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את השארית של a חלקי b — בלי להשתמש בפעולת השארית % ובלי להשתמש בפעולת החילוק /\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 2",
+        "solution": "public static int remainder(int a, int b) {\n    if (a < b) {\n        return a;\n    }\n    return remainder(a - b, b);\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "Rec8",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "gcd",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "a"
+          },
+          {
+            "type": "int",
+            "name": "b"
+          }
+        ],
+        "instructions": "כתוב פעולה רקורסיבית ששמה gcd, המקבלת שני מספרים שלמים חיוביים a ו-b ומחזירה את המחלק המשותף הגדול ביותר שלהם, לפי האלגוריתם של אוקלידס:\nאם b שווה ל-0 — המחלק המשותף הגדול ביותר הוא a\nאחרת — הוא שווה למחלק המשותף הגדול ביותר של b ושל השארית של a חלקי b\nבסעיף זה מותר להשתמש בפעולת השארית %\nלדוגמה: עבור a = 48 ו-b = 18 הפעולה תחזיר 6",
+        "solution": "public static int gcd(int a, int b) {\n    if (b == 0) {\n        return a;\n    }\n    return gcd(b, a % b);\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Rec8",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1: \" + check(divide(17, 5), 3));\nSystem.out.println(\"סעיף א, בדיקה 2 (מתחלק בלי שארית): \" + check(divide(20, 5), 4));\nSystem.out.println(\"סעיף א, בדיקה 3 (a קטן מ-b): \" + check(divide(3, 7), 0));\nSystem.out.println(\"סעיף ב, בדיקה 1: \" + check(remainder(17, 5), 2));\nSystem.out.println(\"סעיף ב, בדיקה 2 (מתחלק בלי שארית): \" + check(remainder(20, 5), 0));\nSystem.out.println(\"סעיף ב, בדיקה 3 (a קטן מ-b): \" + check(remainder(3, 7), 3));\nSystem.out.println(\"סעיף ג, בדיקה 1: \" + check(gcd(48, 18), 6));\nSystem.out.println(\"סעיף ג, בדיקה 2 (מספרים זרים): \" + check(gcd(7, 13), 1));\nSystem.out.println(\"סעיף ג, בדיקה 3 (a קטן מ-b): \" + check(gcd(12, 36), 12));",
+    "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2 (מתחלק בלי שארית): נכון\nסעיף א, בדיקה 3 (a קטן מ-b): נכון\nסעיף ב, בדיקה 1: נכון\nסעיף ב, בדיקה 2 (מתחלק בלי שארית): נכון\nסעיף ב, בדיקה 3 (a קטן מ-b): נכון\nסעיף ג, בדיקה 1: נכון\nסעיף ג, בדיקה 2 (מספרים זרים): נכון\nסעיף ג, בדיקה 3 (a קטן מ-b): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "בכל הסעיפים יש לכתוב פעולה רקורסיבית, בלי לולאות.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה רקורסיבית ששמה Divide, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את המנה השלמה של a חלקי b — בלי להשתמש בפעולת החילוק / ובלי להשתמש ב-%\nרמז: כמה פעמים אפשר להחסיר את b מ-a?\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 3"
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה רקורסיבית ששמה Remainder, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את השארית של a חלקי b — בלי להשתמש בפעולת השארית % ובלי להשתמש בפעולת החילוק /\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 2"
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה רקורסיבית ששמה Gcd, המקבלת שני מספרים שלמים חיוביים a ו-b ומחזירה את המחלק המשותף הגדול ביותר שלהם, לפי האלגוריתם של אוקלידס:\nאם b שווה ל-0 — המחלק המשותף הגדול ביותר הוא a\nאחרת — הוא שווה למחלק המשותף הגדול ביותר של b ושל השארית של a חלקי b\nבסעיף זה מותר להשתמש בפעולת השארית %\nלדוגמה: עבור a = 48 ו-b = 18 הפעולה תחזיר 6"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מנה, שארית ומחלק משותף גדול ביותר ברקורסיה",
+      "topic": "recursion",
+      "mainClass": "Rec8",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Rec8",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "Divide",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "a"
+            },
+            {
+              "type": "int",
+              "name": "b"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה Divide, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את המנה השלמה של a חלקי b — בלי להשתמש בפעולת החילוק / ובלי להשתמש ב-%\nרמז: כמה פעמים אפשר להחסיר את b מ-a?\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 3",
+          "solution": "public static int Divide(int a, int b)\n{\n    if (a < b)\n    {\n        return 0;\n    }\n    return 1 + Divide(a - b, b);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Rec8",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "Remainder",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "a"
+            },
+            {
+              "type": "int",
+              "name": "b"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה Remainder, המקבלת מספר שלם a שאינו שלילי ומספר שלם חיובי b, ומחזירה את השארית של a חלקי b — בלי להשתמש בפעולת השארית % ובלי להשתמש בפעולת החילוק /\nלדוגמה: עבור a = 17 ו-b = 5 הפעולה תחזיר 2",
+          "solution": "public static int Remainder(int a, int b)\n{\n    if (a < b)\n    {\n        return a;\n    }\n    return Remainder(a - b, b);\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "Rec8",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "Gcd",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "a"
+            },
+            {
+              "type": "int",
+              "name": "b"
+            }
+          ],
+          "instructions": "כתוב פעולה רקורסיבית ששמה Gcd, המקבלת שני מספרים שלמים חיוביים a ו-b ומחזירה את המחלק המשותף הגדול ביותר שלהם, לפי האלגוריתם של אוקלידס:\nאם b שווה ל-0 — המחלק המשותף הגדול ביותר הוא a\nאחרת — הוא שווה למחלק המשותף הגדול ביותר של b ושל השארית של a חלקי b\nבסעיף זה מותר להשתמש בפעולת השארית %\nלדוגמה: עבור a = 48 ו-b = 18 הפעולה תחזיר 6",
+          "solution": "public static int Gcd(int a, int b)\n{\n    if (b == 0)\n    {\n        return a;\n    }\n    return Gcd(b, a % b);\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Rec8",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1: \" + Check(Divide(17, 5), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (מתחלק בלי שארית): \" + Check(Divide(20, 5), 4));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (a קטן מ-b): \" + Check(Divide(3, 7), 0));\nConsole.WriteLine(\"סעיף ב, בדיקה 1: \" + Check(Remainder(17, 5), 2));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (מתחלק בלי שארית): \" + Check(Remainder(20, 5), 0));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (a קטן מ-b): \" + Check(Remainder(3, 7), 3));\nConsole.WriteLine(\"סעיף ג, בדיקה 1: \" + Check(Gcd(48, 18), 6));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (מספרים זרים): \" + Check(Gcd(7, 13), 1));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (a קטן מ-b): \" + Check(Gcd(12, 36), 12));",
+      "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2 (מתחלק בלי שארית): נכון\nסעיף א, בדיקה 3 (a קטן מ-b): נכון\nסעיף ב, בדיקה 1: נכון\nסעיף ב, בדיקה 2 (מתחלק בלי שארית): נכון\nסעיף ב, בדיקה 3 (a קטן מ-b): נכון\nסעיף ג, בדיקה 1: נכון\nסעיף ג, בדיקה 2 (מספרים זרים): נכון\nסעיף ג, בדיקה 3 (a קטן מ-b): נכון"
+    },
+    "manual": true
+  }
+}
