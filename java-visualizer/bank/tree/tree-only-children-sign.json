@@ -1,0 +1,253 @@
+{
+  "id": "tree-only-children-sign",
+  "topic": "tree",
+  "level": "hard",
+  "title": "בנים יחידים עם סימן",
+  "question": {
+    "intro": "נתון עץ בינארי, שבכל אחד מהצמתים שלו רשום מספר טבעי.\nבן יחיד הוא צומת שלאב שלו אין בן נוסף. השורש אינו בן של אף צומת.\nהשאלה על פי שאלה מבחינת הבגרות",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה printOnlyChildren, המקבלת עץ בינארי t, ומדפיסה את המספרים שבכל הצמתים שהם בנים יחידים בעץ, כל מספר בשורה:\nאם הצומת הוא בן יחיד ימני — יודפס המספר שבו\nאם הצומת הוא בן יחיד שמאלי — יודפס המספר הנגדי, כלומר המספר עם סימן מינוס\nהסדר בין המספרים המודפסים אינו חשוב.\nלדוגמה: הצומת 3 שבציור הוא בן יחיד ימני של 9, ולכן יודפס 3\nהצומת 4 הוא בן יחיד שמאלי של 3, ולכן יודפס ‎-4",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              6,
+              9,
+              7,
+              null,
+              3,
+              8,
+              20,
+              null,
+              null,
+              4,
+              null,
+              null,
+              34,
+              null,
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              14,
+              16,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              22
+            ],
+            "caption": "העץ t"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "לפניך ציור של עץ בינארי. רשום את הפלט המתקבל מהפעולה שכתבת בסעיף א עבור העץ שבציור.\nבתרגיל: הפעולה answerB מחזירה מחרוזת ובה המספרים שיודפסו, עם רווח בין מספר למספר. הסדר אינו חשוב.\nהבדיקה ב-main מראה רק כמה מספרים יש בתשובה ומה הסכום שלהם — כדי לא לגלות את התשובה."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "בנים יחידים עם סימן",
+    "topic": "trees",
+    "mainClass": "TreeTargil21",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil21",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "printOnlyChildren",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה printOnlyChildren, המקבלת עץ בינארי t, ומדפיסה את המספרים שבכל הצמתים שהם בנים יחידים בעץ, כל מספר בשורה:\nאם הצומת הוא בן יחיד ימני — יודפס המספר שבו\nאם הצומת הוא בן יחיד שמאלי — יודפס המספר הנגדי, כלומר המספר עם סימן מינוס\nהסדר בין המספרים המודפסים אינו חשוב.\nלדוגמה: הצומת 3 שבציור הוא בן יחיד ימני של 9, ולכן יודפס 3\nהצומת 4 הוא בן יחיד שמאלי של 3, ולכן יודפס ‎-4",
+        "solution": "public static void printOnlyChildren(BinNode<Integer> t) {\n    if (t == null) {\n        return;\n    }\n    if (t.getLeft() != null && t.getRight() == null) {\n        System.out.println(-t.getLeft().getValue());   // בן יחיד שמאלי\n    }\n    if (t.getLeft() == null && t.getRight() != null) {\n        System.out.println(t.getRight().getValue());   // בן יחיד ימני\n    }\n    printOnlyChildren(t.getLeft());\n    printOnlyChildren(t.getRight());\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil21",
+        "isStatic": true,
+        "returnType": "String",
+        "methodName": "answerB",
+        "parameters": [],
+        "instructions": "לפניך ציור של עץ בינארי. רשום את הפלט המתקבל מהפעולה שכתבת בסעיף א עבור העץ שבציור.\nבתרגיל: הפעולה answerB מחזירה מחרוזת ובה המספרים שיודפסו, עם רווח בין מספר למספר. הסדר אינו חשוב.\nהבדיקה ב-main מראה רק כמה מספרים יש בתשובה ומה הסכום שלהם — כדי לא לגלות את התשובה.",
+        "solution": "public static String answerB() {\n    return \"3 -4 34 22 2\";\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil21",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// כמה מספרים יש בתשובה, ומה הסכום שלהם\npublic static String summary(String answer) {\n    if (answer == null) {\n        return \"אין תשובה\";\n    }\n    String[] parts = answer.trim().split(\" +\");\n    int count = 0;\n    int sum = 0;\n    for (int i = 0; i < parts.length; i++) {\n        if (!parts[i].equals(\"\")) {\n            count++;\n            sum = sum + Integer.parseInt(parts[i]);\n        }\n    }\n    return count + \" מספרים, הסכום \" + sum;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> t = new BinNode<Integer>(new BinNode<Integer>(null, 9, new BinNode<Integer>(new BinNode<Integer>(4), 3, null)), 6, new BinNode<Integer>(new BinNode<Integer>(null, 8, new BinNode<Integer>(new BinNode<Integer>(14), 34, new BinNode<Integer>(null, 16, new BinNode<Integer>(22)))), 7, new BinNode<Integer>(null, 20, new BinNode<Integer>(2))));\nSystem.out.println(\"סעיף א, בדיקה 1 (העץ שבציור — צריך להדפיס את 3 -4 34 22 2, כל מספר בשורה, בסדר כלשהו):\"); printOnlyChildren(t);\nSystem.out.println(\"סעיף א, בדיקה 2 (צומת אחד — לא מודפס כלום):\"); printOnlyChildren(new BinNode<Integer>(5));\nSystem.out.println(\"סעיף א, בדיקה 3 (שרשרת שמאלה — צריך להדפיס -2 ו-3-):\"); printOnlyChildren(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(3), 2, null), 1, null));\nSystem.out.println(\"סעיף א — סוף הבדיקות\");\nSystem.out.println(\"סעיף ב: \" + check(summary(answerB()), \"5 מספרים, הסכום 57\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (העץ שבציור — צריך להדפיס את 3 -4 34 22 2, כל מספר בשורה, בסדר כלשהו):\n3\n-4\n34\n22\n2\nסעיף א, בדיקה 2 (צומת אחד — לא מודפס כלום):\nסעיף א, בדיקה 3 (שרשרת שמאלה — צריך להדפיס -2 ו-3-):\n-2\n-3\nסעיף א — סוף הבדיקות\nסעיף ב: נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "נתון עץ בינארי, שבכל אחד מהצמתים שלו רשום מספר טבעי.\nבן יחיד הוא צומת שלאב שלו אין בן נוסף. השורש אינו בן של אף צומת.\nהשאלה על פי שאלה מבחינת הבגרות",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה PrintOnlyChildren, המקבלת עץ בינארי t, ומדפיסה את המספרים שבכל הצמתים שהם בנים יחידים בעץ, כל מספר בשורה:\nאם הצומת הוא בן יחיד ימני — יודפס המספר שבו\nאם הצומת הוא בן יחיד שמאלי — יודפס המספר הנגדי, כלומר המספר עם סימן מינוס\nהסדר בין המספרים המודפסים אינו חשוב.\nלדוגמה: הצומת 3 שבציור הוא בן יחיד ימני של 9, ולכן יודפס 3\nהצומת 4 הוא בן יחיד שמאלי של 3, ולכן יודפס ‎-4",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                6,
+                9,
+                7,
+                null,
+                3,
+                8,
+                20,
+                null,
+                null,
+                4,
+                null,
+                null,
+                34,
+                null,
+                2,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                14,
+                16,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                22
+              ],
+              "caption": "העץ t"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "לפניך ציור של עץ בינארי. רשום את הפלט המתקבל מהפעולה שכתבת בסעיף א עבור העץ שבציור.\nבתרגיל: הפעולה AnswerB מחזירה מחרוזת ובה המספרים שיודפסו, עם רווח בין מספר למספר. הסדר אינו חשוב.\nהבדיקה ב-main מראה רק כמה מספרים יש בתשובה ומה הסכום שלהם — כדי לא לגלות את התשובה."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "בנים יחידים עם סימן",
+      "topic": "trees",
+      "mainClass": "TreeTargil21",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil21",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "PrintOnlyChildren",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה PrintOnlyChildren, המקבלת עץ בינארי t, ומדפיסה את המספרים שבכל הצמתים שהם בנים יחידים בעץ, כל מספר בשורה:\nאם הצומת הוא בן יחיד ימני — יודפס המספר שבו\nאם הצומת הוא בן יחיד שמאלי — יודפס המספר הנגדי, כלומר המספר עם סימן מינוס\nהסדר בין המספרים המודפסים אינו חשוב.\nלדוגמה: הצומת 3 שבציור הוא בן יחיד ימני של 9, ולכן יודפס 3\nהצומת 4 הוא בן יחיד שמאלי של 3, ולכן יודפס ‎-4",
+          "solution": "public static void PrintOnlyChildren(BinNode<int> t)\n{\n    if (t == null)\n    {\n        return;\n    }\n    if (t.GetLeft() != null && t.GetRight() == null)\n    {\n        Console.WriteLine(-t.GetLeft().GetValue());   // בן יחיד שמאלי\n    }\n    if (t.GetLeft() == null && t.GetRight() != null)\n    {\n        Console.WriteLine(t.GetRight().GetValue());   // בן יחיד ימני\n    }\n    PrintOnlyChildren(t.GetLeft());\n    PrintOnlyChildren(t.GetRight());\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil21",
+          "isStatic": true,
+          "returnType": "string",
+          "methodName": "AnswerB",
+          "parameters": [],
+          "instructions": "לפניך ציור של עץ בינארי. רשום את הפלט המתקבל מהפעולה שכתבת בסעיף א עבור העץ שבציור.\nבתרגיל: הפעולה AnswerB מחזירה מחרוזת ובה המספרים שיודפסו, עם רווח בין מספר למספר. הסדר אינו חשוב.\nהבדיקה ב-main מראה רק כמה מספרים יש בתשובה ומה הסכום שלהם — כדי לא לגלות את התשובה.",
+          "solution": "public static string AnswerB()\n{\n    return \"3 -4 34 22 2\";\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil21",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// כמה מספרים יש בתשובה, ומה הסכום שלהם\npublic static string Summary(string answer)\n{\n    if (answer == null)\n    {\n        return \"אין תשובה\";\n    }\n    string[] parts = answer.Trim().Split(' ');\n    int count = 0;\n    int sum = 0;\n    for (int i = 0; i < parts.Length; i++)\n    {\n        if (parts[i] != \"\")\n        {\n            count++;\n            sum = sum + int.Parse(parts[i]);\n        }\n    }\n    return count + \" מספרים, הסכום \" + sum;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> t = new BinNode<int>(new BinNode<int>(null, 9, new BinNode<int>(new BinNode<int>(4), 3, null)), 6, new BinNode<int>(new BinNode<int>(null, 8, new BinNode<int>(new BinNode<int>(14), 34, new BinNode<int>(null, 16, new BinNode<int>(22)))), 7, new BinNode<int>(null, 20, new BinNode<int>(2))));\nConsole.WriteLine(\"סעיף א, בדיקה 1 (העץ שבציור — צריך להדפיס את 3 -4 34 22 2, כל מספר בשורה, בסדר כלשהו):\"); PrintOnlyChildren(t);\nConsole.WriteLine(\"סעיף א, בדיקה 2 (צומת אחד — לא מודפס כלום):\"); PrintOnlyChildren(new BinNode<int>(5));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (שרשרת שמאלה — צריך להדפיס -2 ו-3-):\"); PrintOnlyChildren(new BinNode<int>(new BinNode<int>(new BinNode<int>(3), 2, null), 1, null));\nConsole.WriteLine(\"סעיף א — סוף הבדיקות\");\nConsole.WriteLine(\"סעיף ב: \" + Check(Summary(AnswerB()), \"5 מספרים, הסכום 57\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (העץ שבציור — צריך להדפיס את 3 -4 34 22 2, כל מספר בשורה, בסדר כלשהו):\n3\n-4\n34\n22\n2\nסעיף א, בדיקה 2 (צומת אחד — לא מודפס כלום):\nסעיף א, בדיקה 3 (שרשרת שמאלה — צריך להדפיס -2 ו-3-):\n-2\n-3\nסעיף א — סוף הבדיקות\nסעיף ב: נכון"
+    },
+    "manual": true
+  }
+}

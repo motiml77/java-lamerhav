@@ -1,0 +1,253 @@
+{
+  "id": "tree-descendant-parent",
+  "topic": "tree",
+  "level": "medium",
+  "title": "צאצא של צומת, והאב של צומת",
+  "question": {
+    "intro": "נתון עץ בינארי של מספרים שלמים, שכל הערכים בו שונים זה מזה.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה isDescendant, המקבלת עץ בינארי t ושני מספרים x ו-y, ומחזירה true אם y הוא צאצא של x בעץ, אחרת — false\nצאצא של צומת הוא כל צומת שנמצא בתת-העץ השמאלי או בתת-העץ הימני שלו: הבנים שלו, הבנים של הבנים, וכן הלאה.\nאם x אינו נמצא בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 7 הפעולה תחזיר true\nדוגמה נוספת: עבור x = 6 ו-y = 3 הפעולה תחזיר false, כי 3 הוא האב של 6 ולא צאצא שלו",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              8,
+              3,
+              10,
+              1,
+              6,
+              null,
+              14,
+              null,
+              null,
+              4,
+              7,
+              null,
+              null,
+              13
+            ],
+            "caption": "העץ t"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה printParent, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו. הפעולה מדפיסה את הערך של האב של x\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תדפיס 6"
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה ששמה parentOf, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו, ומחזירה את הערך של האב של x\nבסעיף זה כל הערכים בעץ גדולים מ-0\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תחזיר 6"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "צאצא של צומת, והאב של צומת",
+    "topic": "trees",
+    "mainClass": "TreeTargil17",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil17",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "isDescendant",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          },
+          {
+            "type": "int",
+            "name": "x"
+          },
+          {
+            "type": "int",
+            "name": "y"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה isDescendant, המקבלת עץ בינארי t ושני מספרים x ו-y, ומחזירה true אם y הוא צאצא של x בעץ, אחרת — false\nצאצא של צומת הוא כל צומת שנמצא בתת-העץ השמאלי או בתת-העץ הימני שלו: הבנים שלו, הבנים של הבנים, וכן הלאה.\nאם x אינו נמצא בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 7 הפעולה תחזיר true\nדוגמה נוספת: עבור x = 6 ו-y = 3 הפעולה תחזיר false, כי 3 הוא האב של 6 ולא צאצא שלו",
+        "solution": "public static boolean isDescendant(BinNode<Integer> t, int x, int y) {\n    BinNode<Integer> nodeX = findNode(t, x);\n    if (nodeX == null) {\n        return false;\n    }\n    return contains(nodeX.getLeft(), y) || contains(nodeX.getRight(), y);   // y בתת-העץ של x, לא x עצמו\n}\n\n// הצומת שערכו x בתת-העץ t, או null\npublic static BinNode<Integer> findNode(BinNode<Integer> t, int x) {\n    if (t == null || t.getValue() == x) {\n        return t;\n    }\n    BinNode<Integer> left = findNode(t.getLeft(), x);\n    if (left != null) {\n        return left;\n    }\n    return findNode(t.getRight(), x);\n}\n\n// האם y נמצא בתת-העץ t\npublic static boolean contains(BinNode<Integer> t, int y) {\n    if (t == null) {\n        return false;\n    }\n    return t.getValue() == y || contains(t.getLeft(), y) || contains(t.getRight(), y);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil17",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "printParent",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          },
+          {
+            "type": "int",
+            "name": "x"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה printParent, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו. הפעולה מדפיסה את הערך של האב של x\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תדפיס 6",
+        "solution": "public static void printParent(BinNode<Integer> t, int x) {\n    if (t == null) {\n        return;\n    }\n    boolean leftIsX = t.getLeft() != null && t.getLeft().getValue() == x;\n    boolean rightIsX = t.getRight() != null && t.getRight().getValue() == x;\n    if (leftIsX || rightIsX) {\n        System.out.println(t.getValue());\n        return;\n    }\n    printParent(t.getLeft(), x);\n    printParent(t.getRight(), x);\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "TreeTargil17",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "parentOf",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          },
+          {
+            "type": "int",
+            "name": "x"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה parentOf, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו, ומחזירה את הערך של האב של x\nבסעיף זה כל הערכים בעץ גדולים מ-0\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תחזיר 6",
+        "solution": "public static int parentOf(BinNode<Integer> t, int x) {\n    if (t == null) {\n        return 0;   // x אינו בתת-העץ הזה\n    }\n    boolean leftIsX = t.getLeft() != null && t.getLeft().getValue() == x;\n    boolean rightIsX = t.getRight() != null && t.getRight().getValue() == x;\n    if (leftIsX || rightIsX) {\n        return t.getValue();\n    }\n    int left = parentOf(t.getLeft(), x);\n    if (left != 0) {\n        return left;   // נמצא בתת-העץ השמאלי\n    }\n    return parentOf(t.getRight(), x);\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil17",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> t = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 3, new BinNode<Integer>(new BinNode<Integer>(4), 6, new BinNode<Integer>(7))), 8, new BinNode<Integer>(null, 10, new BinNode<Integer>(new BinNode<Integer>(13), 14, null)));\nSystem.out.println(\"סעיף א, בדיקה 1: \" + check(isDescendant(t, 3, 7), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (נכד של השורש): \" + check(isDescendant(t, 8, 13), true));\nSystem.out.println(\"סעיף א, בדיקה 3 (y הוא האב של x): \" + check(isDescendant(t, 6, 3), false));\nSystem.out.println(\"סעיף א, בדיקה 4 (בתת-עץ אחר): \" + check(isDescendant(t, 10, 6), false));\nSystem.out.println(\"סעיף א, בדיקה 5 (x שווה ל-y): \" + check(isDescendant(t, 7, 7), false));\nSystem.out.println(\"סעיף א, בדיקה 6 (x אינו בעץ): \" + check(isDescendant(t, 5, 1), false));\nSystem.out.print(\"סעיף ב, בדיקה 1 (x = 7, צריך להדפיס 6): \"); printParent(t, 7);\nSystem.out.print(\"סעיף ב, בדיקה 2 (x = 10, צריך להדפיס 8): \"); printParent(t, 10);\nSystem.out.print(\"סעיף ב, בדיקה 3 (x = 13, צריך להדפיס 14): \"); printParent(t, 13);\nSystem.out.println(\"סעיף ג, בדיקה 1: \" + check(parentOf(t, 7), 6));\nSystem.out.println(\"סעיף ג, בדיקה 2 (בן של השורש): \" + check(parentOf(t, 10), 8));\nSystem.out.println(\"סעיף ג, בדיקה 3 (בן יחיד): \" + check(parentOf(t, 13), 14));\nSystem.out.println(\"סעיף ג, בדיקה 4 (עלה משמאל): \" + check(parentOf(t, 1), 3));",
+    "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2 (נכד של השורש): נכון\nסעיף א, בדיקה 3 (y הוא האב של x): נכון\nסעיף א, בדיקה 4 (בתת-עץ אחר): נכון\nסעיף א, בדיקה 5 (x שווה ל-y): נכון\nסעיף א, בדיקה 6 (x אינו בעץ): נכון\nסעיף ב, בדיקה 1 (x = 7, צריך להדפיס 6): 6\nסעיף ב, בדיקה 2 (x = 10, צריך להדפיס 8): 8\nסעיף ב, בדיקה 3 (x = 13, צריך להדפיס 14): 14\nסעיף ג, בדיקה 1: נכון\nסעיף ג, בדיקה 2 (בן של השורש): נכון\nסעיף ג, בדיקה 3 (בן יחיד): נכון\nסעיף ג, בדיקה 4 (עלה משמאל): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "נתון עץ בינארי של מספרים שלמים, שכל הערכים בו שונים זה מזה.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה IsDescendant, המקבלת עץ בינארי t ושני מספרים x ו-y, ומחזירה true אם y הוא צאצא של x בעץ, אחרת — false\nצאצא של צומת הוא כל צומת שנמצא בתת-העץ השמאלי או בתת-העץ הימני שלו: הבנים שלו, הבנים של הבנים, וכן הלאה.\nאם x אינו נמצא בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 7 הפעולה תחזיר true\nדוגמה נוספת: עבור x = 6 ו-y = 3 הפעולה תחזיר false, כי 3 הוא האב של 6 ולא צאצא שלו",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                8,
+                3,
+                10,
+                1,
+                6,
+                null,
+                14,
+                null,
+                null,
+                4,
+                7,
+                null,
+                null,
+                13
+              ],
+              "caption": "העץ t"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה PrintParent, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו. הפעולה מדפיסה את הערך של האב של x\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תדפיס 6"
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה ששמה ParentOf, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו, ומחזירה את הערך של האב של x\nבסעיף זה כל הערכים בעץ גדולים מ-0\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תחזיר 6"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "צאצא של צומת, והאב של צומת",
+      "topic": "trees",
+      "mainClass": "TreeTargil17",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil17",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "IsDescendant",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            },
+            {
+              "type": "int",
+              "name": "x"
+            },
+            {
+              "type": "int",
+              "name": "y"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה IsDescendant, המקבלת עץ בינארי t ושני מספרים x ו-y, ומחזירה true אם y הוא צאצא של x בעץ, אחרת — false\nצאצא של צומת הוא כל צומת שנמצא בתת-העץ השמאלי או בתת-העץ הימני שלו: הבנים שלו, הבנים של הבנים, וכן הלאה.\nאם x אינו נמצא בעץ — הפעולה תחזיר false\nלדוגמה: עבור העץ שבציור ו-x = 3 ו-y = 7 הפעולה תחזיר true\nדוגמה נוספת: עבור x = 6 ו-y = 3 הפעולה תחזיר false, כי 3 הוא האב של 6 ולא צאצא שלו",
+          "solution": "public static bool IsDescendant(BinNode<int> t, int x, int y)\n{\n    BinNode<int> nodeX = FindNode(t, x);\n    if (nodeX == null)\n    {\n        return false;\n    }\n    return Contains(nodeX.GetLeft(), y) || Contains(nodeX.GetRight(), y);   // y בתת-העץ של x, לא x עצמו\n}\n\n// הצומת שערכו x בתת-העץ t, או null\npublic static BinNode<int> FindNode(BinNode<int> t, int x)\n{\n    if (t == null || t.GetValue() == x)\n    {\n        return t;\n    }\n    BinNode<int> left = FindNode(t.GetLeft(), x);\n    if (left != null)\n    {\n        return left;\n    }\n    return FindNode(t.GetRight(), x);\n}\n\n// האם y נמצא בתת-העץ t\npublic static bool Contains(BinNode<int> t, int y)\n{\n    if (t == null)\n    {\n        return false;\n    }\n    return t.GetValue() == y || Contains(t.GetLeft(), y) || Contains(t.GetRight(), y);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil17",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "PrintParent",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            },
+            {
+              "type": "int",
+              "name": "x"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה PrintParent, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו. הפעולה מדפיסה את הערך של האב של x\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תדפיס 6",
+          "solution": "public static void PrintParent(BinNode<int> t, int x)\n{\n    if (t == null)\n    {\n        return;\n    }\n    bool leftIsX = t.GetLeft() != null && t.GetLeft().GetValue() == x;\n    bool rightIsX = t.GetRight() != null && t.GetRight().GetValue() == x;\n    if (leftIsX || rightIsX)\n    {\n        Console.WriteLine(t.GetValue());\n        return;\n    }\n    PrintParent(t.GetLeft(), x);\n    PrintParent(t.GetRight(), x);\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "TreeTargil17",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "ParentOf",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            },
+            {
+              "type": "int",
+              "name": "x"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה ParentOf, המקבלת עץ בינארי t ומספר x שנמצא בעץ ואינו השורש שלו, ומחזירה את הערך של האב של x\nבסעיף זה כל הערכים בעץ גדולים מ-0\nלדוגמה: עבור העץ שבציור ו-x = 7 הפעולה תחזיר 6",
+          "solution": "public static int ParentOf(BinNode<int> t, int x)\n{\n    if (t == null)\n    {\n        return 0;   // x אינו בתת-העץ הזה\n    }\n    bool leftIsX = t.GetLeft() != null && t.GetLeft().GetValue() == x;\n    bool rightIsX = t.GetRight() != null && t.GetRight().GetValue() == x;\n    if (leftIsX || rightIsX)\n    {\n        return t.GetValue();\n    }\n    int left = ParentOf(t.GetLeft(), x);\n    if (left != 0)\n    {\n        return left;   // נמצא בתת-העץ השמאלי\n    }\n    return ParentOf(t.GetRight(), x);\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil17",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> t = new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 3, new BinNode<int>(new BinNode<int>(4), 6, new BinNode<int>(7))), 8, new BinNode<int>(null, 10, new BinNode<int>(new BinNode<int>(13), 14, null)));\nConsole.WriteLine(\"סעיף א, בדיקה 1: \" + Check(IsDescendant(t, 3, 7), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (נכד של השורש): \" + Check(IsDescendant(t, 8, 13), true));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (y הוא האב של x): \" + Check(IsDescendant(t, 6, 3), false));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (בתת-עץ אחר): \" + Check(IsDescendant(t, 10, 6), false));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (x שווה ל-y): \" + Check(IsDescendant(t, 7, 7), false));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (x אינו בעץ): \" + Check(IsDescendant(t, 5, 1), false));\nConsole.Write(\"סעיף ב, בדיקה 1 (x = 7, צריך להדפיס 6): \"); PrintParent(t, 7);\nConsole.Write(\"סעיף ב, בדיקה 2 (x = 10, צריך להדפיס 8): \"); PrintParent(t, 10);\nConsole.Write(\"סעיף ב, בדיקה 3 (x = 13, צריך להדפיס 14): \"); PrintParent(t, 13);\nConsole.WriteLine(\"סעיף ג, בדיקה 1: \" + Check(ParentOf(t, 7), 6));\nConsole.WriteLine(\"סעיף ג, בדיקה 2 (בן של השורש): \" + Check(ParentOf(t, 10), 8));\nConsole.WriteLine(\"סעיף ג, בדיקה 3 (בן יחיד): \" + Check(ParentOf(t, 13), 14));\nConsole.WriteLine(\"סעיף ג, בדיקה 4 (עלה משמאל): \" + Check(ParentOf(t, 1), 3));",
+      "expectedOutput": "סעיף א, בדיקה 1: נכון\nסעיף א, בדיקה 2 (נכד של השורש): נכון\nסעיף א, בדיקה 3 (y הוא האב של x): נכון\nסעיף א, בדיקה 4 (בתת-עץ אחר): נכון\nסעיף א, בדיקה 5 (x שווה ל-y): נכון\nסעיף א, בדיקה 6 (x אינו בעץ): נכון\nסעיף ב, בדיקה 1 (x = 7, צריך להדפיס 6): 6\nסעיף ב, בדיקה 2 (x = 10, צריך להדפיס 8): 8\nסעיף ב, בדיקה 3 (x = 13, צריך להדפיס 14): 14\nסעיף ג, בדיקה 1: נכון\nסעיף ג, בדיקה 2 (בן של השורש): נכון\nסעיף ג, בדיקה 3 (בן יחיד): נכון\nסעיף ג, בדיקה 4 (עלה משמאל): נכון"
+    },
+    "manual": true
+  }
+}

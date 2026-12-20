@@ -1,0 +1,253 @@
+{
+  "id": "tree-boolean-expression",
+  "topic": "tree",
+  "level": "medium",
+  "title": "עץ ביטוי בוליאני",
+  "question": {
+    "intro": "עץ ביטוי בוליאני הוא עץ בינארי לא ריק מטיפוס מחרוזת, המייצג ביטוי בוליאני.\nבכל עלה שלו נמצאת אחת מהמחרוזות \"T\" או \"F\". המחרוזת \"T\" מייצגת true, והמחרוזת \"F\" מייצגת false\nבכל צומת שאינו עלה נמצאת אחת מהמחרוזות \"AND\" או \"OR\". המחרוזת \"AND\" מייצגת את הפעולה הבוליאנית \"וגם\", והמחרוזת \"OR\" מייצגת את הפעולה הבוליאנית \"או\".\nלכל צומת שאינו עלה יש שני בנים.\nכדי לחשב את הביטוי הבוליאני שהעץ מייצג, מפעילים את הפעולה הבוליאנית שבצומת שאינו עלה על הערכים המתקבלים מתת-העץ השמאלי ומתת-העץ הימני של הצומת.\nלדוגמה: העץ שבציור מייצג את הביטוי ((F OR T) AND (F)), וערכו false\nהשאלה על פי שאלה מבחינת הבגרות",
+    "sections": [
+      {
+        "label": "א",
+        "text": "לפניך שלושה עצים i, ii, iii שכל אחד מהם הוא עץ ביטוי בוליאני. לכל אחד מהעצים כתוב את הביטוי הבוליאני שהוא מייצג, ואת הערך המתקבל ממנו.\nבתרגיל: את הביטויים כותבים על הדף. הפעולה answerA מקבלת את מספר העץ (1 לעץ i, 2 לעץ ii, 3 לעץ iii) ומחזירה את הערך שלו.",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              "AND",
+              "AND",
+              "T",
+              "F",
+              "T"
+            ],
+            "caption": "עץ i"
+          },
+          {
+            "type": "tree",
+            "values": [
+              "OR",
+              "AND",
+              "OR",
+              "T",
+              "F",
+              "F",
+              "T"
+            ],
+            "caption": "עץ ii"
+          },
+          {
+            "type": "tree",
+            "values": [
+              "OR",
+              "AND",
+              "AND",
+              "F",
+              "T",
+              "AND",
+              "T",
+              null,
+              null,
+              null,
+              null,
+              "T",
+              "T"
+            ],
+            "caption": "עץ iii"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה חיצונית ששמה evaluate, המקבלת עץ ביטוי בוליאני t ומחזירה את הערך הבוליאני (true או false) של הביטוי שהעץ מייצג.\nלדוגמה: עבור העץ שבציור של הפתיחה הפעולה תחזיר false"
+      }
+    ],
+    "figures": [
+      {
+        "type": "tree",
+        "values": [
+          "AND",
+          "OR",
+          "F",
+          "F",
+          "T"
+        ],
+        "caption": "עץ ביטוי בוליאני"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "עץ ביטוי בוליאני",
+    "topic": "trees",
+    "mainClass": "TreeTargil22",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil22",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "answerA",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "tree"
+          }
+        ],
+        "instructions": "לפניך שלושה עצים i, ii, iii שכל אחד מהם הוא עץ ביטוי בוליאני. לכל אחד מהעצים כתוב את הביטוי הבוליאני שהוא מייצג, ואת הערך המתקבל ממנו.\nבתרגיל: את הביטויים כותבים על הדף. הפעולה answerA מקבלת את מספר העץ (1 לעץ i, 2 לעץ ii, 3 לעץ iii) ומחזירה את הערך שלו.",
+        "solution": "public static boolean answerA(int tree) {\n    // i: ((F AND T) AND T) — false\n    // ii: ((T AND F) OR (F OR T)) — true\n    // iii: ((F AND T) OR ((T AND T) AND T)) — true\n    return tree != 1;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil22",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "evaluate",
+        "parameters": [
+          {
+            "type": "BinNode<String>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה evaluate, המקבלת עץ ביטוי בוליאני t ומחזירה את הערך הבוליאני (true או false) של הביטוי שהעץ מייצג.\nלדוגמה: עבור העץ שבציור של הפתיחה הפעולה תחזיר false",
+        "solution": "public static boolean evaluate(BinNode<String> t) {\n    if (t.getLeft() == null && t.getRight() == null) {\n        return t.getValue().equals(\"T\");   // עלה\n    }\n    boolean left = evaluate(t.getLeft());\n    boolean right = evaluate(t.getRight());\n    if (t.getValue().equals(\"AND\")) {\n        return left && right;\n    }\n    return left || right;   // OR\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil22",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// בודק תשובה של true / false בלי לכתוב אותה בגלוי: key זוגי — false, אי-זוגי — true\npublic static String checkAnswer(boolean got, int key) {\n    if (got == (key % 2 == 1)) {\n        return \"נכון\";\n    }\n    return \"לא נכון\";\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, עץ i: \" + checkAnswer(answerA(1), 24));\nSystem.out.println(\"סעיף א, עץ ii: \" + checkAnswer(answerA(2), 35));\nSystem.out.println(\"סעיף א, עץ iii: \" + checkAnswer(answerA(3), 13));\nBinNode<String> t = new BinNode<String>(new BinNode<String>(new BinNode<String>(\"F\"), \"OR\", new BinNode<String>(\"T\")), \"AND\", new BinNode<String>(\"F\"));\nSystem.out.println(\"סעיף ב, בדיקה 1 (העץ שבפתיחה): \" + check(evaluate(t), false));\nSystem.out.println(\"סעיף ב, בדיקה 2 (עץ i): \" + check(evaluate(new BinNode<String>(new BinNode<String>(new BinNode<String>(\"F\"), \"AND\", new BinNode<String>(\"T\")), \"AND\", new BinNode<String>(\"T\"))), false));\nSystem.out.println(\"סעיף ב, בדיקה 3 (עץ ii): \" + check(evaluate(new BinNode<String>(new BinNode<String>(new BinNode<String>(\"T\"), \"AND\", new BinNode<String>(\"F\")), \"OR\", new BinNode<String>(new BinNode<String>(\"F\"), \"OR\", new BinNode<String>(\"T\")))), true));\nSystem.out.println(\"סעיף ב, בדיקה 4 (עץ iii): \" + check(evaluate(new BinNode<String>(new BinNode<String>(new BinNode<String>(\"F\"), \"AND\", new BinNode<String>(\"T\")), \"OR\", new BinNode<String>(new BinNode<String>(new BinNode<String>(\"T\"), \"AND\", new BinNode<String>(\"T\")), \"AND\", new BinNode<String>(\"T\")))), true));\nSystem.out.println(\"סעיף ב, בדיקה 5 (עלה אחד): \" + check(evaluate(new BinNode<String>(\"T\")), true));\nSystem.out.println(\"סעיף ב, בדיקה 6 (OR של שני F): \" + check(evaluate(new BinNode<String>(new BinNode<String>(\"F\"), \"OR\", new BinNode<String>(\"F\"))), false));",
+    "expectedOutput": "סעיף א, עץ i: נכון\nסעיף א, עץ ii: נכון\nסעיף א, עץ iii: נכון\nסעיף ב, בדיקה 1 (העץ שבפתיחה): נכון\nסעיף ב, בדיקה 2 (עץ i): נכון\nסעיף ב, בדיקה 3 (עץ ii): נכון\nסעיף ב, בדיקה 4 (עץ iii): נכון\nסעיף ב, בדיקה 5 (עלה אחד): נכון\nסעיף ב, בדיקה 6 (OR של שני F): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "עץ ביטוי בוליאני הוא עץ בינארי לא ריק מטיפוס מחרוזת, המייצג ביטוי בוליאני.\nבכל עלה שלו נמצאת אחת מהמחרוזות \"T\" או \"F\". המחרוזת \"T\" מייצגת true, והמחרוזת \"F\" מייצגת false\nבכל צומת שאינו עלה נמצאת אחת מהמחרוזות \"AND\" או \"OR\". המחרוזת \"AND\" מייצגת את הפעולה הבוליאנית \"וגם\", והמחרוזת \"OR\" מייצגת את הפעולה הבוליאנית \"או\".\nלכל צומת שאינו עלה יש שני בנים.\nכדי לחשב את הביטוי הבוליאני שהעץ מייצג, מפעילים את הפעולה הבוליאנית שבצומת שאינו עלה על הערכים המתקבלים מתת-העץ השמאלי ומתת-העץ הימני של הצומת.\nלדוגמה: העץ שבציור מייצג את הביטוי ((F OR T) AND (F)), וערכו false\nהשאלה על פי שאלה מבחינת הבגרות",
+      "sections": [
+        {
+          "label": "א",
+          "text": "לפניך שלושה עצים i, ii, iii שכל אחד מהם הוא עץ ביטוי בוליאני. לכל אחד מהעצים כתוב את הביטוי הבוליאני שהוא מייצג, ואת הערך המתקבל ממנו.\nבתרגיל: את הביטויים כותבים על הדף. הפעולה AnswerA מקבלת את מספר העץ (1 לעץ i, 2 לעץ ii, 3 לעץ iii) ומחזירה את הערך שלו.",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                "AND",
+                "AND",
+                "T",
+                "F",
+                "T"
+              ],
+              "caption": "עץ i"
+            },
+            {
+              "type": "tree",
+              "values": [
+                "OR",
+                "AND",
+                "OR",
+                "T",
+                "F",
+                "F",
+                "T"
+              ],
+              "caption": "עץ ii"
+            },
+            {
+              "type": "tree",
+              "values": [
+                "OR",
+                "AND",
+                "AND",
+                "F",
+                "T",
+                "AND",
+                "T",
+                null,
+                null,
+                null,
+                null,
+                "T",
+                "T"
+              ],
+              "caption": "עץ iii"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה חיצונית ששמה Evaluate, המקבלת עץ ביטוי בוליאני t ומחזירה את הערך הבוליאני (true או false) של הביטוי שהעץ מייצג.\nלדוגמה: עבור העץ שבציור של הפתיחה הפעולה תחזיר false"
+        }
+      ],
+      "figures": [
+        {
+          "type": "tree",
+          "values": [
+            "AND",
+            "OR",
+            "F",
+            "F",
+            "T"
+          ],
+          "caption": "עץ ביטוי בוליאני"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "עץ ביטוי בוליאני",
+      "topic": "trees",
+      "mainClass": "TreeTargil22",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil22",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "AnswerA",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "tree"
+            }
+          ],
+          "instructions": "לפניך שלושה עצים i, ii, iii שכל אחד מהם הוא עץ ביטוי בוליאני. לכל אחד מהעצים כתוב את הביטוי הבוליאני שהוא מייצג, ואת הערך המתקבל ממנו.\nבתרגיל: את הביטויים כותבים על הדף. הפעולה AnswerA מקבלת את מספר העץ (1 לעץ i, 2 לעץ ii, 3 לעץ iii) ומחזירה את הערך שלו.",
+          "solution": "public static bool AnswerA(int tree)\n{\n    // i: ((F AND T) AND T) — false\n    // ii: ((T AND F) OR (F OR T)) — true\n    // iii: ((F AND T) OR ((T AND T) AND T)) — true\n    return tree != 1;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil22",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "Evaluate",
+          "parameters": [
+            {
+              "type": "BinNode<string>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה Evaluate, המקבלת עץ ביטוי בוליאני t ומחזירה את הערך הבוליאני (true או false) של הביטוי שהעץ מייצג.\nלדוגמה: עבור העץ שבציור של הפתיחה הפעולה תחזיר false",
+          "solution": "public static bool Evaluate(BinNode<string> t)\n{\n    if (t.GetLeft() == null && t.GetRight() == null)\n    {\n        return t.GetValue().Equals(\"T\");   // עלה\n    }\n    bool left = Evaluate(t.GetLeft());\n    bool right = Evaluate(t.GetRight());\n    if (t.GetValue().Equals(\"AND\"))\n    {\n        return left && right;\n    }\n    return left || right;   // OR\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil22",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// בודק תשובה של true / false בלי לכתוב אותה בגלוי: key זוגי — false, אי-זוגי — true\npublic static string CheckAnswer(bool got, int key)\n{\n    if (got == (key % 2 == 1))\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, עץ i: \" + CheckAnswer(AnswerA(1), 24));\nConsole.WriteLine(\"סעיף א, עץ ii: \" + CheckAnswer(AnswerA(2), 35));\nConsole.WriteLine(\"סעיף א, עץ iii: \" + CheckAnswer(AnswerA(3), 13));\nBinNode<string> t = new BinNode<string>(new BinNode<string>(new BinNode<string>(\"F\"), \"OR\", new BinNode<string>(\"T\")), \"AND\", new BinNode<string>(\"F\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (העץ שבפתיחה): \" + Check(Evaluate(t), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (עץ i): \" + Check(Evaluate(new BinNode<string>(new BinNode<string>(new BinNode<string>(\"F\"), \"AND\", new BinNode<string>(\"T\")), \"AND\", new BinNode<string>(\"T\"))), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (עץ ii): \" + Check(Evaluate(new BinNode<string>(new BinNode<string>(new BinNode<string>(\"T\"), \"AND\", new BinNode<string>(\"F\")), \"OR\", new BinNode<string>(new BinNode<string>(\"F\"), \"OR\", new BinNode<string>(\"T\")))), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (עץ iii): \" + Check(Evaluate(new BinNode<string>(new BinNode<string>(new BinNode<string>(\"F\"), \"AND\", new BinNode<string>(\"T\")), \"OR\", new BinNode<string>(new BinNode<string>(new BinNode<string>(\"T\"), \"AND\", new BinNode<string>(\"T\")), \"AND\", new BinNode<string>(\"T\")))), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 5 (עלה אחד): \" + Check(Evaluate(new BinNode<string>(\"T\")), true));\nConsole.WriteLine(\"סעיף ב, בדיקה 6 (OR של שני F): \" + Check(Evaluate(new BinNode<string>(new BinNode<string>(\"F\"), \"OR\", new BinNode<string>(\"F\"))), false));",
+      "expectedOutput": "סעיף א, עץ i: נכון\nסעיף א, עץ ii: נכון\nסעיף א, עץ iii: נכון\nסעיף ב, בדיקה 1 (העץ שבפתיחה): נכון\nסעיף ב, בדיקה 2 (עץ i): נכון\nסעיף ב, בדיקה 3 (עץ ii): נכון\nסעיף ב, בדיקה 4 (עץ iii): נכון\nסעיף ב, בדיקה 5 (עלה אחד): נכון\nסעיף ב, בדיקה 6 (OR של שני F): נכון"
+    },
+    "manual": true
+  }
+}

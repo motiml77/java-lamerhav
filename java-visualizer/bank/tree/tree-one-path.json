@@ -1,0 +1,229 @@
+{
+  "id": "tree-one-path",
+  "topic": "tree",
+  "level": "hard",
+  "title": "מסלול אחיד בעץ דו-מספרי — פעולת עזר עם משתנה נוסף (הערך של השורש)",
+  "question": {
+    "intro": "עץ \"דו-מספרי\" הוא עץ בינארי לא ריק, שהערכים בצמתים שלו הם המספרים 1 או 2\nמסלול אחיד בעץ הוא מסלול שמתחיל בשורש העץ ומסתיים באחד העלים שלו, וכל הערכים של הצמתים בו זהים.\nהטכניקה בשאלה: פעולה ראשית שקוראת לפעולת עזר, ומעבירה לה משתנה נוסף — הערך שכל הצמתים במסלול צריכים להיות שווים לו.\nהשאלה על פי שאלה מבחינת הבגרות, קיץ תשס\"ז",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה onePath, המקבלת עץ דו-מספרי t ומחזירה true אם יש בעץ מסלול אחיד, אחרת — false\npublic static boolean onePath(BinNode<Integer> t)\nלדוגמה: עבור העץ T1 שבציור הראשון הפעולה תחזיר true — המסלול האחיד: השורש, הבן הימני שלו, הבן השמאלי שלו והבן השמאלי שלו.\nדוגמה נוספת: עבור העץ T2 שבציור השני הפעולה תחזיר false\nרמז: כתוב פעולת עזר onePathFrom(t, num), שבודקת אם יש בתת-העץ t מסלול מ-t עד עלה, שכל הערכים בו שווים ל-num",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              1,
+              2,
+              2,
+              null,
+              null,
+              null,
+              1,
+              2,
+              null,
+              1,
+              1
+            ],
+            "caption": "T1 — יש מסלול אחיד"
+          },
+          {
+            "type": "tree",
+            "values": [
+              1,
+              1,
+              1,
+              1,
+              2,
+              1,
+              2,
+              2,
+              null,
+              null,
+              null,
+              2,
+              2,
+              null,
+              1,
+              1
+            ],
+            "caption": "T2 — אין מסלול אחיד"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה countOnePaths, המקבלת עץ דו-מספרי t ומחזירה כמה מסלולים אחידים יש בעץ.\nלדוגמה: עבור העץ T1 הפעולה תחזיר 1, ועבור העץ T2 הפעולה תחזיר 0\nגם כאן כדאי לכתוב פעולת עזר שמקבלת את הערך של השורש כמשתנה נוסף."
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מסלול אחיד בעץ דו-מספרי — פעולת עזר עם משתנה נוסף (הערך של השורש)",
+    "topic": "trees",
+    "mainClass": "TreeTargil20",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil20",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "onePath",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה onePath, המקבלת עץ דו-מספרי t ומחזירה true אם יש בעץ מסלול אחיד, אחרת — false\npublic static boolean onePath(BinNode<Integer> t)\nלדוגמה: עבור העץ T1 שבציור הראשון הפעולה תחזיר true — המסלול האחיד: השורש, הבן הימני שלו, הבן השמאלי שלו והבן השמאלי שלו.\nדוגמה נוספת: עבור העץ T2 שבציור השני הפעולה תחזיר false\nרמז: כתוב פעולת עזר onePathFrom(t, num), שבודקת אם יש בתת-העץ t מסלול מ-t עד עלה, שכל הערכים בו שווים ל-num",
+        "solution": "public static boolean onePath(BinNode<Integer> t) {\n    if (t == null) {\n        return false;\n    }\n    return onePathFrom(t, t.getValue());   // כל הצמתים במסלול צריכים להיות שווים לשורש\n}\n\n// האם יש בתת-העץ t מסלול מ-t עד עלה, שכל הערכים בו שווים ל-num\npublic static boolean onePathFrom(BinNode<Integer> t, int num) {\n    if (t == null) {\n        return false;\n    }\n    if (t.getValue() != num) {\n        return false;\n    }\n    if (t.getLeft() == null && t.getRight() == null) {\n        return true;   // הגענו לעלה, וכל הערכים בדרך שווים ל-num\n    }\n    return onePathFrom(t.getLeft(), num) || onePathFrom(t.getRight(), num);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil20",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "countOnePaths",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה countOnePaths, המקבלת עץ דו-מספרי t ומחזירה כמה מסלולים אחידים יש בעץ.\nלדוגמה: עבור העץ T1 הפעולה תחזיר 1, ועבור העץ T2 הפעולה תחזיר 0\nגם כאן כדאי לכתוב פעולת עזר שמקבלת את הערך של השורש כמשתנה נוסף.",
+        "solution": "public static int countOnePaths(BinNode<Integer> t) {\n    return countFrom(t, t.getValue());\n}\n\n// כמה מסלולים מ-t עד עלה יש בתת-העץ t, שכל הערכים בהם שווים ל-num\npublic static int countFrom(BinNode<Integer> t, int num) {\n    if (t == null || t.getValue() != num) {\n        return 0;\n    }\n    if (t.getLeft() == null && t.getRight() == null) {\n        return 1;\n    }\n    return countFrom(t.getLeft(), num) + countFrom(t.getRight(), num);\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil20",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> t1 = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 2, null), 1, null), 1, new BinNode<Integer>(2)), 1, new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 1, new BinNode<Integer>(2)), 1, new BinNode<Integer>(null, 2, new BinNode<Integer>(1))));\nBinNode<Integer> t2 = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 2, null), 1, null), 1, new BinNode<Integer>(2)), 1, new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(2), 1, new BinNode<Integer>(2)), 1, new BinNode<Integer>(null, 2, new BinNode<Integer>(1))));\nSystem.out.println(\"סעיף א, בדיקה 1 (T1): \" + check(onePath(t1), true));\nSystem.out.println(\"סעיף א, בדיקה 2 (T2): \" + check(onePath(t2), false));\nSystem.out.println(\"סעיף א, בדיקה 3 (צומת אחד): \" + check(onePath(new BinNode<Integer>(2)), true));\nSystem.out.println(\"סעיף א, בדיקה 4 (הכול 2): \" + check(onePath(new BinNode<Integer>(new BinNode<Integer>(2), 2, new BinNode<Integer>(2))), true));\nSystem.out.println(\"סעיף א, בדיקה 5 (לשורש בן אחד ששונה ממנו): \" + check(onePath(new BinNode<Integer>(new BinNode<Integer>(1), 2, null)), false));\nSystem.out.println(\"סעיף א, בדיקה 6 (מסלול אחיד שנגמר לפני עלה): \" + check(onePath(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(2), 1, null), 1, new BinNode<Integer>(2))), false));\nSystem.out.println(\"סעיף ב, בדיקה 1 (T1): \" + check(countOnePaths(t1), 1));\nSystem.out.println(\"סעיף ב, בדיקה 2 (T2): \" + check(countOnePaths(t2), 0));\nSystem.out.println(\"סעיף ב, בדיקה 3 (הכול 2): \" + check(countOnePaths(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(2), 2, new BinNode<Integer>(2)), 2, new BinNode<Integer>(2))), 3));\nSystem.out.println(\"סעיף ב, בדיקה 4 (צומת אחד): \" + check(countOnePaths(new BinNode<Integer>(1)), 1));",
+    "expectedOutput": "סעיף א, בדיקה 1 (T1): נכון\nסעיף א, בדיקה 2 (T2): נכון\nסעיף א, בדיקה 3 (צומת אחד): נכון\nסעיף א, בדיקה 4 (הכול 2): נכון\nסעיף א, בדיקה 5 (לשורש בן אחד ששונה ממנו): נכון\nסעיף א, בדיקה 6 (מסלול אחיד שנגמר לפני עלה): נכון\nסעיף ב, בדיקה 1 (T1): נכון\nסעיף ב, בדיקה 2 (T2): נכון\nסעיף ב, בדיקה 3 (הכול 2): נכון\nסעיף ב, בדיקה 4 (צומת אחד): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "עץ \"דו-מספרי\" הוא עץ בינארי לא ריק, שהערכים בצמתים שלו הם המספרים 1 או 2\nמסלול אחיד בעץ הוא מסלול שמתחיל בשורש העץ ומסתיים באחד העלים שלו, וכל הערכים של הצמתים בו זהים.\nהטכניקה בשאלה: פעולה ראשית שקוראת לפעולת עזר, ומעבירה לה משתנה נוסף — הערך שכל הצמתים במסלול צריכים להיות שווים לו.\nהשאלה על פי שאלה מבחינת הבגרות, קיץ תשס\"ז",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה OnePath, המקבלת עץ דו-מספרי t ומחזירה true אם יש בעץ מסלול אחיד, אחרת — false\npublic static bool OnePath(BinNode<int> t)\nלדוגמה: עבור העץ T1 שבציור הראשון הפעולה תחזיר true — המסלול האחיד: השורש, הבן הימני שלו, הבן השמאלי שלו והבן השמאלי שלו.\nדוגמה נוספת: עבור העץ T2 שבציור השני הפעולה תחזיר false\nרמז: כתוב פעולת עזר OnePathFrom(t, num), שבודקת אם יש בתת-העץ t מסלול מ-t עד עלה, שכל הערכים בו שווים ל-num",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                1,
+                1,
+                1,
+                1,
+                2,
+                1,
+                2,
+                2,
+                null,
+                null,
+                null,
+                1,
+                2,
+                null,
+                1,
+                1
+              ],
+              "caption": "T1 — יש מסלול אחיד"
+            },
+            {
+              "type": "tree",
+              "values": [
+                1,
+                1,
+                1,
+                1,
+                2,
+                1,
+                2,
+                2,
+                null,
+                null,
+                null,
+                2,
+                2,
+                null,
+                1,
+                1
+              ],
+              "caption": "T2 — אין מסלול אחיד"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה CountOnePaths, המקבלת עץ דו-מספרי t ומחזירה כמה מסלולים אחידים יש בעץ.\nלדוגמה: עבור העץ T1 הפעולה תחזיר 1, ועבור העץ T2 הפעולה תחזיר 0\nגם כאן כדאי לכתוב פעולת עזר שמקבלת את הערך של השורש כמשתנה נוסף."
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מסלול אחיד בעץ דו-מספרי — פעולת עזר עם משתנה נוסף (הערך של השורש)",
+      "topic": "trees",
+      "mainClass": "TreeTargil20",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil20",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "OnePath",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה OnePath, המקבלת עץ דו-מספרי t ומחזירה true אם יש בעץ מסלול אחיד, אחרת — false\npublic static bool OnePath(BinNode<int> t)\nלדוגמה: עבור העץ T1 שבציור הראשון הפעולה תחזיר true — המסלול האחיד: השורש, הבן הימני שלו, הבן השמאלי שלו והבן השמאלי שלו.\nדוגמה נוספת: עבור העץ T2 שבציור השני הפעולה תחזיר false\nרמז: כתוב פעולת עזר OnePathFrom(t, num), שבודקת אם יש בתת-העץ t מסלול מ-t עד עלה, שכל הערכים בו שווים ל-num",
+          "solution": "public static bool OnePath(BinNode<int> t)\n{\n    if (t == null)\n    {\n        return false;\n    }\n    return OnePathFrom(t, t.GetValue());   // כל הצמתים במסלול צריכים להיות שווים לשורש\n}\n\n// האם יש בתת-העץ t מסלול מ-t עד עלה, שכל הערכים בו שווים ל-num\npublic static bool OnePathFrom(BinNode<int> t, int num)\n{\n    if (t == null)\n    {\n        return false;\n    }\n    if (t.GetValue() != num)\n    {\n        return false;\n    }\n    if (t.GetLeft() == null && t.GetRight() == null)\n    {\n        return true;   // הגענו לעלה, וכל הערכים בדרך שווים ל-num\n    }\n    return OnePathFrom(t.GetLeft(), num) || OnePathFrom(t.GetRight(), num);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil20",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "CountOnePaths",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה CountOnePaths, המקבלת עץ דו-מספרי t ומחזירה כמה מסלולים אחידים יש בעץ.\nלדוגמה: עבור העץ T1 הפעולה תחזיר 1, ועבור העץ T2 הפעולה תחזיר 0\nגם כאן כדאי לכתוב פעולת עזר שמקבלת את הערך של השורש כמשתנה נוסף.",
+          "solution": "public static int CountOnePaths(BinNode<int> t)\n{\n    return CountFrom(t, t.GetValue());\n}\n\n// כמה מסלולים מ-t עד עלה יש בתת-העץ t, שכל הערכים בהם שווים ל-num\npublic static int CountFrom(BinNode<int> t, int num)\n{\n    if (t == null || t.GetValue() != num)\n    {\n        return 0;\n    }\n    if (t.GetLeft() == null && t.GetRight() == null)\n    {\n        return 1;\n    }\n    return CountFrom(t.GetLeft(), num) + CountFrom(t.GetRight(), num);\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil20",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> t1 = new BinNode<int>(new BinNode<int>(new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 2, null), 1, null), 1, new BinNode<int>(2)), 1, new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 1, new BinNode<int>(2)), 1, new BinNode<int>(null, 2, new BinNode<int>(1))));\nBinNode<int> t2 = new BinNode<int>(new BinNode<int>(new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 2, null), 1, null), 1, new BinNode<int>(2)), 1, new BinNode<int>(new BinNode<int>(new BinNode<int>(2), 1, new BinNode<int>(2)), 1, new BinNode<int>(null, 2, new BinNode<int>(1))));\nConsole.WriteLine(\"סעיף א, בדיקה 1 (T1): \" + Check(OnePath(t1), true));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (T2): \" + Check(OnePath(t2), false));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (צומת אחד): \" + Check(OnePath(new BinNode<int>(2)), true));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (הכול 2): \" + Check(OnePath(new BinNode<int>(new BinNode<int>(2), 2, new BinNode<int>(2))), true));\nConsole.WriteLine(\"סעיף א, בדיקה 5 (לשורש בן אחד ששונה ממנו): \" + Check(OnePath(new BinNode<int>(new BinNode<int>(1), 2, null)), false));\nConsole.WriteLine(\"סעיף א, בדיקה 6 (מסלול אחיד שנגמר לפני עלה): \" + Check(OnePath(new BinNode<int>(new BinNode<int>(new BinNode<int>(2), 1, null), 1, new BinNode<int>(2))), false));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (T1): \" + Check(CountOnePaths(t1), 1));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (T2): \" + Check(CountOnePaths(t2), 0));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (הכול 2): \" + Check(CountOnePaths(new BinNode<int>(new BinNode<int>(new BinNode<int>(2), 2, new BinNode<int>(2)), 2, new BinNode<int>(2))), 3));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (צומת אחד): \" + Check(CountOnePaths(new BinNode<int>(1)), 1));",
+      "expectedOutput": "סעיף א, בדיקה 1 (T1): נכון\nסעיף א, בדיקה 2 (T2): נכון\nסעיף א, בדיקה 3 (צומת אחד): נכון\nסעיף א, בדיקה 4 (הכול 2): נכון\nסעיף א, בדיקה 5 (לשורש בן אחד ששונה ממנו): נכון\nסעיף א, בדיקה 6 (מסלול אחיד שנגמר לפני עלה): נכון\nסעיף ב, בדיקה 1 (T1): נכון\nסעיף ב, בדיקה 2 (T2): נכון\nסעיף ב, בדיקה 3 (הכול 2): נכון\nסעיף ב, בדיקה 4 (צומת אחד): נכון"
+    },
+    "manual": true
+  }
+}

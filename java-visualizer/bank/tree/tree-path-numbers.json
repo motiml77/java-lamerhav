@@ -1,0 +1,189 @@
+{
+  "id": "tree-path-numbers",
+  "topic": "tree",
+  "level": "medium",
+  "title": "עץ מספרים: המספרים שהמסלולים מייצגים",
+  "question": {
+    "intro": "עץ מספרים הוא עץ בינארי מטיפוס שלם, שבכל צומת שלו ספרה בין 1 ל-9 (כולל).\nכל מסלול בעץ מהשורש לעלה מייצג מספר: העלה מייצג את ספרת האחדות, הרמה שמעליו את ספרת העשרות, וכן הלאה עד השורש של העץ.\nלדוגמה, בעץ הראשון שבציור המסלולים מייצגים את המספרים, משמאל לימין: 123, 122, 195\nובעץ השני שבציור המסלולים מייצגים את המספרים, משמאל לימין: 216, 216, 26\nהשאלה על פי שאלה מבחינת הבגרות",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה חיצונית ששמה printAll, המקבלת עץ מספרים tree ומדפיסה את כל המספרים שהמסלולים בעץ מייצגים, כל מספר בשורה.\nאם tree הוא null — הפעולה לא תדפיס דבר.\nהערה: אין חשיבות לסדר שבו המספרים מודפסים.\nרמז: כתוב פעולת עזר שמקבלת משתנה נוסף — המספר שהמסלול מייצג עד הצומת שלפני הצומת הנוכחי."
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה sumAll, המקבלת עץ מספרים tree ומחזירה את הסכום של כל המספרים שהמסלולים בעץ מייצגים. אם tree הוא null — הפעולה תחזיר 0\nלדוגמה: עבור העץ הראשון שבציור הפעולה תחזיר 440\nהסבר: 123 + 122 + 195 = 440"
+      }
+    ],
+    "figures": [
+      {
+        "type": "tree",
+        "values": [
+          1,
+          2,
+          9,
+          3,
+          2,
+          null,
+          5
+        ],
+        "caption": "העץ הראשון"
+      },
+      {
+        "type": "tree",
+        "values": [
+          2,
+          1,
+          6,
+          6,
+          6
+        ],
+        "caption": "העץ השני"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "עץ מספרים: המספרים שהמסלולים מייצגים",
+    "topic": "trees",
+    "mainClass": "TreeTargil23",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil23",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "printAll",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "tree"
+          }
+        ],
+        "instructions": "כתוב פעולה חיצונית ששמה printAll, המקבלת עץ מספרים tree ומדפיסה את כל המספרים שהמסלולים בעץ מייצגים, כל מספר בשורה.\nאם tree הוא null — הפעולה לא תדפיס דבר.\nהערה: אין חשיבות לסדר שבו המספרים מודפסים.\nרמז: כתוב פעולת עזר שמקבלת משתנה נוסף — המספר שהמסלול מייצג עד הצומת שלפני הצומת הנוכחי.",
+        "solution": "public static void printAll(BinNode<Integer> tree) {\n    printFrom(tree, 0);\n}\n\n// num — המספר שהמסלול מהשורש מייצג עד האב של t (בשורש: 0)\npublic static void printFrom(BinNode<Integer> t, int num) {\n    if (t == null) {\n        return;\n    }\n    int n = num * 10 + t.getValue();   // הספרה של t נכנסת בסוף המספר\n    if (t.getLeft() == null && t.getRight() == null) {\n        System.out.println(n);   // עלה: המספר של המסלול שלם\n        return;\n    }\n    printFrom(t.getLeft(), n);\n    printFrom(t.getRight(), n);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil23",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "sumAll",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "tree"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה sumAll, המקבלת עץ מספרים tree ומחזירה את הסכום של כל המספרים שהמסלולים בעץ מייצגים. אם tree הוא null — הפעולה תחזיר 0\nלדוגמה: עבור העץ הראשון שבציור הפעולה תחזיר 440\nהסבר: 123 + 122 + 195 = 440",
+        "solution": "public static int sumAll(BinNode<Integer> tree) {\n    return sumFrom(tree, 0);\n}\n\n// הסכום של המספרים שהמסלולים בתת-העץ t מייצגים, כאשר num הוא המספר של המסלול עד האב של t\npublic static int sumFrom(BinNode<Integer> t, int num) {\n    if (t == null) {\n        return 0;\n    }\n    int n = num * 10 + t.getValue();\n    if (t.getLeft() == null && t.getRight() == null) {\n        return n;\n    }\n    return sumFrom(t.getLeft(), n) + sumFrom(t.getRight(), n);\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil23",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> t1 = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(3), 2, new BinNode<Integer>(2)), 1, new BinNode<Integer>(null, 9, new BinNode<Integer>(5)));\nBinNode<Integer> t2 = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(6), 1, new BinNode<Integer>(6)), 2, new BinNode<Integer>(6));\nSystem.out.println(\"סעיף א, בדיקה 1 (העץ הראשון — צריך להדפיס 123, 122, 195 בסדר כלשהו):\"); printAll(t1);\nSystem.out.println(\"סעיף א, בדיקה 2 (העץ השני — צריך להדפיס 216, 216, 26 בסדר כלשהו):\"); printAll(t2);\nSystem.out.println(\"סעיף א, בדיקה 3 (עץ ריק — לא מודפס כלום):\"); printAll(null);\nSystem.out.println(\"סעיף א, בדיקה 4 (צומת אחד — צריך להדפיס 7):\"); printAll(new BinNode<Integer>(7));\nSystem.out.println(\"סעיף א — סוף הבדיקות\");\nSystem.out.println(\"סעיף ב, בדיקה 1 (העץ הראשון): \" + check(sumAll(t1), 440));\nSystem.out.println(\"סעיף ב, בדיקה 2 (העץ השני): \" + check(sumAll(t2), 458));\nSystem.out.println(\"סעיף ב, בדיקה 3 (עץ ריק): \" + check(sumAll(null), 0));\nSystem.out.println(\"סעיף ב, בדיקה 4 (שרשרת): \" + check(sumAll(new BinNode<Integer>(null, 4, new BinNode<Integer>(null, 3, new BinNode<Integer>(8)))), 438));",
+    "expectedOutput": "סעיף א, בדיקה 1 (העץ הראשון — צריך להדפיס 123, 122, 195 בסדר כלשהו):\n123\n122\n195\nסעיף א, בדיקה 2 (העץ השני — צריך להדפיס 216, 216, 26 בסדר כלשהו):\n216\n216\n26\nסעיף א, בדיקה 3 (עץ ריק — לא מודפס כלום):\nסעיף א, בדיקה 4 (צומת אחד — צריך להדפיס 7):\n7\nסעיף א — סוף הבדיקות\nסעיף ב, בדיקה 1 (העץ הראשון): נכון\nסעיף ב, בדיקה 2 (העץ השני): נכון\nסעיף ב, בדיקה 3 (עץ ריק): נכון\nסעיף ב, בדיקה 4 (שרשרת): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "עץ מספרים הוא עץ בינארי מטיפוס שלם, שבכל צומת שלו ספרה בין 1 ל-9 (כולל).\nכל מסלול בעץ מהשורש לעלה מייצג מספר: העלה מייצג את ספרת האחדות, הרמה שמעליו את ספרת העשרות, וכן הלאה עד השורש של העץ.\nלדוגמה, בעץ הראשון שבציור המסלולים מייצגים את המספרים, משמאל לימין: 123, 122, 195\nובעץ השני שבציור המסלולים מייצגים את המספרים, משמאל לימין: 216, 216, 26\nהשאלה על פי שאלה מבחינת הבגרות",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה חיצונית ששמה PrintAll, המקבלת עץ מספרים tree ומדפיסה את כל המספרים שהמסלולים בעץ מייצגים, כל מספר בשורה.\nאם tree הוא null — הפעולה לא תדפיס דבר.\nהערה: אין חשיבות לסדר שבו המספרים מודפסים.\nרמז: כתוב פעולת עזר שמקבלת משתנה נוסף — המספר שהמסלול מייצג עד הצומת שלפני הצומת הנוכחי."
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה SumAll, המקבלת עץ מספרים tree ומחזירה את הסכום של כל המספרים שהמסלולים בעץ מייצגים. אם tree הוא null — הפעולה תחזיר 0\nלדוגמה: עבור העץ הראשון שבציור הפעולה תחזיר 440\nהסבר: 123 + 122 + 195 = 440"
+        }
+      ],
+      "figures": [
+        {
+          "type": "tree",
+          "values": [
+            1,
+            2,
+            9,
+            3,
+            2,
+            null,
+            5
+          ],
+          "caption": "העץ הראשון"
+        },
+        {
+          "type": "tree",
+          "values": [
+            2,
+            1,
+            6,
+            6,
+            6
+          ],
+          "caption": "העץ השני"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "עץ מספרים: המספרים שהמסלולים מייצגים",
+      "topic": "trees",
+      "mainClass": "TreeTargil23",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil23",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "PrintAll",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "tree"
+            }
+          ],
+          "instructions": "כתוב פעולה חיצונית ששמה PrintAll, המקבלת עץ מספרים tree ומדפיסה את כל המספרים שהמסלולים בעץ מייצגים, כל מספר בשורה.\nאם tree הוא null — הפעולה לא תדפיס דבר.\nהערה: אין חשיבות לסדר שבו המספרים מודפסים.\nרמז: כתוב פעולת עזר שמקבלת משתנה נוסף — המספר שהמסלול מייצג עד הצומת שלפני הצומת הנוכחי.",
+          "solution": "public static void PrintAll(BinNode<int> tree)\n{\n    PrintFrom(tree, 0);\n}\n\n// num — המספר שהמסלול מהשורש מייצג עד האב של t (בשורש: 0)\npublic static void PrintFrom(BinNode<int> t, int num)\n{\n    if (t == null)\n    {\n        return;\n    }\n    int n = num * 10 + t.GetValue();   // הספרה של t נכנסת בסוף המספר\n    if (t.GetLeft() == null && t.GetRight() == null)\n    {\n        Console.WriteLine(n);   // עלה: המספר של המסלול שלם\n        return;\n    }\n    PrintFrom(t.GetLeft(), n);\n    PrintFrom(t.GetRight(), n);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil23",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "SumAll",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "tree"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה SumAll, המקבלת עץ מספרים tree ומחזירה את הסכום של כל המספרים שהמסלולים בעץ מייצגים. אם tree הוא null — הפעולה תחזיר 0\nלדוגמה: עבור העץ הראשון שבציור הפעולה תחזיר 440\nהסבר: 123 + 122 + 195 = 440",
+          "solution": "public static int SumAll(BinNode<int> tree)\n{\n    return SumFrom(tree, 0);\n}\n\n// הסכום של המספרים שהמסלולים בתת-העץ t מייצגים, כאשר num הוא המספר של המסלול עד האב של t\npublic static int SumFrom(BinNode<int> t, int num)\n{\n    if (t == null)\n    {\n        return 0;\n    }\n    int n = num * 10 + t.GetValue();\n    if (t.GetLeft() == null && t.GetRight() == null)\n    {\n        return n;\n    }\n    return SumFrom(t.GetLeft(), n) + SumFrom(t.GetRight(), n);\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil23",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> t1 = new BinNode<int>(new BinNode<int>(new BinNode<int>(3), 2, new BinNode<int>(2)), 1, new BinNode<int>(null, 9, new BinNode<int>(5)));\nBinNode<int> t2 = new BinNode<int>(new BinNode<int>(new BinNode<int>(6), 1, new BinNode<int>(6)), 2, new BinNode<int>(6));\nConsole.WriteLine(\"סעיף א, בדיקה 1 (העץ הראשון — צריך להדפיס 123, 122, 195 בסדר כלשהו):\"); PrintAll(t1);\nConsole.WriteLine(\"סעיף א, בדיקה 2 (העץ השני — צריך להדפיס 216, 216, 26 בסדר כלשהו):\"); PrintAll(t2);\nConsole.WriteLine(\"סעיף א, בדיקה 3 (עץ ריק — לא מודפס כלום):\"); PrintAll(null);\nConsole.WriteLine(\"סעיף א, בדיקה 4 (צומת אחד — צריך להדפיס 7):\"); PrintAll(new BinNode<int>(7));\nConsole.WriteLine(\"סעיף א — סוף הבדיקות\");\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (העץ הראשון): \" + Check(SumAll(t1), 440));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (העץ השני): \" + Check(SumAll(t2), 458));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (עץ ריק): \" + Check(SumAll(null), 0));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (שרשרת): \" + Check(SumAll(new BinNode<int>(null, 4, new BinNode<int>(null, 3, new BinNode<int>(8)))), 438));",
+      "expectedOutput": "סעיף א, בדיקה 1 (העץ הראשון — צריך להדפיס 123, 122, 195 בסדר כלשהו):\n123\n122\n195\nסעיף א, בדיקה 2 (העץ השני — צריך להדפיס 216, 216, 26 בסדר כלשהו):\n216\n216\n26\nסעיף א, בדיקה 3 (עץ ריק — לא מודפס כלום):\nסעיף א, בדיקה 4 (צומת אחד — צריך להדפיס 7):\n7\nסעיף א — סוף הבדיקות\nסעיף ב, בדיקה 1 (העץ הראשון): נכון\nסעיף ב, בדיקה 2 (העץ השני): נכון\nסעיף ב, בדיקה 3 (עץ ריק): נכון\nסעיף ב, בדיקה 4 (שרשרת): נכון"
+    },
+    "manual": true
+  }
+}

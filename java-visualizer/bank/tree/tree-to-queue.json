@@ -1,0 +1,261 @@
+{
+  "id": "tree-to-queue",
+  "topic": "tree",
+  "level": "medium",
+  "title": "מעץ לתור: רמות זוגיות, וסכומי מחסניות בסדר סופי",
+  "question": {
+    "intro": "השורש של עץ נמצא ברמה 0, הבנים שלו ברמה 1, וכן הלאה.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה evenLevels, המקבלת עץ בינארי t של מספרים שלמים, ומחזירה תור חדש ובו הערכים של כל הצמתים שנמצאים ברמות הזוגיות של העץ. הסדר של הערכים בתור אינו חשוב. אם העץ ריק — הפעולה תחזיר תור ריק. העץ אינו משתנה.\nהרמות הזוגיות: 0, 2, 4, 6\nלדוגמה: עבור העץ שבציור הראשון הפעולה תחזיר תור כמו בציור השני, או תור עם אותם ערכים בסדר אחר.\nרמז: אפשר לכתוב פעולת עזר שמקבלת משתנה נוסף — הרמה של הצומת הנוכחי.",
+        "figures": [
+          {
+            "type": "tree",
+            "values": [
+              5,
+              9,
+              2,
+              1,
+              4,
+              null,
+              8,
+              null,
+              null,
+              3
+            ],
+            "caption": "העץ t"
+          },
+          {
+            "type": "queue",
+            "values": [
+              5,
+              1,
+              4,
+              8
+            ],
+            "caption": "התור שיוחזר — אחת האפשרויות (5 בראש)"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "נתון עץ בינארי t שבכל צומת שלו יש מחסנית של מספרים שלמים (BinNode<Stack<Integer>>).\nכתוב פעולה ששמה stackSums, המקבלת את העץ t ומחזירה תור חדש: לכל צומת בעץ יש בתור איבר אחד — הסכום של הערכים שבמחסנית של הצומת. הסכום של מחסנית ריקה הוא 0\nהערכים יופיעו בתור לפי סריקה בסדר סופי (postorder): קודם תת-העץ השמאלי, אחריו תת-העץ הימני, ובסוף הצומת עצמו.\nאין צורך לשמור על התוכן של המחסניות שבעץ.\nלדוגמה: עבור העץ שבציור הפעולה תחזיר תור כמו בציור השני.",
+        "figures": [
+          {
+            "type": "tree",
+            "inner": "stack",
+            "values": [
+              [
+                5,
+                3,
+                2
+              ],
+              [
+                1,
+                4
+              ],
+              [
+                7
+              ],
+              null,
+              null,
+              []
+            ],
+            "caption": "העץ: בכל צומת מחסנית, והראש שלה למעלה (בצומת אחד המחסנית ריקה)"
+          },
+          {
+            "type": "queue",
+            "values": [
+              5,
+              0,
+              7,
+              10
+            ],
+            "caption": "התור שיוחזר (5 בראש)"
+          }
+        ]
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "מעץ לתור: רמות זוגיות, וסכומי מחסניות בסדר סופי",
+    "topic": "trees",
+    "mainClass": "TreeTargil19",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "TreeTargil19",
+        "isStatic": true,
+        "returnType": "Queue<Integer>",
+        "methodName": "evenLevels",
+        "parameters": [
+          {
+            "type": "BinNode<Integer>",
+            "name": "t"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה evenLevels, המקבלת עץ בינארי t של מספרים שלמים, ומחזירה תור חדש ובו הערכים של כל הצמתים שנמצאים ברמות הזוגיות של העץ. הסדר של הערכים בתור אינו חשוב. אם העץ ריק — הפעולה תחזיר תור ריק. העץ אינו משתנה.\nהרמות הזוגיות: 0, 2, 4, 6\nלדוגמה: עבור העץ שבציור הראשון הפעולה תחזיר תור כמו בציור השני, או תור עם אותם ערכים בסדר אחר.\nרמז: אפשר לכתוב פעולת עזר שמקבלת משתנה נוסף — הרמה של הצומת הנוכחי.",
+        "solution": "public static Queue<Integer> evenLevels(BinNode<Integer> t) {\n    Queue<Integer> q = new Queue<Integer>();\n    addEvenLevels(t, 0, q);   // השורש ברמה 0\n    return q;\n}\n\n// מוסיף לתור q את הערכים שברמות הזוגיות בתת-העץ t, כאשר level היא הרמה של t\npublic static void addEvenLevels(BinNode<Integer> t, int level, Queue<Integer> q) {\n    if (t == null) {\n        return;\n    }\n    if (level % 2 == 0) {\n        q.insert(t.getValue());\n    }\n    addEvenLevels(t.getLeft(), level + 1, q);\n    addEvenLevels(t.getRight(), level + 1, q);\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "TreeTargil19",
+        "isStatic": true,
+        "returnType": "Queue<Integer>",
+        "methodName": "stackSums",
+        "parameters": [
+          {
+            "type": "BinNode<Stack<Integer>>",
+            "name": "t"
+          }
+        ],
+        "instructions": "נתון עץ בינארי t שבכל צומת שלו יש מחסנית של מספרים שלמים (BinNode<Stack<Integer>>).\nכתוב פעולה ששמה stackSums, המקבלת את העץ t ומחזירה תור חדש: לכל צומת בעץ יש בתור איבר אחד — הסכום של הערכים שבמחסנית של הצומת. הסכום של מחסנית ריקה הוא 0\nהערכים יופיעו בתור לפי סריקה בסדר סופי (postorder): קודם תת-העץ השמאלי, אחריו תת-העץ הימני, ובסוף הצומת עצמו.\nאין צורך לשמור על התוכן של המחסניות שבעץ.\nלדוגמה: עבור העץ שבציור הפעולה תחזיר תור כמו בציור השני.",
+        "solution": "public static Queue<Integer> stackSums(BinNode<Stack<Integer>> t) {\n    Queue<Integer> q = new Queue<Integer>();\n    addSums(t, q);\n    return q;\n}\n\n// סריקה בסדר סופי: שמאל, ימין, ואז הצומת\npublic static void addSums(BinNode<Stack<Integer>> t, Queue<Integer> q) {\n    if (t == null) {\n        return;\n    }\n    addSums(t.getLeft(), q);\n    addSums(t.getRight(), q);\n    q.insert(sumStack(t.getValue()));\n}\n\n// סכום הערכים במחסנית (המחסנית מתרוקנת)\npublic static int sumStack(Stack<Integer> s) {\n    int sum = 0;\n    while (!s.isEmpty()) {\n        sum = sum + s.pop();\n    }\n    return sum;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "TreeTargil19",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// התור כטקסט, מהראש לסוף, למשל [5, 0, 7] — והתור חוזר להיות כמו שהיה\npublic static String show(Queue<Integer> q) {\n    if (q == null) {\n        return \"null\";\n    }\n    Queue<Integer> temp = new Queue<Integer>();\n    String s = \"\";\n    while (!q.isEmpty()) {\n        int x = q.remove();\n        if (!s.equals(\"\")) {\n            s = s + \", \";\n        }\n        s = s + x;\n        temp.insert(x);\n    }\n    while (!temp.isEmpty()) {\n        q.insert(temp.remove());\n    }\n    return \"[\" + s + \"]\";\n}\n\n// הערכים שבתור ממוינים מהקטן לגדול, למשל [1, 4, 5] — כשהסדר בתור אינו חשוב (והתור חוזר להיות כמו שהיה)\npublic static String sorted(Queue<Integer> q) {\n    if (q == null) {\n        return \"null\";\n    }\n    Queue<Integer> temp = new Queue<Integer>();\n    int count = 0;\n    while (!q.isEmpty()) {\n        temp.insert(q.remove());\n        count++;\n    }\n    int[] values = new int[count];\n    for (int i = 0; i < count; i++) {\n        values[i] = temp.head();\n        q.insert(temp.remove());\n    }\n    java.util.Arrays.sort(values);\n    String s = \"\";\n    for (int i = 0; i < count; i++) {\n        if (i > 0) {\n            s = s + \", \";\n        }\n        s = s + values[i];\n    }\n    return \"[\" + s + \"]\";\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<Integer> stackOf(int[] values) {\n    Stack<Integer> s = new Stack<Integer>();\n    for (int i = values.length - 1; i >= 0; i--) {\n        s.push(values[i]);\n    }\n    return s;\n}\n\n// צומת שבו מחסנית עם הערכים values (הראשון — בראש המחסנית), עם בן שמאלי left ובן ימני right (או null)\npublic static BinNode<Stack<Integer>> nodeOf(BinNode<Stack<Integer>> left, int[] values, BinNode<Stack<Integer>> right) {\n    return new BinNode<Stack<Integer>>(left, stackOf(values), right);\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "BinNode<Integer> t = new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(1), 9, new BinNode<Integer>(new BinNode<Integer>(3), 4, null)), 5, new BinNode<Integer>(null, 2, new BinNode<Integer>(8)));\nSystem.out.println(\"סעיף א, בדיקה 1 (הסדר אינו חשוב): \" + check(sorted(evenLevels(t)), \"[1, 4, 5, 8]\"));\nSystem.out.println(\"סעיף א, בדיקה 2 (צומת אחד): \" + check(sorted(evenLevels(new BinNode<Integer>(7))), \"[7]\"));\nSystem.out.println(\"סעיף א, בדיקה 3 (עץ ריק): \" + check(sorted(evenLevels(null)), \"[]\"));\nSystem.out.println(\"סעיף א, בדיקה 4 (רק בנים שמאליים): \" + check(sorted(evenLevels(new BinNode<Integer>(new BinNode<Integer>(new BinNode<Integer>(3), 2, null), 1, null))), \"[1, 3]\"));\nBinNode<Stack<Integer>> s = nodeOf(nodeOf(null, new int[] {4, 1}, null), new int[] {2, 3, 5}, nodeOf(nodeOf(null, new int[0], null), new int[] {7}, null));\nSystem.out.println(\"סעיף ב, בדיקה 1 (העץ שבציור): \" + check(show(stackSums(s)), \"[5, 0, 7, 10]\"));\nSystem.out.println(\"סעיף ב, בדיקה 2 (צומת אחד): \" + check(show(stackSums(nodeOf(null, new int[] {3, 3}, null))), \"[6]\"));\nSystem.out.println(\"סעיף ב, בדיקה 3 (רק בנים ימניים): \" + check(show(stackSums(nodeOf(null, new int[] {1}, nodeOf(null, new int[] {2}, nodeOf(null, new int[] {3}, null))))), \"[3, 2, 1]\"));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הסדר אינו חשוב): נכון\nסעיף א, בדיקה 2 (צומת אחד): נכון\nסעיף א, בדיקה 3 (עץ ריק): נכון\nסעיף א, בדיקה 4 (רק בנים שמאליים): נכון\nסעיף ב, בדיקה 1 (העץ שבציור): נכון\nסעיף ב, בדיקה 2 (צומת אחד): נכון\nסעיף ב, בדיקה 3 (רק בנים ימניים): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "השורש של עץ נמצא ברמה 0, הבנים שלו ברמה 1, וכן הלאה.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה EvenLevels, המקבלת עץ בינארי t של מספרים שלמים, ומחזירה תור חדש ובו הערכים של כל הצמתים שנמצאים ברמות הזוגיות של העץ. הסדר של הערכים בתור אינו חשוב. אם העץ ריק — הפעולה תחזיר תור ריק. העץ אינו משתנה.\nהרמות הזוגיות: 0, 2, 4, 6\nלדוגמה: עבור העץ שבציור הראשון הפעולה תחזיר תור כמו בציור השני, או תור עם אותם ערכים בסדר אחר.\nרמז: אפשר לכתוב פעולת עזר שמקבלת משתנה נוסף — הרמה של הצומת הנוכחי.",
+          "figures": [
+            {
+              "type": "tree",
+              "values": [
+                5,
+                9,
+                2,
+                1,
+                4,
+                null,
+                8,
+                null,
+                null,
+                3
+              ],
+              "caption": "העץ t"
+            },
+            {
+              "type": "queue",
+              "values": [
+                5,
+                1,
+                4,
+                8
+              ],
+              "caption": "התור שיוחזר — אחת האפשרויות (5 בראש)"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "נתון עץ בינארי t שבכל צומת שלו יש מחסנית של מספרים שלמים (BinNode<Stack<int>>).\nכתוב פעולה ששמה StackSums, המקבלת את העץ t ומחזירה תור חדש: לכל צומת בעץ יש בתור איבר אחד — הסכום של הערכים שבמחסנית של הצומת. הסכום של מחסנית ריקה הוא 0\nהערכים יופיעו בתור לפי סריקה בסדר סופי (postorder): קודם תת-העץ השמאלי, אחריו תת-העץ הימני, ובסוף הצומת עצמו.\nאין צורך לשמור על התוכן של המחסניות שבעץ.\nלדוגמה: עבור העץ שבציור הפעולה תחזיר תור כמו בציור השני.",
+          "figures": [
+            {
+              "type": "tree",
+              "inner": "stack",
+              "values": [
+                [
+                  5,
+                  3,
+                  2
+                ],
+                [
+                  1,
+                  4
+                ],
+                [
+                  7
+                ],
+                null,
+                null,
+                []
+              ],
+              "caption": "העץ: בכל צומת מחסנית, והראש שלה למעלה (בצומת אחד המחסנית ריקה)"
+            },
+            {
+              "type": "queue",
+              "values": [
+                5,
+                0,
+                7,
+                10
+              ],
+              "caption": "התור שיוחזר (5 בראש)"
+            }
+          ]
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "מעץ לתור: רמות זוגיות, וסכומי מחסניות בסדר סופי",
+      "topic": "trees",
+      "mainClass": "TreeTargil19",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "TreeTargil19",
+          "isStatic": true,
+          "returnType": "Queue<int>",
+          "methodName": "EvenLevels",
+          "parameters": [
+            {
+              "type": "BinNode<int>",
+              "name": "t"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה EvenLevels, המקבלת עץ בינארי t של מספרים שלמים, ומחזירה תור חדש ובו הערכים של כל הצמתים שנמצאים ברמות הזוגיות של העץ. הסדר של הערכים בתור אינו חשוב. אם העץ ריק — הפעולה תחזיר תור ריק. העץ אינו משתנה.\nהרמות הזוגיות: 0, 2, 4, 6\nלדוגמה: עבור העץ שבציור הראשון הפעולה תחזיר תור כמו בציור השני, או תור עם אותם ערכים בסדר אחר.\nרמז: אפשר לכתוב פעולת עזר שמקבלת משתנה נוסף — הרמה של הצומת הנוכחי.",
+          "solution": "public static Queue<int> EvenLevels(BinNode<int> t)\n{\n    Queue<int> q = new Queue<int>();\n    AddEvenLevels(t, 0, q);   // השורש ברמה 0\n    return q;\n}\n\n// מוסיף לתור q את הערכים שברמות הזוגיות בתת-העץ t, כאשר level היא הרמה של t\npublic static void AddEvenLevels(BinNode<int> t, int level, Queue<int> q)\n{\n    if (t == null)\n    {\n        return;\n    }\n    if (level % 2 == 0)\n    {\n        q.Insert(t.GetValue());\n    }\n    AddEvenLevels(t.GetLeft(), level + 1, q);\n    AddEvenLevels(t.GetRight(), level + 1, q);\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "TreeTargil19",
+          "isStatic": true,
+          "returnType": "Queue<int>",
+          "methodName": "StackSums",
+          "parameters": [
+            {
+              "type": "BinNode<Stack<int>>",
+              "name": "t"
+            }
+          ],
+          "instructions": "נתון עץ בינארי t שבכל צומת שלו יש מחסנית של מספרים שלמים (BinNode<Stack<int>>).\nכתוב פעולה ששמה StackSums, המקבלת את העץ t ומחזירה תור חדש: לכל צומת בעץ יש בתור איבר אחד — הסכום של הערכים שבמחסנית של הצומת. הסכום של מחסנית ריקה הוא 0\nהערכים יופיעו בתור לפי סריקה בסדר סופי (postorder): קודם תת-העץ השמאלי, אחריו תת-העץ הימני, ובסוף הצומת עצמו.\nאין צורך לשמור על התוכן של המחסניות שבעץ.\nלדוגמה: עבור העץ שבציור הפעולה תחזיר תור כמו בציור השני.",
+          "solution": "public static Queue<int> StackSums(BinNode<Stack<int>> t)\n{\n    Queue<int> q = new Queue<int>();\n    AddSums(t, q);\n    return q;\n}\n\n// סריקה בסדר סופי: שמאל, ימין, ואז הצומת\npublic static void AddSums(BinNode<Stack<int>> t, Queue<int> q)\n{\n    if (t == null)\n    {\n        return;\n    }\n    AddSums(t.GetLeft(), q);\n    AddSums(t.GetRight(), q);\n    q.Insert(SumStack(t.GetValue()));\n}\n\n// סכום הערכים במחסנית (המחסנית מתרוקנת)\npublic static int SumStack(Stack<int> s)\n{\n    int sum = 0;\n    while (!s.IsEmpty())\n    {\n        sum = sum + s.Pop();\n    }\n    return sum;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "TreeTargil19",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}\n\n// התור כטקסט, מהראש לסוף, למשל [5, 0, 7] — והתור חוזר להיות כמו שהיה\npublic static string Show(Queue<int> q)\n{\n    if (q == null)\n    {\n        return \"null\";\n    }\n    Queue<int> temp = new Queue<int>();\n    string s = \"\";\n    while (!q.IsEmpty())\n    {\n        int x = q.Remove();\n        if (!s.Equals(\"\"))\n        {\n            s = s + \", \";\n        }\n        s = s + x;\n        temp.Insert(x);\n    }\n    while (!temp.IsEmpty())\n    {\n        q.Insert(temp.Remove());\n    }\n    return \"[\" + s + \"]\";\n}\n\n// הערכים שבתור ממוינים מהקטן לגדול, למשל [1, 4, 5] — כשהסדר בתור אינו חשוב (והתור חוזר להיות כמו שהיה)\npublic static string Sorted(Queue<int> q)\n{\n    if (q == null)\n    {\n        return \"null\";\n    }\n    Queue<int> temp = new Queue<int>();\n    int count = 0;\n    while (!q.IsEmpty())\n    {\n        temp.Insert(q.Remove());\n        count++;\n    }\n    int[] values = new int[count];\n    for (int i = 0; i < count; i++)\n    {\n        values[i] = temp.Head();\n        q.Insert(temp.Remove());\n    }\n    System.Array.Sort(values);\n    string s = \"\";\n    for (int i = 0; i < count; i++)\n    {\n        if (i > 0)\n        {\n            s = s + \", \";\n        }\n        s = s + values[i];\n    }\n    return \"[\" + s + \"]\";\n}\n\n// מחסנית עם הערכים לפי הסדר (הראשון — בראש המחסנית)\npublic static Stack<int> StackOf(int[] values)\n{\n    Stack<int> s = new Stack<int>();\n    for (int i = values.Length - 1; i >= 0; i--)\n    {\n        s.Push(values[i]);\n    }\n    return s;\n}\n\n// צומת שבו מחסנית עם הערכים values (הראשון — בראש המחסנית), עם בן שמאלי left ובן ימני right (או null)\npublic static BinNode<Stack<int>> NodeOf(BinNode<Stack<int>> left, int[] values, BinNode<Stack<int>> right)\n{\n    return new BinNode<Stack<int>>(left, StackOf(values), right);\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "BinNode<int> t = new BinNode<int>(new BinNode<int>(new BinNode<int>(1), 9, new BinNode<int>(new BinNode<int>(3), 4, null)), 5, new BinNode<int>(null, 2, new BinNode<int>(8)));\nConsole.WriteLine(\"סעיף א, בדיקה 1 (הסדר אינו חשוב): \" + Check(Sorted(EvenLevels(t)), \"[1, 4, 5, 8]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (צומת אחד): \" + Check(Sorted(EvenLevels(new BinNode<int>(7))), \"[7]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (עץ ריק): \" + Check(Sorted(EvenLevels(null)), \"[]\"));\nConsole.WriteLine(\"סעיף א, בדיקה 4 (רק בנים שמאליים): \" + Check(Sorted(EvenLevels(new BinNode<int>(new BinNode<int>(new BinNode<int>(3), 2, null), 1, null))), \"[1, 3]\"));\nBinNode<Stack<int>> s = NodeOf(NodeOf(null, new int[] {4, 1}, null), new int[] {2, 3, 5}, NodeOf(NodeOf(null, new int[0], null), new int[] {7}, null));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (העץ שבציור): \" + Check(Show(StackSums(s)), \"[5, 0, 7, 10]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (צומת אחד): \" + Check(Show(StackSums(NodeOf(null, new int[] {3, 3}, null))), \"[6]\"));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (רק בנים ימניים): \" + Check(Show(StackSums(NodeOf(null, new int[] {1}, NodeOf(null, new int[] {2}, NodeOf(null, new int[] {3}, null))))), \"[3, 2, 1]\"));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הסדר אינו חשוב): נכון\nסעיף א, בדיקה 2 (צומת אחד): נכון\nסעיף א, בדיקה 3 (עץ ריק): נכון\nסעיף א, בדיקה 4 (רק בנים שמאליים): נכון\nסעיף ב, בדיקה 1 (העץ שבציור): נכון\nסעיף ב, בדיקה 2 (צומת אחד): נכון\nסעיף ב, בדיקה 3 (רק בנים ימניים): נכון"
+    },
+    "manual": true
+  }
+}
