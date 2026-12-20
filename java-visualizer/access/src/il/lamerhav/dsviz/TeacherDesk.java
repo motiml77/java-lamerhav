@@ -166,6 +166,9 @@ final class TeacherDesk extends JDialog {
 
         setContentPane(root);
         root.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        DeskLook.style(gradeField);
+        DeskLook.fonts(root);
+        DeskLook.scrolls(root);
         ltr(check);
         java.awt.Rectangle scr = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         setSize(Math.min(1120, scr.width - 40), Math.min(720, scr.height - 40));
@@ -326,7 +329,7 @@ final class TeacherDesk extends JDialog {
         check.putClientProperty("dsviz.id", "desk-check");
         check.setRows(5);
         gradeField.putClientProperty("dsviz.id", "desk-grade");
-        gradeField.setFont(new Font(Font.DIALOG, Font.BOLD, 16));
+        gradeField.setFont(DeskLook.text(Font.BOLD, 16));
         gradeField.setHorizontalAlignment(SwingConstants.CENTER);
         gradeSave.putClientProperty("dsviz.id", "desk-grade-save");
         gradeClear.putClientProperty("dsviz.id", "desk-grade-clear");
@@ -886,8 +889,11 @@ final class TeacherDesk extends JDialog {
         final JToggleButton toStudents = tab("תלמידים", "hw-to-students"), toStations = tab("מחשבי המעבדה", "hw-to-stations");
         final JComboBox<String> cls = new JComboBox<String>();
         private final List<String> classIds = new ArrayList<String>();
-        final JTextField due = new JTextField(9), title = new JTextField(18), search = new JTextField(14);
-        final JComboBox<String> levelFilter = new JComboBox<String>(new String[] { RLM + "כל הרמות", RLM + "קל", RLM + "בינוני", RLM + "קשה" });
+        final JTextField due = DeskLook.field(8, "למשל 8.1"), title = DeskLook.field(18, "שיעורי בית והתאריך של היום"), search = DeskLook.field(14, "חיפוש בכל המאגר…");
+        /** סינון לפי רמה: הכול / קל / בינוני / קשה */
+        final JToggleButton[] levels = { new DeskLook.Seg(RLM + "הכול", true), new DeskLook.Seg(RLM + "קל", true), new DeskLook.Seg(RLM + "בינוני", true),
+                new DeskLook.Seg(RLM + "קשה", true) };
+        private int levelIndex;
         final DefaultListModel<Map<String, Object>> topics = new DefaultListModel<Map<String, Object>>();
         final JList<Map<String, Object>> topicList = new JList<Map<String, Object>>(topics);
         final DefaultListModel<Map<String, Object>> questions = new DefaultListModel<Map<String, Object>>();
@@ -933,10 +939,8 @@ final class TeacherDesk extends JDialog {
             }
             cls.putClientProperty("dsviz.id", "hw-class");
             due.putClientProperty("dsviz.id", "hw-due");
-            due.putClientProperty("JTextField.placeholderText", "למשל 8.1");
             due.setToolTipText("לא חובה. למשל 8.1 או 8.1.2027");
             title.putClientProperty("dsviz.id", "hw-title");
-            title.putClientProperty("JTextField.placeholderText", "שיעורי בית והתאריך של היום");
             title.setToolTipText("לא חובה. בלי כותרת: \"שיעורי בית\" והתאריך של היום");
             JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
             row1.setOpaque(false);
@@ -1021,14 +1025,23 @@ final class TeacherDesk extends JDialog {
             });
             questionList.addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) showQuestion(); });
             search.putClientProperty("dsviz.id", "hw-search");
-            search.putClientProperty("JTextField.placeholderText", "חיפוש בכל המאגר…");
             search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
                 public void insertUpdate(javax.swing.event.DocumentEvent e) { fillQuestions(); }
                 public void removeUpdate(javax.swing.event.DocumentEvent e) { fillQuestions(); }
                 public void changedUpdate(javax.swing.event.DocumentEvent e) { fillQuestions(); }
             });
-            levelFilter.putClientProperty("dsviz.id", "hw-level");
-            levelFilter.addActionListener(e -> fillQuestions());
+            ButtonGroup lg = new ButtonGroup();
+            JPanel levelRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 4, 0));
+            levelRow.setOpaque(false);
+            for (int i = 0; i < levels.length; i++) {
+                final int k = i;
+                lg.add(levels[i]);
+                levels[i].putClientProperty("dsviz.id", "hw-level-" + i);
+                levels[i].addActionListener(e -> level(k));
+                levelRow.add(levels[i]);
+            }
+            levels[0].setSelected(true);
+            DeskLook.style(cls);
             preview.message("בוחרים נושא, ואז מסמנים שאלות (עד " + MAX_ITEMS + ").\nכאן מוצגת השאלה בדיוק כמו שהתלמיד רואה אותה.");
             preview.putClientProperty("dsviz.id", "hw-preview");
             previewScroll.setBorder(BorderFactory.createEmptyBorder());
@@ -1038,11 +1051,11 @@ final class TeacherDesk extends JDialog {
             tl.setBorder(BorderFactory.createEmptyBorder());
             JScrollPane ql = new JScrollPane(questionList);
             ql.setBorder(BorderFactory.createEmptyBorder());
-            JPanel filters = new JPanel(new BorderLayout(6, 0));
+            JPanel filters = new JPanel(new BorderLayout(0, 6));
             filters.setOpaque(false);
             filters.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-            filters.add(search, BorderLayout.CENTER);
-            filters.add(levelFilter, BorderLayout.LINE_END);
+            filters.add(search, BorderLayout.NORTH);
+            filters.add(levelRow, BorderLayout.CENTER);
             JPanel qBody = new JPanel(new BorderLayout());
             qBody.setOpaque(false);
             qBody.add(filters, BorderLayout.NORTH);
@@ -1090,6 +1103,8 @@ final class TeacherDesk extends JDialog {
 
             setContentPane(root);
             root.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            DeskLook.fonts(root);
+            DeskLook.scrolls(root);
             java.awt.Rectangle scr = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
             setSize(Math.min(1240, scr.width - 60), Math.min(760, scr.height - 60));
             setLocationRelativeTo(TeacherDesk.this);
@@ -1128,6 +1143,13 @@ final class TeacherDesk extends JDialog {
             return n;
         }
 
+        /** סינון לפי רמה: 0 — הכול, 1 — קל, 2 — בינוני, 3 — קשה */
+        void level(int i) {
+            levelIndex = i;
+            levels[i].setSelected(true);
+            fillQuestions();
+        }
+
         private String level(String l) {
             return "easy".equals(l) ? "קל" : "medium".equals(l) ? "בינוני" : "hard".equals(l) ? "קשה" : l;
         }
@@ -1144,6 +1166,8 @@ final class TeacherDesk extends JDialog {
                 super(new BorderLayout(6, 0));
                 box.setOpaque(false);
                 box.setFocusable(false);
+                box.setIcon(DeskLook.box(false));
+                box.setSelectedIcon(DeskLook.box(true));
                 chipBox.setOpaque(false);
                 add(box, BorderLayout.LINE_START);
                 add(name, BorderLayout.CENTER);
@@ -1157,7 +1181,7 @@ final class TeacherDesk extends JDialog {
                 boolean on = chosen.contains(Json.str(v.get("id")));
                 box.setSelected(on);
                 name.setText(RLM + Json.str(v.get("title")));
-                name.setFont(new Font(Font.DIALOG, on ? Font.BOLD : Font.PLAIN, 14));
+                name.setFont(DeskLook.text(on ? Font.BOLD : Font.PLAIN, 14));
                 name.setForeground(INK);
                 chipBox.removeAll();
                 chip = new DeskQuestionView.Chip(level(Json.str(v.get("level"))));
@@ -1182,7 +1206,7 @@ final class TeacherDesk extends JDialog {
             Map<String, Object> keep = questionList.getSelectedValue();
             String q = search.getText().trim().toLowerCase(java.util.Locale.ROOT);
             Map<String, Object> t = topicList.getSelectedValue();
-            int lv = levelFilter.getSelectedIndex();
+            int lv = levelIndex;
             String wantLevel = lv == 1 ? "easy" : lv == 2 ? "medium" : lv == 3 ? "hard" : "";
             questions.clear();
             List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
@@ -1225,12 +1249,9 @@ final class TeacherDesk extends JDialog {
             pickedRow.removeAll();
             for (final String id : chosen) {
                 String t = qTitle(id);
-                JButton b = new JButton(RLM + (t.length() > 28 ? t.substring(0, 28) + "…" : t) + "  ✕");
+                JButton b = DeskLook.chip(RLM + (t.length() > 28 ? t.substring(0, 28) + "…" : t) + "  ×");
                 b.setToolTipText("להוריד מהרשימה: " + t);
-                b.setFont(new Font(Font.DIALOG, Font.PLAIN, 12));
                 b.setFocusable(false);
-                b.putClientProperty("FlatLaf.style", "arc: 999; background: #E8EFFD; foreground: #2F6FED; borderWidth: 0; focusWidth: 0");
-                b.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
                 b.addActionListener(e -> toggle(id));
                 pickedRow.add(b);
             }
@@ -1307,13 +1328,10 @@ final class TeacherDesk extends JDialog {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /** לשונית / בחירה: הנבחרת כחולה מלאה (DeskLook.Seg) */
     private static JToggleButton tab(String text, String id) {
-        JToggleButton b = new JToggleButton(RLM + text);
-        b.setFont(new Font(Font.DIALOG, Font.BOLD, 14));
-        b.setFocusPainted(false);
+        JToggleButton b = new DeskLook.Seg(RLM + text, false);
         b.putClientProperty("dsviz.id", id);
-        b.putClientProperty("FlatLaf.style", "arc: 12");
-        b.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         return b;
     }
 

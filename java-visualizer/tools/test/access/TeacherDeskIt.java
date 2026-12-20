@@ -151,11 +151,11 @@ public class TeacherDeskIt {
         boolean allTrees = c1.questions.size() > 0;
         for (int i = 0; i < c1.questions.size(); i++) allTrees &= Json.str(c1.questions.get(i).get("title")).contains("עץ");
         check("חיפוש בכל המאגר: רק שאלות שבשם שלהן \"עץ\" (" + c1.questions.size() + ")", allTrees && c1.topicList.getSelectedIndex() < 0);
-        ui(() -> { c1.search.setText(""); c1.topicList.setSelectedIndex(0); c1.levelFilter.setSelectedIndex(1); return null; });
+        ui(() -> { c1.search.setText(""); c1.topicList.setSelectedIndex(0); c1.level(1); return null; });
         boolean allEasy = c1.questions.size() > 0;
         for (int i = 0; i < c1.questions.size(); i++) allEasy &= "easy".equals(Json.str(c1.questions.get(i).get("level")));
         check("סינון לפי רמה: רק השאלות הקלות של הנושא", allEasy);
-        ui(() -> { c1.levelFilter.setSelectedIndex(0); return null; });
+        ui(() -> { c1.level(0); return null; });
         check("נבחרו שתי שאלות — הכפתור \"שליחה לתלמידים (2 שאלות)\"", c1.send.isEnabled() && c1.send.getText().contains("שליחה לתלמידים (2 שאלות)"));
         GateUi.shot(c1, "desk-2-compose-students");
         TeacherPanelIt.clickId(c1, "hw-send");

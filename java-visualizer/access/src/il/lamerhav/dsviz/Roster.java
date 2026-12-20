@@ -95,7 +95,7 @@ final class Roster extends JPanel {
         tabStations.addActionListener(e -> pick(false));
         tabStudents.addActionListener(e -> pick(true));
 
-        filter.setFont(new Font(Font.DIALOG, Font.PLAIN, 13));
+        filter.setFont(DeskLook.text(Font.PLAIN, 13));
         filter.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(AccessGate.FIELD, 1, true), BorderFactory.createEmptyBorder(5, 12, 5, 12)));
         filter.putClientProperty("dsviz.id", "roster-filter");
         filter.addActionListener(e -> {
@@ -103,7 +103,7 @@ final class Roster extends JPanel {
             for (int i = 0; i < filterKeys.size(); i++) {
                 final String key = filterKeys.get(i);
                 JMenuItem it = new JMenuItem(RLM + filterLabels.get(i));
-                it.setFont(new Font(Font.DIALOG, key.equals(onStudents ? classFilter : stationFilter) ? Font.BOLD : Font.PLAIN, 13));
+                it.setFont(DeskLook.text(key.equals(onStudents ? classFilter : stationFilter) ? Font.BOLD : Font.PLAIN, 13));
                 it.setHorizontalAlignment(SwingConstants.RIGHT);
                 it.putClientProperty("dsviz.id", "roster-filter:" + key);
                 it.addActionListener(x -> filterBy(key));
@@ -398,7 +398,7 @@ final class Roster extends JPanel {
         JPanel r = new JPanel(new BorderLayout());
         r.setOpaque(false);
         JLabel l = new JLabel(AccessGate.wrapHtml(s, 430));
-        l.setFont(new Font(Font.DIALOG, Font.PLAIN, 13));
+        l.setFont(DeskLook.text(Font.PLAIN, 13));
         l.setForeground(AccessGate.MUTED);
         l.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         r.add(l, BorderLayout.CENTER);
@@ -420,7 +420,7 @@ final class Roster extends JPanel {
 
     private static JButton small(String s, String id) {
         JButton b = AccessGate.secondary(s);
-        b.setFont(new Font(Font.DIALOG, Font.PLAIN, 12));
+        b.setFont(DeskLook.text(Font.PLAIN, 12));
         b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(AccessGate.FIELD, 1, true), BorderFactory.createEmptyBorder(3, 12, 3, 12)));
         b.putClientProperty("dsviz.id", id);
         return b;
@@ -438,7 +438,7 @@ final class Roster extends JPanel {
 
     private static void style(JButton b, String text, boolean on) {
         b.setText(RLM + text);
-        b.setFont(new Font(Font.DIALOG, on ? Font.BOLD : Font.PLAIN, 14));
+        b.setFont(DeskLook.text(on ? Font.BOLD : Font.PLAIN, 14));
         b.setForeground(on ? AccessGate.BLUE : AccessGate.MUTED);
         b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 3, 0, on ? AccessGate.BLUE : AccessGate.LINE), BorderFactory.createEmptyBorder(6, 12, 5, 12)));
     }
@@ -610,7 +610,7 @@ final class Roster extends JPanel {
         String hint = "";
 
         Search() {
-            setFont(new Font(Font.DIALOG, Font.PLAIN, 13));
+            setFont(DeskLook.text(Font.PLAIN, 13));
             setPreferredSize(new Dimension(210, 30));
             setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(AccessGate.FIELD, 1, true), BorderFactory.createEmptyBorder(2, 10, 2, 10)));
             setHorizontalAlignment(SwingConstants.RIGHT);

@@ -153,7 +153,7 @@ final class DeskQuestionView extends JPanel implements Scrollable {
             String cap = Json.str(f.get("caption"));
             if (!cap.isEmpty()) {
                 JLabel l = new JLabel(RtlText.rtl(cap), SwingConstants.CENTER);
-                l.setFont(new Font(Font.DIALOG, Font.PLAIN, 12));
+                l.setFont(DeskLook.text(Font.PLAIN, 12));
                 l.setForeground(MUTED);
                 JPanel row = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 0, 2));
                 row.setOpaque(false);
@@ -195,7 +195,7 @@ final class DeskQuestionView extends JPanel implements Scrollable {
         a.setOpaque(false);
         a.setLineWrap(true);
         a.setWrapStyleWord(true);
-        a.setFont(new Font(Font.DIALOG, style, size));
+        a.setFont(DeskLook.text(style, size));
         a.setForeground(color);
         a.setBorder(BorderFactory.createEmptyBorder());
         a.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
@@ -221,7 +221,7 @@ final class DeskQuestionView extends JPanel implements Scrollable {
             Color[] c = colors(level);
             fill = c[1];
             setForeground(c[0]);
-            setFont(new Font(Font.DIALOG, Font.BOLD, 12));
+            setFont(DeskLook.text(Font.BOLD, 12));
             setBorder(BorderFactory.createEmptyBorder(2, 10, 2, 10));
             setOpaque(false);
         }
@@ -260,7 +260,7 @@ final class DeskQuestionView extends JPanel implements Scrollable {
         private static final int CH = 26, PAD = 6;
         private final String type, inner;
         private final List<Object> values;
-        private final Font font = new Font(Font.DIALOG, Font.BOLD, 13), small = new Font(Font.DIALOG, Font.PLAIN, 11);
+        private final Font font = DeskLook.text(Font.BOLD, 13), small = DeskLook.text(Font.PLAIN, 11);
         private Dimension natural;
 
         Figure(Map<String, Object> f) {

@@ -938,7 +938,7 @@ public final class AccessGate {
             big.setBackground(BLUE_SOFT);
             big.setBorder(BorderFactory.createEmptyBorder(6, 18, 6, 18));
             big.putClientProperty("dsviz.id", "code");
-            copy.setFont(new Font(Font.DIALOG, Font.PLAIN, 13));
+            copy.setFont(DeskLook.text(Font.PLAIN, 13));
             copy.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(FIELD, 1, true), BorderFactory.createEmptyBorder(6, 12, 6, 12)));
             copy.addActionListener(e -> {
                 if (codeText.isEmpty()) return;
@@ -1471,7 +1471,7 @@ public final class AccessGate {
 
     static JLabel text(String s, int size, boolean bold, Color c) {
         JLabel l = new JLabel(RLM + s);
-        l.setFont(new Font(Font.DIALOG, bold ? Font.BOLD : Font.PLAIN, size));
+        l.setFont(bold && size >= 17 ? DeskLook.head(size) : DeskLook.text(bold ? Font.BOLD : Font.PLAIN, size));
         l.setForeground(c);
         l.setAlignmentX(Component.RIGHT_ALIGNMENT);
         l.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -1482,7 +1482,7 @@ public final class AccessGate {
     static JLabel wrap(String s, int size, Color c, int width) {
         String esc = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         JLabel l = new JLabel("<html><div dir='rtl' style='width:" + width + "px'>" + esc + "</div></html>");
-        l.setFont(new Font(Font.DIALOG, Font.PLAIN, size));
+        l.setFont(DeskLook.text(Font.PLAIN, size));
         l.setForeground(c);
         l.setAlignmentX(Component.RIGHT_ALIGNMENT);
         l.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -1491,7 +1491,7 @@ public final class AccessGate {
 
     static JTextField field(String v) {
         JTextField f = new JTextField(v);
-        f.setFont(new Font(Font.DIALOG, Font.PLAIN, 16));
+        f.setFont(DeskLook.text(Font.PLAIN, 16));
         f.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         f.setPreferredSize(new Dimension(300, 44));
         f.setAlignmentX(Component.RIGHT_ALIGNMENT);
@@ -1499,29 +1499,17 @@ public final class AccessGate {
         return f;
     }
 
+    /** כפתור ראשי: כחול מלא, מעוגל (DeskLook — מצויר כאן, אותו דבר בכל תוכנה) */
     static JButton primary(String s) {
-        JButton b = new JButton(RLM + s);
-        b.setFont(new Font(Font.DIALOG, Font.BOLD, 15));
-        b.setForeground(Color.WHITE);
-        b.setBackground(BLUE);
-        b.setOpaque(true);
-        b.setFocusPainted(false);
-        b.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-        b.putClientProperty("FlatLaf.style", "background: #2F6FED; foreground: #FFFFFF; hoverBackground: #1E4FB8; borderWidth: 0; arc: 12");
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        JButton b = DeskLook.primary(RLM + s);
+        b.setAlignmentX(Component.RIGHT_ALIGNMENT);
         return b;
     }
 
+    /** כפתור משני: לבן עם מסגרת */
     static JButton secondary(String s) {
-        JButton b = new JButton(RLM + s);
-        b.setFont(new Font(Font.DIALOG, Font.PLAIN, 15));
-        b.setForeground(INK);
-        b.setBackground(Color.WHITE);
-        b.setFocusPainted(false);
-        b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(FIELD, 1, true), BorderFactory.createEmptyBorder(9, 16, 9, 16)));
-        b.putClientProperty("FlatLaf.style", "background: #FFFFFF; borderColor: #C9D2E3; arc: 12");
+        JButton b = DeskLook.secondary(RLM + s);
         b.setAlignmentX(Component.RIGHT_ALIGNMENT);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return b;
     }
 

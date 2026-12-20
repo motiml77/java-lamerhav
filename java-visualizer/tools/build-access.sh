@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/.."
 JAR=build/access/dsviz-access.jar
 SRC=$(find access/src -name '*.java')
-if [ "$FORCE" != 1 ] && [ -f "$JAR" ] && [ -z "$(find access/src tools/build-access.sh -newer "$JAR" -type f)" ]; then
+if [ "$FORCE" != 1 ] && [ -f "$JAR" ] && [ -z "$(find access/src tools/build-access.sh third-party/fonts -newer "$JAR" -type f)" ]; then
     echo "$JAR"
     exit 0
 fi
@@ -19,6 +19,11 @@ OUT=build/access/cls
 rm -rf "$OUT" && mkdir -p "$OUT"
 javac --release 8 -Xlint:-options -encoding UTF-8 -nowarn -d "$OUT" $SRC
 sh tools/check-jre-modules.sh "$OUT"
+# הגופנים של החלונות (DeskLook): Heebo לטקסט ו-Rubik לכותרות ולכפתורים — Google Fonts, ברישיון OFL (הרישיונות ב-META-INF)
+mkdir -p "$OUT/il/lamerhav/dsviz/fonts" "$OUT/META-INF"
+cp third-party/fonts/Heebo-Regular.ttf third-party/fonts/Heebo-Bold.ttf third-party/fonts/Rubik-Medium.ttf "$OUT/il/lamerhav/dsviz/fonts/"
+cp third-party/fonts/OFL-Heebo.txt "$OUT/META-INF/LICENSE-Heebo-OFL.txt"
+cp third-party/fonts/OFL-Rubik.txt "$OUT/META-INF/LICENSE-Rubik-OFL.txt"
 printf 'Implementation-Title: DSViz access (shared sign-in)\nImplementation-Vendor: Moti Levi (motiml77@gmail.com)\n' > build/access/MANIFEST.MF
 rm -f "$JAR"
 jar --create --file "$JAR" --manifest build/access/MANIFEST.MF -C "$OUT" .
