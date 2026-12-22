@@ -895,9 +895,24 @@ final class TeacherDesk extends JDialog {
                 new DeskLook.Seg(RLM + "קשה", true) };
         private int levelIndex;
         final DefaultListModel<Map<String, Object>> topics = new DefaultListModel<Map<String, Object>>();
-        final JList<Map<String, Object>> topicList = new JList<Map<String, Object>>(topics);
+        /** הרשימות ברוחב החלון (בלי גלילה הצידה — שם ארוך מקוצר עם …, ולא נחתך מחוץ לתצוגה) */
+        final JList<Map<String, Object>> topicList = new JList<Map<String, Object>>(topics) {
+            private static final long serialVersionUID = 1L;
+            @Override
+            public boolean getScrollableTracksViewportWidth() { return true; }
+        };
         final DefaultListModel<Map<String, Object>> questions = new DefaultListModel<Map<String, Object>>();
-        final JList<Map<String, Object>> questionList = new JList<Map<String, Object>>(questions);
+        final JList<Map<String, Object>> questionList = new JList<Map<String, Object>>(questions) {
+            private static final long serialVersionUID = 1L;
+            @Override
+            public boolean getScrollableTracksViewportWidth() { return true; }
+
+            @Override
+            public String getToolTipText(MouseEvent e) {   // השם המלא כשהוא מקוצר
+                int i = locationToIndex(e.getPoint());
+                return i < 0 ? null : Json.str(questions.get(i).get("title"));
+            }
+        };
         /** הנוסח של השאלה שנבחרה, כמו אצל התלמיד (DeskQuestionView) */
         final DeskQuestionView preview = new DeskQuestionView();
         private final JScrollPane previewScroll = new JScrollPane(preview);
@@ -1003,6 +1018,7 @@ final class TeacherDesk extends JDialog {
             questionList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             questionList.putClientProperty("dsviz.id", "hw-questions");
             questionList.setFixedCellHeight(40);
+            questionList.setToolTipText("");   // השם המלא בריחוף (getToolTipText)
             questionList.setCellRenderer(new QuestionRow());
             questionList.addMouseListener(new MouseAdapter() {
                 @Override
@@ -1047,9 +1063,9 @@ final class TeacherDesk extends JDialog {
             previewScroll.setBorder(BorderFactory.createEmptyBorder());
             previewScroll.getVerticalScrollBar().setUnitIncrement(18);
             previewScroll.getViewport().setBackground(AccessGate.PAGE);
-            JScrollPane tl = new JScrollPane(topicList);
+            JScrollPane tl = new JScrollPane(topicList, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
             tl.setBorder(BorderFactory.createEmptyBorder());
-            JScrollPane ql = new JScrollPane(questionList);
+            JScrollPane ql = new JScrollPane(questionList, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
             ql.setBorder(BorderFactory.createEmptyBorder());
             JPanel filters = new JPanel(new BorderLayout(0, 6));
             filters.setOpaque(false);
