@@ -87,6 +87,8 @@ final class TeacherDesk extends JDialog {
     // --- הנתונים (Account.deskData)
     volatile Map<String, Object> data;
     private final Map<String, String> bankTitles = new LinkedHashMap<String, String>();
+    /** נפתח מ"מודלים חישוביים": שיעורי הבית כאן — שאלות האוטומטים (והמאגר שבוחרים ממנו); ב-DSViz — שאלות מבני הנתונים */
+    final boolean automata = Account.automataApp();
     private List<Object> bankTopics, bankQuestions;
 
     // --- הגשות
@@ -313,7 +315,7 @@ final class TeacherDesk extends JDialog {
                 String grade = s.get("grade") instanceof Number ? " · <b>ציון " + num(s.get("grade")) + "</b>" : "";
                 String fresh = Boolean.TRUE.equals(s.get("seen")) ? "" : " &nbsp;<b style='color:#2F6FED'>חדש</b>";
                 JLabel c = (JLabel) super.getListCellRendererComponent(l, "<html><div dir='rtl'><b>" + who + esc(Json.str(Json.obj(s.get("exercise")).get("title"))) + "</b>" + fresh
-                        + "<br><span style='color:#5A6478'>" + esc(resultText(Json.obj(s.get("check")))) + " · " + esc(Roster.ago(Json.str(s.get("createdAt")))) + grade
+                        + "<br><span style='color:#5A6478'>" + esc(resultText(Json.obj(s.get("check")), Json.str(s.get("lang")))) + " · " + esc(Roster.ago(Json.str(s.get("createdAt")))) + grade
                         + (num(s.get("n")) > 1 ? " · הוגש " + num(s.get("n")) + " פעמים" : "") + "</span></div></html>", i, sel, false);
                 return row(c, sel);
             }
@@ -451,7 +453,11 @@ final class TeacherDesk extends JDialog {
         else select(station, id);
     }
 
-    static String resultText(Map<String, Object> c) {
+    static String resultText(Map<String, Object> c, String lang) {
+        if ("automata".equals(lang)) {   // "מודלים חישוביים": הבדיקה של הסעיפים במחשב של התלמיד
+            if (c == null || !Boolean.TRUE.equals(c.get("ran"))) return "בלי בדיקה";
+            return Boolean.TRUE.equals(c.get("outputMatch")) ? "כל הסעיפים עברו בדיקה" : "יש סעיפים שלא עברו בדיקה";
+        }
         if (c == null || !Boolean.TRUE.equals(c.get("ran"))) return Boolean.TRUE.equals(c == null ? null : c.get("needsInput")) ? "לא נבדק (התוכנית מחכה לקלט)" : "בלי בדיקת הרצה";
         if (Boolean.FALSE.equals(c.get("compiles"))) return "לא מתקמפל";
         if (Boolean.TRUE.equals(c.get("timedOut"))) return "נעצר (לא הסתיים בזמן)";
@@ -475,7 +481,8 @@ final class TeacherDesk extends JDialog {
             boolean station = "station".equals(Json.str(s.get("from")));
             Map<String, Object> ex = Json.obj(s.get("exercise")), c = Json.obj(s.get("check"));
             subHead.setText(RLM + Json.str(s.get("who")) + "  ·  " + Json.str(ex.get("title")));
-            subResult.setText(RLM + resultText(c) + "  ·  הוגש " + Roster.ago(Json.str(s.get("createdAt"))) + (num(s.get("n")) > 1 ? "  ·  הגשה מספר " + num(s.get("n")) : "")
+            boolean auto = "automata".equals(Json.str(s.get("lang")));
+            subResult.setText(RLM + resultText(c, Json.str(s.get("lang"))) + "  ·  הוגש " + Roster.ago(Json.str(s.get("createdAt"))) + (num(s.get("n")) > 1 ? "  ·  הגשה מספר " + num(s.get("n")) : "")
                     + (station ? "  ·  ממחשב מעבדה (נשמרת עד סוף היום)" : ""));
             subResult.setForeground(resultColor(c));
             files.removeAll();
@@ -496,10 +503,11 @@ final class TeacherDesk extends JDialog {
             if (k > 0) files.setSelectedIndex(at);
             StringBuilder b = new StringBuilder();
             String err = Json.str(c.get("error")), out = Json.str(c.get("output")), exp = Json.str(c.get("expected"));
-            if (!Boolean.TRUE.equals(c.get("ran"))) b.append("לא נעשתה בדיקת הרצה.");
-            if (!err.isEmpty()) b.append(err).append('\n');
-            if (!out.isEmpty() || Boolean.TRUE.equals(c.get("ran"))) b.append(b.length() > 0 ? "\n" : "").append("הפלט של התוכנית:\u200F\n").append(out.isEmpty() ? "(אין פלט)" : out).append('\n');
-            if (!exp.isEmpty()) b.append("\nהפלט הרצוי:\u200F\n").append(exp).append('\n');
+            if (auto) b.append("הבדיקה של הסעיפים (במחשב של התלמיד):\u200F\n").append(out.isEmpty() ? "(בלי בדיקה)" : out).append('\n');
+            else if (!Boolean.TRUE.equals(c.get("ran"))) b.append("לא נעשתה בדיקת הרצה.");
+            if (!auto && !err.isEmpty()) b.append(err).append('\n');
+            if (!auto && (!out.isEmpty() || Boolean.TRUE.equals(c.get("ran")))) b.append(b.length() > 0 ? "\n" : "").append("הפלט של התוכנית:\u200F\n").append(out.isEmpty() ? "(אין פלט)" : out).append('\n');
+            if (!auto && !exp.isEmpty()) b.append("\nהפלט הרצוי:\u200F\n").append(exp).append('\n');
             check.setText(b.toString());
             check.setCaretPosition(0);
             gradeRow.setVisible(!station);
@@ -571,7 +579,9 @@ final class TeacherDesk extends JDialog {
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
         left.setOpaque(false);
         left.add(hwNew);
-        left.add(AccessGate.text("בוחרים שאלות מהמאגר ושולחים — לתלמידים, או למחשבי המעבדה. הם רואים אותן בחלון מאגר התרגילים ומגישים ב\"הגשה למורה\".", 12, false, MUTED));
+        left.add(AccessGate.text(automata
+                ? "בוחרים שאלות ממאגר המודלים החישוביים (אס\"ד, אסל\"ד, אוטומט מחסנית, מכונת טיורינג) ושולחים — לתלמידים, או למחשבי המעבדה. הם רואים אותן במאגר השאלות של \"מודלים חישוביים\" ומגישים ב\"הגשה למורה\"."
+                : "בוחרים שאלות מהמאגר ושולחים — לתלמידים, או למחשבי המעבדה. הם רואים אותן בחלון מאגר התרגילים ומגישים ב\"הגשה למורה\".", 12, false, MUTED));
         bar.add(left, BorderLayout.CENTER);
 
         hwList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -741,7 +751,8 @@ final class TeacherDesk extends JDialog {
         Map<String, Object> keep = hwList.getSelectedValue();
         String keepId = keep == null ? "" : Json.str(keep.get("id"));
         hws.clear();
-        for (Map<String, Object> h : maps("homework")) hws.addElement(h);
+        // רק שיעורי הבית של התוכנה הזו: ב"מודלים חישוביים" — של האוטומטים, וב-DSViz — של מבני הנתונים
+        for (Map<String, Object> h : maps("homework")) if ("automata".equals(Json.str(h.get("app"))) == automata) hws.addElement(h);
         int at = -1;
         for (int i = 0; i < hws.size(); i++) if (Json.str(hws.get(i).get("id")).equals(keepId)) at = i;
         if (at < 0 && !hws.isEmpty()) at = 0;

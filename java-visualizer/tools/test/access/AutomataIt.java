@@ -145,6 +145,45 @@ public final class AutomataIt {
         Resp so2 = api("POST", "/api/signout", "{}");
         check("עמדה לא מתנתקת מהמשגר (status station)", so2.body.contains("\"status\":\"station\"") && Account.current() != null);
         check("‎/api/station‎ בלי קוד → 400", api("POST", "/api/station", "{\"code\":\"\",\"name\":\"\"}").status == 400);
+
+        // ---- שיעורי בית של "מודלים חישוביים" למחשבי המעבדה: המורה שולחת שאלה של אס"ד; העמדה (דרך המשגר) רואה אותה ומגישה מכונה
+        String tWeb = AccountIt.idToken(email);
+        Map<String, Object> autoBank = Json.obj(Json.parse(AccountIt.httpUa("GET", AccountIt.server + "/v1/me/bank", tWeb, null, "dsviz-automata/1.0.1")));
+        check("המאגר לעמדת הניהול מ'מודלים חישוביים': הנושאים אס\"ד, אסל\"ד, אוטומט מחסנית, מכונת טיורינג (" + Json.arr(autoBank.get("topics")).size() + ")",
+                "automata".equals(autoBank.get("app")) && Json.arr(autoBank.get("topics")).size() == 4 && Json.arr(autoBank.get("questions")).size() >= 30);
+        Map<String, Object> dsBank = Json.obj(Json.parse(AccountIt.api("GET", "/v1/me/bank", tWeb, null)));
+        check("...ומ-DSViz — המאגר של מבני הנתונים", "dsviz".equals(dsBank.get("app")) && !Json.arr(dsBank.get("topics")).isEmpty()
+                && !String.valueOf(dsBank.get("topics")).contains("dfa"));
+        String mixed;
+        try {
+            mixed = AccountIt.api("POST", "/v1/me/homework", tWeb, "{\"op\":\"save\",\"to\":\"stations\",\"items\":[\"dfa-even-a\",\"tree-count-sum\"]}");
+        } catch (RuntimeException e) {
+            mixed = e.getMessage();   // 400 — השרת מסרב
+        }
+        check("שאלות של שתי התוכנות בשיעורי בית אחד → שגיאה (" + mixed + ")", mixed.contains("תוכנה אחת"));
+        String hwSave = AccountIt.api("POST", "/v1/me/homework", tWeb, "{\"op\":\"save\",\"to\":\"stations\",\"items\":[\"dfa-even-a\"],\"title\":\"אס\\\"ד — שיעורי בית\"}");
+        check("שיעורי בית של אס\"ד למחשבי המעבדה (" + hwSave + ")", hwSave.contains("\"ok\":true"));
+        Map<String, Object> ah = Json.obj(Json.parse(api("GET", "/api/access", null).body));
+        check("המשגר: בעמדה אפשר להגיש (submit=station)", "station".equals(ah.get("submit")) && "מורה מודלים".equals(ah.get("submitTeacher")));
+        Map<String, Object> hw = Json.obj(Json.parse(api("GET", "/api/homework", null).body));
+        List<Object> hwl = Json.arr(hw.get("homework"));
+        check("‎/api/homework‎: שיעורי הבית של אס\"ד, השאלה עוד לא הוגשה (" + hw + ")", Boolean.TRUE.equals(hw.get("ok")) && hwl.size() == 1
+                && "dfa-even-a".equals(Json.str(Json.obj(Json.arr(Json.obj(hwl.get(0)).get("items")).get(0)).get("bankId")))
+                && Boolean.FALSE.equals(Json.obj(Json.arr(Json.obj(hwl.get(0)).get("items")).get(0)).get("done")));
+        check("ב-DSViz (התהליך הזה) העמדה לא רואה את שיעורי הבית של האוטומטים", Json.arr(Account.stationHomework().body.get("homework")).isEmpty());
+        Resp bad = api("POST", "/api/submit", "{\"bankId\":\"dfa-even-a\",\"title\":\"מספר זוגי של a\",\"who\":\"נועה כהן\",\"files\":{\"Targil.java\":\"class A {}\"}}");
+        check("הגשה של קוד Java מ'מודלים חישוביים' → נדחית (" + bad.body + ")", bad.body.contains("\"ok\":false") && bad.body.contains("המכונות"));
+        Resp noName = api("POST", "/api/submit", "{\"bankId\":\"dfa-even-a\",\"title\":\"מספר זוגי של a\",\"files\":{\"סעיף-א.txt\":\"מצבים: q0\"}}");
+        check("בעמדה בלי שם המגיש → מבקשים שם", noName.body.contains("\"status\":\"who\""));
+        Resp sub = api("POST", "/api/submit", "{\"bankId\":\"dfa-even-a\",\"title\":\"מספר זוגי של a\",\"topic\":\"אס\\\"ד\",\"level\":\"קל\",\"who\":\"נועה כהן\","
+                + "\"files\":{\"סעיף-א.txt\":\"סוג: DFA\\nמצבים: q0, q1\\n\",\"סעיף-א.json\":\"{\\\"type\\\":\\\"dfa\\\"}\"},"
+                + "\"check\":{\"outputMatch\":true,\"output\":\"סעיף א': עבר בדיקה ✓\"}}");
+        check("הגשה למורה מהעמדה דרך המשגר (" + sub.body + ")", sub.body.contains("\"ok\":true"));
+        hw = Json.obj(Json.parse(api("GET", "/api/homework", null).body));
+        check("אחרי ההגשה: השאלה מסומנת 'הוגש'", Boolean.TRUE.equals(Json.obj(Json.arr(Json.obj(Json.arr(hw.get("homework")).get(0)).get("items")).get(0)).get("done")));
+        Map<String, Object> con = Json.obj(Json.parse(AccountIt.api("GET", "/v1/me/console", tWeb, null)));
+        String conText = String.valueOf(con.get("homework")) + String.valueOf(con.get("stationWork"));
+        check("אצל המורה: שיעורי הבית מסומנים app=automata, וההגשה של נועה כהן מהעמדה", conText.contains("app=automata") && conText.contains("נועה כהן"));
         all.add(api("GET", "/api/access", null).body);
         saved = saved + "|" + Json.str(Account.load(new File(System.getProperty("dsviz.machineDir"), "station.json")) == null ? ""
                 : Account.load(new File(System.getProperty("dsviz.machineDir"), "station.json")).get("token"));

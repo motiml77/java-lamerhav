@@ -24,7 +24,7 @@ import java.util.Map;
  *   - ‎/api/*‎ — רק עם הכותרת X-DSViz-Token (אקראי לכל הפעלה, השוואה בזמן קבוע); POST — רק עם Content-Type: application/json.
  */
 final class AutomataHttp {
-    static final int MAX_HEAD = 16 * 1024, MAX_BODY = 64 * 1024;
+    static final int MAX_HEAD = 16 * 1024, MAX_BODY = 256 * 1024;   // הגשה למורה: עד 200KB של מכונות
 
     /** בקשה */
     static final class Req {

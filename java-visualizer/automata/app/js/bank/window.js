@@ -145,6 +145,8 @@
       this.selected = null;
       this.el = null;
       this.progress.listen(() => { if (this.el) this.render(); });
+      // שיעורי הבית מהמורה (bank/homework.js): כשהרשימה מתעדכנת — החלון מצויר מחדש
+      if (root.BankHomework) root.BankHomework.listen(() => { if (this.el) this.render(); });
     }
 
     /** השאלה האחרונה שעבדו עליה נבחרת בפעם הבאה שהחלון נפתח (כמו במאגר של Java) */
@@ -165,6 +167,7 @@
       this.render();
       const s = this.el.querySelector('#bk-search');
       if (s) s.focus();
+      if (root.BankHomework) root.BankHomework.refresh();   // מה שהמורה שלח מאז
     }
     close() { if (this.el) { this.el.remove(); this.el = null; } }
     isOpen() { return !!this.el; }
@@ -183,11 +186,27 @@
       const p = this.progress, all = B.questions;
       const bar = (done, n) => '<span class="bk-bar"><i style="width:' + (n ? Math.round((100 * done) / n) : 0) + '%"></i></span>';
       const levels = B.LEVELS.map((l) => { const qs = all.filter((q) => q.level === l.id), d = p.doneCount(qs); return '<div class="bk-lv"><span class="bk-lv-t ' + l.id + '">' + l.title + '</span>' + bar(d, qs.length) + '<span class="bk-lv-n">' + d + '/' + qs.length + '</span></div>'; }).join('');
-      return '<div class="bk-side-head"><h2>מאגר שאלות</h2><p>מודלים חישוביים</p></div>' +
+      return '<div class="bk-side-head"><h2>מאגר שאלות</h2><p>מודלים חישוביים</p></div>' + this.homeworkHTML() +
         '<div class="bk-progress"><div class="bk-pr-head"><b>ההתקדמות שלי</b><span>' + p.doneCount(all) + ' מתוך ' + all.length + '</span></div>' + levels + '</div>' +
         '<input type="search" id="bk-search" class="bk-search" placeholder="חיפוש שאלה..." aria-label="חיפוש שאלה" autocomplete="off">' +
         '<div class="bk-chips" role="group" aria-label="רמה">' + [{ id: '', title: 'הכול' }].concat(B.LEVELS).map((l) => '<button type="button" class="bk-chip' + (this.level === l.id ? ' on' : '') + '" data-bk-level="' + l.id + '">' + l.title + '</button>').join('') + '</div>' +
         '<div class="bk-tree" id="bk-tree">' + this.treeHTML() + '</div>';
+    }
+
+    /** "שיעורי בית מהמורה": לכל שיעורי בית — הכותרת, עד מתי, והשאלות (לחיצה בוחרת את השאלה); ליד שאלה שהוגשה — "הוגש" או הציון */
+    homeworkHTML() {
+      const H = root.BankHomework;
+      if (!H || !H.list.length) return '';
+      const due = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? +m[3] + '.' + +m[2] : ''; };
+      return '<div class="bk-hw" id="bk-hw"><div class="bk-hw-head">' + I.get('book', 15) + '<b>שיעורי בית' + (H.teacher ? ' מהמורה ' + esc(H.teacher) : '') + '</b></div>' +
+        H.list.map((h) => '<div class="bk-hw-sheet"><div class="bk-hw-title"><span>' + esc(h.title) + '</span>' + (h.due ? '<small>להגשה עד ' + due(h.due) + '</small>' : '') + '</div>' +
+          h.items.map((it) => {
+            const q = B.question(it.bankId);
+            if (!q) return '';
+            const st = it.done ? '<span class="bk-hw-st done">' + (it.grade != null ? 'ציון ' + esc(it.grade) : 'הוגש') + '</span>' : '<span class="bk-hw-st">להגשה</span>';
+            return '<button type="button" class="bk-q bk-hw-q' + (this.selected === q.id ? ' sel' : '') + '" data-bk-q="' + q.id + '">' + dot(q.level) +
+              '<span class="bk-qname">' + rtl(q.title) + '</span>' + st + '</button>';
+          }).join('') + '</div>').join('') + '</div>';
     }
 
     treeHTML() {
@@ -232,7 +251,7 @@
       const t = e.target.closest('[data-bk-topic]');
       if (t) { const id = t.dataset.bkTopic; if (!this.open.delete(id)) this.open.add(id); this.renderTree(); return; }
       const q = e.target.closest('[data-bk-q]');
-      if (q) { this.selected = q.dataset.bkQ; this.render(); return; }
+      if (q) { this.selected = q.dataset.bkQ; const qq = B.question(this.selected); if (qq) this.open.add(qq.topic); this.render(); return; }
       const lv = e.target.closest('[data-bk-level]');
       if (lv) { this.level = lv.dataset.bkLevel; this.render(); return; }
       const b = e.target.closest('[data-bk]');

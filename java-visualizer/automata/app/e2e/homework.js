@@ -1,0 +1,83 @@
+/*
+ * e2e/homework.js - שיעורי בית מהמורה ו"הגשה למורה" (Playwright), מול שרת מדומה של התוכנה (e2e/mock-launcher.js):
+ * עמדת מחשב של הכיתה רואה במאגר "שיעורי בית מהמורה" עם השאלה של אס"ד; לחיצה בוחרת אותה; "צור תרגיל"; בונים מכונה; "הגשה למורה" —
+ * בלי שם המגיש מבקשים שם, עם שם נשלחות המכונה (טקסט ו-JSON) והבדיקה של כל סעיף; ואחר כך השאלה מסומנת "הוגש".
+ * צילומים: docs/shots/hw-*.png. הרצה: node e2e/homework.js
+ */
+'use strict';
+const path = require('path');
+const assert = require('assert/strict');
+const { chromium } = require('playwright');
+const mock = require('./mock-launcher.js');
+const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
+
+(async () => {
+  const launcher = await mock.start({
+    access: { state: 'station', name: 'מעבדה 2 · עמדה 14', role: 'station', apps: ['dsviz', 'automata'], teacher: 'רונית כהן', canSignOut: false, submit: 'station', submitTeacher: 'רונית כהן' },
+    homework: [{ id: 'h1', title: 'אס"ד — שיעורי בית', due: '2026-12-31', app: 'automata', items: [{ bankId: 'dfa-even-a', title: 'מספר זוגי של a', topic: 'אס"ד', level: 'קל', done: false, at: '', grade: null }] }],
+  });
+  const browser = await chromium.launch();
+  const errors = [];
+  let n = 0;
+  const step = async (name, fn) => { await fn(); console.log('✓ ' + (++n) + '. ' + name); };
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await p.goto(launcher.url);
+  await p.waitForSelector('#guide:not([hidden])');
+  await p.click('#guide [data-g=close]');
+  const shot = async (name) => { await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove())); await p.screenshot({ path: path.join(OUT, name + '.png') }); };
+
+  await step('במאגר: "שיעורי בית מהמורה רונית כהן" עם השאלה, ו"להגשה"', async () => {
+    await p.click('[data-cmd=bank]');
+    await p.waitForSelector('#bk-hw .bk-hw-q');
+    const t = await p.textContent('#bk-hw');
+    assert.match(t, /שיעורי בית מהמורה רונית כהן/);
+    assert.match(t, /מספר זוגי של a/);
+    assert.match(t, /להגשה עד 31\.12/);
+    assert.match(t, /להגשה$|להגשה/);
+    await shot('hw-1-bank');
+  });
+  await step('לחיצה על השאלה בשיעורי הבית בוחרת אותה, ו"צור תרגיל" פותח את חלון השאלה עם "הגשה למורה"', async () => {
+    await p.click('#bk-hw .bk-hw-q');
+    await p.click('[data-bk=create]');
+    await p.waitForSelector('#bank-float:not([hidden]) [data-bf=send]');
+  });
+  await step('בונים מכונה (מצב התחלתי ומקבל, עם לולאה) ומגישים: בלי שם — מבקשים שם; עם שם — נשלח, והשאלה "הוגש"', async () => {
+    await p.evaluate(() => {
+      const m = App.machine, M = AutomataModel;
+      const q0 = M.addState(m, { name: 'q0', x: 300, y: 300 });
+      M.setStart(m, q0.id);
+      M.setAccepting(m, q0.id, true);
+      M.addTransition(m, q0.id, q0.id, [{ read: 'b' }]);
+      App.autosave && App.autosave();
+      App.bankFloat.persist();
+    });
+    await p.click('[data-bf=send]');
+    await p.waitForSelector('#bf-who');
+    await p.fill('#bf-who', '');
+    await p.click('[data-bf=send-yes]');
+    await p.waitForSelector('.bf-err');
+    assert.match(await p.textContent('.bf-err'), /שם המגיש/);
+    await p.fill('#bf-who', 'נועה כהן');
+    await shot('hw-2-send-card');
+    await p.click('[data-bf=send-yes]');
+    await p.waitForFunction(() => /הוגש למורה/.test(document.querySelector('#bank-float').textContent));
+    await shot('hw-3-sent');
+    const sub = launcher.submitted[launcher.submitted.length - 1];
+    assert.equal(sub.bankId, 'dfa-even-a');
+    assert.equal(sub.who, 'נועה כהן');
+    assert.ok(sub.files['סעיף-א.txt'] && /מצב התחלתי: q0/.test(sub.files['סעיף-א.txt']), JSON.stringify(sub.files));
+    assert.ok(sub.files['סעיף-א.json']);
+    assert.match(sub.check.output, /סעיף א'/);
+    await p.click('[data-bf=send-close]');
+  });
+  await step('במאגר: השאלה בשיעורי הבית מסומנת "הוגש"', async () => {
+    await p.click('[data-bf=bank]');
+    await p.waitForFunction(() => /הוגש/.test((document.querySelector('#bk-hw') || {}).textContent || ''));
+  });
+  assert.deepEqual(errors, []);
+  await browser.close();
+  await launcher.close();
+  console.log('homework e2e: ' + n + ' צעדים עברו');
+})().catch((e) => { console.error(e); process.exit(1); });

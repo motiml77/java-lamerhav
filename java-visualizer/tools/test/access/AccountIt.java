@@ -277,8 +277,14 @@ public final class AccountIt {
     }
 
     static String http(String method, String url, String token, String body) throws Exception {
+        return httpUa(method, url, token, body, null);
+    }
+
+    /** כמו http, עם User-Agent (למשל של "מודלים חישוביים": dsviz-automata/...) */
+    static String httpUa(String method, String url, String token, String body, String ua) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setRequestMethod(method);
+        if (ua != null) c.setRequestProperty("User-Agent", ua);
         if (token != null) c.setRequestProperty("Authorization", "Bearer " + token);
         if (body != null) {
             c.setDoOutput(true);

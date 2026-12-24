@@ -146,6 +146,19 @@ export const DSVizAccess = {
     return call('POST', '/api/teacher-panel', {});
   },
 
+  /**
+   * שיעורי הבית מהמורה (רק של "מודלים חישוביים"): { ok, mode: 'student'|'station'|'', teacher, homework: [{ id, title, due,
+   * items: [{ bankId, title, topic, level, done, at, grade }] }] }
+   */
+  async homework() {
+    return call('GET', '/api/homework');
+  },
+
+  /** "הגשה למורה": { bankId, title, topic, level, who, files: { 'שם.txt': 'תוכן' }, main, check: { outputMatch, output } } → { ok, status, message } */
+  async submit(work) {
+    return call('POST', '/api/submit', work);
+  },
+
   /** cb(access) — מיד (אם כבר ידוע) ובכל שינוי, גם כשהשינוי נעשה ב-Eclipse / Visual Studio. מחזיר פונקציה להפסקה */
   onChange(cb) {
     listeners.add(cb);

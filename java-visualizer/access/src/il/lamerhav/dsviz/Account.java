@@ -1464,12 +1464,19 @@ public final class Account {
      * הניהול בדפדפן מציגה ממנו): מזהה → {title, topic, level, java: {q}, cs: {q}}. נטען פעם אחת, כדי שהבחירה של שאלות לשיעורי
      * בית תציג כל שאלה מיד. null — לא נטען (אין חיבור / שרת ישן)
      */
+    /** התוכנה היא "מודלים חישוביים" (AutomataLauncher) — שיעורי הבית וההגשות שם הם של שאלות האוטומטים */
+    public static boolean automataApp() {
+        String c = client.get();
+        return c != null && c.contains("automata");
+    }
+
     public static Map<String, Object> bankPreview() {
         String base = serverUrl();
         if (base.isEmpty()) return null;
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(base + "/static/bank-preview.json").openConnection();
+            // "מודלים חישוביים": המאגר של האוטומטים; כל השאר — המאגר של מבני הנתונים
+            c = (HttpURLConnection) new URL(base + (automataApp() ? "/static/automata-preview.json" : "/static/bank-preview.json")).openConnection();
             OsTrust.apply(c);
             c.setConnectTimeout(10000);
             c.setReadTimeout(30000);

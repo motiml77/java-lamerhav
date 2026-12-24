@@ -203,3 +203,23 @@
 .bk-code pre { margin: 0; padding: 8px 10px; font: 500 12.5px/1.5 var(--mono); color: var(--ink); text-align: left; overflow-x: auto; }
 .bk-display { display: block; font-size: 0.92em; }
 .bf-sol-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+
+/* שיעורי בית מהמורה (bank/homework.js) — בראש הצד של המאגר */
+.bk-hw { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-lg); background: var(--accent-soft); }
+.bk-hw-head { display: flex; align-items: center; gap: 6px; color: var(--accent-ink); font-size: var(--fs-13); }
+.bk-hw-sheet { display: grid; gap: 2px; }
+.bk-hw-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--fs-12); font-weight: 700; color: var(--ink); }
+.bk-hw-title small { font-weight: 400; color: var(--muted); }
+.bk-hw-q { background: var(--panel); border-radius: var(--r-md); }
+.bk-hw-st { margin-inline-start: auto; flex: none; padding: 1px 8px; border-radius: var(--r-full); font-size: var(--fs-12); color: var(--warn); background: var(--warn-soft); }
+.bk-hw-st.done { color: var(--ok); background: var(--ok-soft); }
+
+/* "הגשה למורה" בחלון השאלה */
+.bf-foot { display: flex; align-items: center; gap: 8px; }
+.bf-send { flex: none; }
+.bf-who { display: grid; gap: 4px; margin: 10px 0 4px; font-size: var(--fs-13); }
+.bf-who input { height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel); color: var(--ink); font: inherit; }
+.bf-who input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.bf-err { margin: 8px 0 0; color: var(--err); font-size: var(--fs-13); }
+.bf-foot .bf-finish { flex: 1; min-width: 0; }
+.bf-sum { margin: 6px 0 4px; padding-inline-start: 18px; display: grid; gap: 2px; font-size: var(--fs-13); color: var(--ink-2); }

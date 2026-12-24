@@ -20,6 +20,7 @@ function start(opts) {
   const m = {
     token, calls: [],
     access: Object.assign({}, SIGNED_OUT, opts.access || {}),
+    homework: opts.homework || [],
     station: opts.station || ((code) => (code.toUpperCase() === 'K7QM' ? { ok: true, status: 'ok', message: '' } : { ok: false, status: 'bad-code', message: '' })),
     stationAccess: opts.stationAccess || { state: 'station', name: 'מעבדה 2 · עמדה 14', email: '', role: 'station', apps: ['dsviz', 'automata'], teacher: 'רונית כהן', canSignOut: false },
     send(ev, obj) { const f = 'event: ' + ev + '\ndata: ' + JSON.stringify(obj) + '\n\n'; for (const r of clients) r.write(f); },
@@ -65,6 +66,14 @@ function start(opts) {
             if (m.access.state === 'station') return json(res, 200, { ok: false, status: 'station', message: 'עמדת מחשב לא מתנתקת מכאן — המורה משחרר אותה מעמדת הניהול.' });
             m.set(SIGNED_OUT);
             return json(res, 200, { ok: true, status: 'ok', message: '' });
+          case 'GET /api/homework':   // שיעורי הבית (opts.homework), כמו AutomataLauncher.homework()
+            return json(res, 200, { ok: true, mode: m.access.submit || '', teacher: m.access.submitTeacher || '', homework: m.homework || [] });
+          case 'POST /api/submit': {   // "הגשה למורה": נשמר ב-m.submitted; השאלה מסומנת "הוגש" בשיעורי הבית
+            if (m.access.submit === 'station' && [...String(b.who || '').trim()].length < 2) return json(res, 200, { ok: false, status: 'who', message: 'כתבו את השם שלכם בשדה "שם המגיש".' });
+            m.submitted = (m.submitted || []).concat([b]);
+            for (const h of m.homework || []) for (const it of h.items) if (it.bankId === b.bankId) it.done = true;
+            return json(res, 200, { ok: true, status: 'ok', message: '', teacher: m.access.submitTeacher || '' });
+          }
           case 'POST /api/teacher-panel':
             return json(res, 200, m.access.state === 'teacher' ? { ok: true, status: 'ok' } : { ok: false, status: 'not-teacher', message: 'עמדת הניהול פתוחה רק למורה שמחובר במחשב הזה.' });
           default: return json(res, 404, { error: 'route' });

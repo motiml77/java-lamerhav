@@ -335,14 +335,15 @@ function cleanCheck(c) {
   };
 }
 
-function cleanFiles(list) {
+/** הגשה מ"מודלים חישוביים": המכונות (טקסט שקל לקרוא, ו-JSON לפתיחה מחדש) — ‎.txt / ‎.json; מ-DSViz — קוד ‎.java / ‎.cs */
+function cleanFiles(list, automata) {
   if (!Array.isArray(list) || !list.length) throw new Fail(400, 'files', 'אין קובצי קוד להגשה.');
   if (list.length > MAX_FILES) throw new Fail(400, 'files', `עד ${MAX_FILES} קבצים בהגשה אחת.`);
   let size = 0;
   const files = list.map(f => {
     const path = clip(f && f.path, 160).replace(/\\/g, '/').replace(/^\/+/, '');
     const raw = String(f && f.text == null ? '' : f.text);
-    if (!path || !/\.(java|cs)$/i.test(path)) throw new Fail(400, 'files', 'אפשר להגיש רק קובצי ‎.java / ‎.cs');
+    if (!path || !(automata ? /\.(txt|json)$/i : /\.(java|cs)$/i).test(path)) throw new Fail(400, 'files', automata ? 'אפשר להגיש רק את המכונות (‎.txt / ‎.json)' : 'אפשר להגיש רק קובצי ‎.java / ‎.cs');
     size += new TextEncoder().encode(raw).length;
     if (size > MAX_BYTES) throw new Fail(400, 'files', 'ההגשה גדולה מדי (עד 200KB של קוד).');   // לא חותכים קוד בשקט
     const text = codeText(raw, MAX_BYTES);
@@ -364,9 +365,10 @@ async function submit(request, env) {
     bankId: clip(ex.bankId, 80), topic: clip(ex.topic, 60), title: clip(ex.title, 120), level: clip(ex.level, 20),
   };
   if (!exercise.title) exercise.title = exercise.bankId || 'תרגיל';
-  const { files, size } = cleanFiles(b.files);
+  const automata = b.app === 'automata';
+  const { files, size } = cleanFiles(b.files, automata);
   const main = files.some(f => f.path === clip(b.main, 160)) ? clip(b.main, 160) : files[0].path;
-  const lang = /\.cs$/i.test(main) ? 'csharp' : 'java';
+  const lang = automata ? 'automata' : /\.cs$/i.test(main) ? 'csharp' : 'java';
   const at = nowIso();
   const exKey = exercise.bankId || exercise.title;
   let teacher, base, id, member = null, expires = null;
@@ -533,7 +535,7 @@ async function consoleData(request, env) {
       return { id: x._id, name: x.name, lastSeen: x.lastSeen, client: x.client || '', claimedAt: x.claimedAt, pending: subs.length, unseen: subs.filter(y => !y.seenAt).length };
     }).sort((a, b) => collator.compare(a.name, b.name)),
     // שיעורי הבית, מהחדש לישן — מה הוגש הדף מחשב בעצמו מהתקציר של כל תלמיד (work, לפי bankId)
-    homework: homework.map(h => ({ id: h._id, title: h.title || '', to: hwTo(h), classId: h.classId || '', items: Array.isArray(h.items) ? h.items : [], due: h.due || '', createdAt: h.createdAt || '' }))
+    homework: homework.map(h => ({ id: h._id, title: h.title || '', to: hwTo(h), app: hwApp(h), classId: h.classId || '', items: Array.isArray(h.items) ? h.items : [], due: h.due || '', createdAt: h.createdAt || '' }))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
     // ההגשות מעמדות המחשב שעוד לא נמחקו (שורה לכל הגשה, בלי הקוד) — לשיעורי בית שנשלחו למחשבי המעבדה: מי הגיש מה (לפי bankId ו"שם המגיש")
     stationWork: live.map(x => ({ id: x._id, station: x.station || '', stationName: x.stationName || '', who: x.who || '', bankId: (x.exercise && x.exercise.bankId) || '',
@@ -869,7 +871,7 @@ async function teacherSummary(request, env) {
 async function studentWork(request, env) {
   const u = await studentUser(request, env);
   const { out: state, member, teacherEmail } = await studentInfo(env, u.email, true);
-  const homework = member ? await homeworkOf(db(env), teacherEmail, member) : [];
+  const homework = member ? await homeworkOf(db(env), teacherEmail, member, askingApp(request)) : [];
   return { ok: true, teacher: state.teacher ? { name: state.teacher.name, school: state.teacher.school } : null, work: state.work, homework };
 }
 
@@ -885,7 +887,12 @@ function bankIndex() {
   try {
     const topics = new Map((JSON.parse(ASSETS['/bank-topics.json'] || '{}').topics || []).map(t => [t.id, t.title]));
     for (const [id, q] of Object.entries(JSON.parse(ASSETS['/bank-preview.json'] || '{}'))) {
-      out.set(id, { title: q.title || id, topic: topics.get(q.topic) || q.topic || '', level: LEVEL_HE[q.level] || q.level || '' });
+      out.set(id, { title: q.title || id, topic: topics.get(q.topic) || q.topic || '', level: LEVEL_HE[q.level] || q.level || '', app: 'dsviz' });
+    }
+    // "מודלים חישוביים": אס"ד, אסל"ד, אוטומט מחסנית, מכונת טיורינג (המזהים שלהם לא מתנגשים במזהים של DSViz)
+    const autoTopics = new Map((JSON.parse(ASSETS['/automata-topics.json'] || '{}').topics || []).map(t => [t.id, t.title]));
+    for (const [id, q] of Object.entries(JSON.parse(ASSETS['/automata-preview.json'] || '{}'))) {
+      if (!out.has(id)) out.set(id, { title: q.title || id, topic: autoTopics.get(q.topic) || q.topic || '', level: LEVEL_HE[q.level] || q.level || '', app: 'automata' });
     }
   } catch (e) {
     console.error('bank index', e && e.message);
@@ -905,6 +912,18 @@ export function homeworkTitle(h) {
   return h.title || ('שיעורי בית ' + israelDayMonth(h.createdAt)).trim();
 }
 
+/** שיעורי הבית של איזו תוכנה: "automata" — שאלות של "מודלים חישוביים"; אחרת (גם שיעורי בית ישנים) — "dsviz" */
+export function hwApp(h) {
+  return h && h.app === 'automata' ? 'automata' : 'dsviz';
+}
+
+/** איזו תוכנה שואלת: "מודלים חישוביים" שולחת app=automata (או User-Agent של dsviz-automata); כל השאר — DSViz */
+function askingApp(request, url) {
+  const q = url && url.searchParams ? url.searchParams.get('app') : '';
+  if (q === 'automata' || q === 'dsviz') return q;
+  return /dsviz-automata/i.test((request && request.headers && request.headers.get('user-agent')) || '') ? 'automata' : 'dsviz';
+}
+
 /** YYYY-MM-DD של יום אמיתי */
 function validDay(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -917,15 +936,15 @@ function validDay(s) {
  * שיעורי הבית של תלמיד משויך (לתוסף, יחד עם הציונים): של המורה שלו, לכל התלמידים או לכיתה שלו, מהחדש לישן. לכל שאלה — האם
  * הוגשה (שורה בתקציר עם אותו מזהה במאגר, גם מלפני שיעורי הבית), מתי, והציון. הנוסח (שם, נושא, רמה) — מהעותק של המאגר בשרת
  */
-async function homeworkOf(store, teacher, member) {
-  const list = await store.query('homework', { where: [['teacher', '==', teacher]] });
+async function homeworkOf(store, teacher, member, app) {
+  const list = (await store.query('homework', { where: [['teacher', '==', teacher]] })).filter(h => hwApp(h) === (app || 'dsviz'));
   const bank = bankIndex();
   const byBank = new Map();
   for (const w of workRows(member)) if (w.bankId && !byBank.has(w.bankId)) byBank.set(w.bankId, w);
   return list.filter(h => hwTo(h) === 'students' && (!h.classId || h.classId === (member.classId || '')))
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
     .map(h => ({
-      id: h._id, title: homeworkTitle(h), due: h.due || '',
+      id: h._id, title: homeworkTitle(h), due: h.due || '', app: hwApp(h),
       items: (Array.isArray(h.items) ? h.items : []).map(id => {
         const q = bank.get(id) || { title: id, topic: '', level: '' };
         const w = byBank.get(id);
@@ -961,6 +980,9 @@ async function homeworkOp(request, env) {
   if (items.length > HW_ITEMS) throw new Fail(400, 'items', `עד ${HW_ITEMS} שאלות בשיעורי בית אחד.`);
   const unknown = items.filter(x => !bank.has(x));
   if (unknown.length) throw new Fail(400, 'items', 'השאלה לא נמצאה במאגר: ' + unknown.slice(0, 3).join(', '));
+  const apps = new Set(items.map(x => bank.get(x).app));
+  if (apps.size > 1) throw new Fail(400, 'items', 'בשיעורי בית אחד — שאלות של תוכנה אחת: או מבני נתונים, או מודלים חישוביים.');
+  const app = apps.has('automata') ? 'automata' : 'dsviz';
   const title = clip(String(b.title == null ? '' : b.title).replace(/\s+/g, ' '), 40);
   const due = clip(b.due, 10);
   if (due && !validDay(due)) throw new Fail(400, 'due', 'תאריך ההגשה לא תקין.');
@@ -974,13 +996,13 @@ async function homeworkOp(request, env) {
   const at = nowIso();
   if (id) {
     await mine();
-    await store.update('homework/' + id, { to, classId, items, title, due, updatedAt: at });
+    await store.update('homework/' + id, { to, classId, items, title, due, app, updatedAt: at });
     return { ok: true, id };
   }
   const all = await store.query('homework', { where: [['teacher', '==', u.email]] });
   if (all.length >= HW_MAX) throw new Fail(400, 'limit', `אפשר לשמור עד ${HW_MAX} שיעורי בית. מוחקים שיעורי בית ישנים (ההגשות והציונים נשארים) — ואז יוצרים חדשים.`);
   const nid = timeId();
-  await store.set('homework/' + nid, { teacher: u.email, to, classId, items, title, due, createdAt: at, updatedAt: at });
+  await store.set('homework/' + nid, { teacher: u.email, to, classId, items, title, due, app, createdAt: at, updatedAt: at });
   await log(store, u.email, 'homework.create', title || 'שיעורי בית', `${items.length} שאלות` + (to === 'stations' ? ' · למחשבי המעבדה' : classId ? '' : ' · לכל התלמידים'));
   return { ok: true, id: nid };
 }
@@ -991,10 +1013,12 @@ async function homeworkOp(request, env) {
  */
 async function bankForDesk(request, env, url) {
   await teacherUser(request, env);
-  const all = JSON.parse(ASSETS['/bank-preview.json'] || '{}');
+  // "מודלים חישוביים" (app=automata / User-Agent): המאגר של האוטומטים; כל השאר — המאגר של מבני הנתונים
+  const automata = askingApp(request, url) === 'automata';
+  const all = JSON.parse(ASSETS[automata ? '/automata-preview.json' : '/bank-preview.json'] || '{}');
   const id = clip(url.searchParams.get('id'), 80);
   if (id) {
-    const q = all[id];
+    const q = all[id] || JSON.parse(ASSETS[automata ? '/bank-preview.json' : '/automata-preview.json'] || '{}')[id];
     if (!q) throw new Fail(404, 'not_found', 'השאלה לא נמצאה במאגר.');
     const v = (url.searchParams.get('lang') === 'cs' ? q.cs : q.java) || q.java || q.cs || {};
     const qq = v.q || {};
@@ -1002,8 +1026,9 @@ async function bankForDesk(request, env, url) {
       .filter(Boolean).join('\n\n');
     return { ok: true, id, title: q.title || id, text };
   }
-  const topics = (JSON.parse(ASSETS['/bank-topics.json'] || '{}').topics || []).map(t => ({ id: t.id, title: t.title }));
-  return { ok: true, topics, questions: Object.entries(all).map(([qid, q]) => ({ id: qid, title: q.title || qid, topic: q.topic || '', level: q.level || '' })) };
+  const topics = (JSON.parse(ASSETS[automata ? '/automata-topics.json' : '/bank-topics.json'] || '{}').topics || []).map(t => ({ id: t.id, title: t.title }));
+  return { ok: true, app: automata ? 'automata' : 'dsviz', topics,
+    questions: Object.entries(all).map(([qid, q]) => ({ id: qid, title: q.title || qid, topic: q.topic || '', level: q.level || '' })) };
 }
 
 /** למי נשלחו שיעורי הבית: 'students' (גם כל מה שנשמר לפני שהייתה בחירה) או 'stations' — מחשבי המעבדה */
@@ -1030,8 +1055,8 @@ async function stationHomework(request, env) {
   const t = await store.get('teachers/' + teacher);
   return {
     ok: true, teacher: { name: (t && t.name) || '', school: (t && t.school) || '' },
-    homework: list.filter(h => hwTo(h) === 'stations').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(h => ({
-      id: h._id, title: homeworkTitle(h), due: h.due || '',
+    homework: list.filter(h => hwTo(h) === 'stations' && hwApp(h) === askingApp(request)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(h => ({
+      id: h._id, title: homeworkTitle(h), due: h.due || '', app: hwApp(h),
       items: (Array.isArray(h.items) ? h.items : []).map(id => {
         const q = bank.get(id) || { title: id, topic: '', level: '' };
         return { bankId: id, title: q.title, topic: q.topic, level: q.level, done: done.has(id), at: done.get(id) || '', grade: null };

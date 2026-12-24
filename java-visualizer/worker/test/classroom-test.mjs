@@ -392,7 +392,8 @@ await test('שיעורי בית: המורה נותן לכיתה / לכל התל�
   hwAll = all.body.id;
   // במסמך: רק המזהים (בלי שמות / נוסח / מה הוגש)
   const doc = await rawDoc('homework/' + hwA);
-  assert.deepEqual(Object.keys(doc.fields).sort(), ['classId', 'createdAt', 'due', 'items', 'teacher', 'title', 'to', 'updatedAt']);
+  assert.deepEqual(Object.keys(doc.fields).sort(), ['app', 'classId', 'createdAt', 'due', 'items', 'teacher', 'title', 'to', 'updatedAt']);
+  assert.equal(doc.fields.app.stringValue, 'dsviz', 'שאלות של מבני נתונים');
   assert.equal(doc.fields.to.stringValue, 'students', 'בלי בחירה — לתלמידים');
   assert.deepEqual(doc.fields.items.arrayValue.values.map(v => v.stringValue), ['queue-sum-even', 'stack-sum-size'], 'בלי כפילות');
   const c = await call('GET', '/v1/me/console', { token: sara });
@@ -400,7 +401,7 @@ await test('שיעורי בית: המורה נותן לכיתה / לכל התל�
   const h = c.body.homework.find(x => x.id === hwA);
   assert.deepEqual({ title: h.title, classId: h.classId, items: h.items, due: h.due }, { title: 'חזרה על תור', classId: classA, items: ['queue-sum-even', 'stack-sum-size'], due: '2026-12-03' });
   assert.ok(h.createdAt);
-  assert.deepEqual(Object.keys(h).sort(), ['classId', 'createdAt', 'due', 'id', 'items', 'title', 'to']);
+  assert.deepEqual(Object.keys(h).sort(), ['app', 'classId', 'createdAt', 'due', 'id', 'items', 'title', 'to']);
   assert.equal(h.to, 'students');
   assert.equal(c.body.homework.find(x => x.id === hwAll).classId, '');
   assert.equal((await call('GET', '/v1/me/console', { token: david })).body.homework.length, 0, 'בידוד: מורה אחר לא רואה');
@@ -1030,6 +1031,39 @@ await test('ניקוי כללי: הגשות מעמדות שפג תוקפן נמ�
   const mine = await call('GET', '/v1/me/submissions?student=noam@test.dev', { token: sara });
   assert.equal(await purgeExpired(ENV, true), 0);
   assert.equal((await call('GET', '/v1/me/submissions?student=noam@test.dev', { token: sara })).body.submissions.length, mine.body.submissions.length);
+});
+
+await test('"מודלים חישוביים": שיעורי בית של אוטומטים — לא מעורבבים עם מבני נתונים, רק התוכנה של האוטומטים רואה אותם, והגשה של מכונה', async () => {
+  const mixed = await hwSave(sara, { items: ['dfa-even-a', 'tree-count-sum'] });
+  assert.equal(mixed.status, 400);
+  assert.match(mixed.body.error, /תוכנה אחת/);
+  const a = await hwSave(sara, { items: ['dfa-even-a'], title: 'אס"ד' });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.equal((await rawDoc('homework/' + a.body.id)).fields.app.stringValue, 'automata');
+  assert.equal((await call('GET', '/v1/me/console', { token: sara })).body.homework.find(x => x.id === a.body.id).app, 'automata');
+  const ds = await call('POST', '/v1/student/work', { headers: plugin(noam), body: {} });
+  assert.ok(!ds.body.homework.some(h => h.id === a.body.id), 'DSViz לא רואה שיעורי בית של אוטומטים');
+  assert.ok(ds.body.homework.length > 0 && ds.body.homework.every(h => h.app === 'dsviz'));
+  const ua = Object.assign({ 'user-agent': 'dsviz-automata/1.0.1' }, plugin(noam));
+  const au = await call('POST', '/v1/student/work', { headers: ua, body: {} });
+  assert.deepEqual(au.body.homework.map(h => h.id), [a.body.id], 'רק שיעורי הבית של האוטומטים');
+  assert.deepEqual([au.body.homework[0].items[0].title, au.body.homework[0].items[0].topic, au.body.homework[0].items[0].done], ['מספר זוגי של a', 'אס"ד', false]);
+  const bank = await call('GET', '/v1/me/bank?app=automata', { token: sara });
+  assert.equal(bank.body.app, 'automata');
+  assert.deepEqual(bank.body.topics.map(t => t.id), ['dfa', 'nfa', 'pda', 'tm']);
+  assert.equal((await call('GET', '/v1/me/bank?id=dfa-even-a', { token: sara })).body.title, 'מספר זוגי של a', 'גם בלי app');
+  const pv = (await call('GET', '/static/automata-preview.json')).body;
+  const preview = typeof pv === 'string' ? JSON.parse(pv) : pv;
+  assert.ok(preview['dfa-even-a'] && !JSON.stringify(preview).includes('"reference"') && !JSON.stringify(preview).includes('"answer"'), 'בעותק בשרת — בלי הפתרון');
+  const java = await call('POST', '/v1/submit', { headers: plugin(noam), body: { app: 'automata', exercise: { source: 'bank', bankId: 'dfa-even-a', title: 'x' }, files: [{ path: 'A.java', text: 'class A {}' }] } });
+  assert.equal(java.status, 400, 'מ"מודלים חישוביים" — רק מכונות');
+  const ok = await call('POST', '/v1/submit', { headers: plugin(noam), body: { app: 'automata', exercise: { source: 'bank', bankId: 'dfa-even-a', title: 'מספר זוגי של a' },
+    files: [{ path: 'סעיף-א.txt', text: 'מצבים: q0' }, { path: 'סעיף-א.json', text: '{}' }], main: 'סעיף-א.txt', check: { ran: true, compiles: true, outputMatch: true, output: "סעיף א': עבר בדיקה ✓" } } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const s = (await call('GET', '/v1/me/submissions?student=noam@test.dev', { token: sara })).body.submissions.find(x => x.exercise.bankId === 'dfa-even-a');
+  assert.equal(s.lang, 'automata');
+  assert.equal((await call('POST', '/v1/student/work', { headers: ua, body: {} })).body.homework[0].items[0].done, true, 'הוגש');
+  assert.equal((await call('POST', '/v1/me/homework', { token: sara, body: { op: 'delete', id: a.body.id } })).status, 200);
 });
 
 // ------------------------------------------------------------------ שתי גרסאות, שרת אחד: מרכז הבקרה כבוי לכולם עד שמדליקים

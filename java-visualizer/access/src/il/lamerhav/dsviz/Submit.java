@@ -109,11 +109,14 @@ public final class Submit {
     static Account.Result invalid(Work w, String mode) {
         if (mode.isEmpty()) return fail("no-teacher", "אין למי להגיש מהמחשב הזה. תלמיד מצטרף למורה עם קוד המורה (בדף \"החשבון שלי\"), ובכיתה מחברים את המחשב כעמדה.");
         if ("station".equals(mode) && !whoOk(w.who)) return fail("who", "כתבו את השם שלכם בשדה \"שם המגיש\" (לפחות 2 אותיות).");
-        if (w.files.isEmpty()) return fail("files", "אין קובצי קוד להגשה.");
+        if (w.files.isEmpty()) return fail("files", "automata".equals(w.app) ? "אין עדיין מכונה להגשה — בונים את המכונה של הסעיף ואז מגישים." : "אין קובצי קוד להגשה.");
         if (w.files.size() > MAX_FILES) return fail("files", "עד " + MAX_FILES + " קבצים בהגשה אחת.");
         long size = 0;
         for (Map.Entry<String, String> f : w.files.entrySet()) {
-            if (!f.getKey().toLowerCase(Locale.ROOT).matches(".*\\.(java|cs)")) return fail("files", "אפשר להגיש רק קובצי ‎.java / ‎.cs");
+            // "מודלים חישוביים" מגישה את המכונות (טקסט ו-JSON); שאר התוכנות — קוד
+            boolean automata = "automata".equals(w.app);
+            if (!f.getKey().toLowerCase(Locale.ROOT).matches(automata ? ".*\\.(txt|json)" : ".*\\.(java|cs)"))
+                return fail("files", automata ? "אפשר להגיש רק את המכונות." : "אפשר להגיש רק קובצי ‎.java / ‎.cs");
             size += (f.getValue() == null ? "" : f.getValue()).getBytes(StandardCharsets.UTF_8).length;
         }
         if (size > MAX_BYTES) return fail("files", "ההגשה גדולה מדי (עד 200KB של קוד).");

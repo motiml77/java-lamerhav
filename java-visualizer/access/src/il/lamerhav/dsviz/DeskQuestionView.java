@@ -87,7 +87,8 @@ final class DeskQuestionView extends JPanel implements Scrollable {
         reset();
         add(head(title, level));
         plain.append(title);
-        String intro = Json.str(q.get("intro"));
+        boolean math = automata(q);
+        String intro = math ? markMath(Json.str(q.get("intro"))) : Json.str(q.get("intro"));
         List<Object> figs = Json.arr(q.get("figures"));
         if (!intro.isEmpty() || !figs.isEmpty()) {
             add(Box.createVerticalStrut(8));
@@ -98,10 +99,70 @@ final class DeskQuestionView extends JPanel implements Scrollable {
             Map<String, Object> s = Json.obj(o);
             String label = Json.str(s.get("label")).replaceAll("['׳]+$", "");
             add(Box.createVerticalStrut(8));
-            add(card(label.isEmpty() ? "סעיף" : "סעיף " + label + "'", Json.str(s.get("text")), Json.arr(s.get("figures"))));
-            plain.append("\n\n").append(label.isEmpty() ? "" : label + ". ").append(Json.str(s.get("text")));
+            String text = math ? markMath(sectionText(s)) : sectionText(s);
+            add(card(label.isEmpty() ? "סעיף" : "סעיף " + label + "'", text, Json.arr(s.get("figures"))));
+            plain.append("\n\n").append(label.isEmpty() ? "" : label + ". ").append(text);
         }
         done();
+    }
+
+    /**
+     * הנוסח של סעיף. בשאלה של "מודלים חישוביים" — גם השפה (language) והמילים לדוגמה (examples.in / examples.out; ε — המילה הריקה),
+     * כמו בחלון השאלה של התוכנה
+     */
+    /** שאלה של "מודלים חישוביים" (יש בה שפה או סוג סעיף של אוטומטים) */
+    static boolean automata(Map<String, Object> q) {
+        for (Object o : Json.arr(q.get("sections"))) {
+            Map<String, Object> s = Json.obj(o);
+            if (!Json.str(s.get("language")).isEmpty() || !Json.str(s.get("machine")).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** קטע מתמטי בתוך העברית (Σ = {a, b}, w ∈ {a,b}*, aⁿbⁿ, ε, #a(w)): יחידה אחת משמאל לימין — כמו בחלון השאלה של "מודלים חישוביים" */
+    private static final java.util.regex.Pattern MATH = java.util.regex.Pattern.compile(
+            "[A-Za-z0-9ΣεδΔ∈∉∪∩∅⊢$#^*+=≠≤≥<>|{}\\[\\]()'·−ⁿᵐᵏᴿ²³ⁱʲ₀₁₂₃₄₅₆₇₈₉ₖₙ_]+(?:[ ,]+[A-Za-z0-9ΣεδΔ∈∉∪∩∅⊢$#^*+=≠≤≥<>|{}\\[\\]()'·−ⁿᵐᵏᴿ²³ⁱʲ₀₁₂₃₄₅₆₇₈₉ₖₙ_]+)*");
+
+    static String markMath(String t) {
+        StringBuilder b = new StringBuilder();
+        for (String line : t.split("\n", -1)) {
+            if (b.length() > 0) b.append('\n');
+            if (line.matches("[^\\u0590-\\u05FF]*")) { b.append(line); continue; }   // שורה בלי עברית — RtlText מציג אותה כולה משמאל לימין
+            String[] parts = line.split("`", -1);   // מה שכבר מסומן ב-`...` (המילים לדוגמה) נשאר כמו שהוא
+            for (int i = 0; i < parts.length; i++) {
+                if (i > 0) b.append('`');
+                if (i % 2 == 1) { b.append(parts[i]); continue; }
+                java.util.regex.Matcher m = MATH.matcher(parts[i]);
+                int last = 0;
+                while (m.find()) {
+                    String run = m.group();
+                    if (!run.matches(".*[ΣεδΔ∈∉∪∩∅⊢{}|*^=#ⁿᵐᵏᴿ²³ⁱʲ₀₁₂₃₄₅₆₇₈₉].*")) continue;   // רק מתמטיקה
+                    b.append(parts[i], last, m.start()).append('`').append(run).append('`');
+                    last = m.end();
+                }
+                b.append(parts[i].substring(last));
+            }
+        }
+        return b.toString();
+    }
+
+    static String sectionText(Map<String, Object> s) {
+        StringBuilder b = new StringBuilder(Json.str(s.get("text")));
+        String lang = Json.str(s.get("language"));
+        if (!lang.isEmpty()) b.append("\nהשפה:\n").append(lang);
+        Map<String, Object> ex = s.get("examples") instanceof Map ? Json.obj(s.get("examples")) : null;
+        if (ex != null) {
+            String in = words(Json.arr(ex.get("in"))), out = words(Json.arr(ex.get("out")));
+            if (!in.isEmpty()) b.append("\nמילים בשפה: `").append(in).append('`');      // יחידה אחת משמאל לימין, באותו סדר כמו בשאלה
+            if (!out.isEmpty()) b.append("\nמילים שאינן בשפה: `").append(out).append('`');
+        }
+        return b.toString();
+    }
+
+    private static String words(List<Object> list) {
+        StringBuilder b = new StringBuilder();
+        for (Object o : list) b.append(b.length() > 0 ? ", " : "").append(Json.str(o).isEmpty() ? "ε" : Json.str(o));
+        return b.toString();
     }
 
     private void reset() {

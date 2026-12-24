@@ -396,6 +396,12 @@ public final class AutomataLauncher {
             case "POST /api/teacher-panel":
                 json(out, 200, teacherPanel());
                 return;
+            case "GET /api/homework":
+                json(out, 200, homework());
+                return;
+            case "POST /api/submit":
+                json(out, 200, submit(body));
+                return;
             default:
                 json(out, 404, map("error", "route"));
         }
@@ -427,6 +433,50 @@ public final class AutomataLauncher {
         m.put("teacher", a == null ? "" : a.teacher);
         m.put("signing", signing != null);
         m.put("canSignOut", AccessGate.canSignOut());
+        // "הגשה למורה": student — תלמיד שמשויך למורה; station — עמדת מחשב (אז צריך "שם המגיש"); "" — אין למי להגיש
+        m.put("submit", Submit.mode());
+        m.put("submitTeacher", Submit.teacher());
+        return m;
+    }
+
+    /**
+     * שיעורי הבית של התלמיד / של עמדת המחשב (רק של "מודלים חישוביים" — השרת מסנן לפי התוכנה ששואלת):
+     * { ok, mode, teacher, homework: [{ id, title, due, items: [{ bankId, title, topic, level, done, at, grade }] }] }
+     */
+    Map<String, Object> homework() {
+        String mode = Submit.mode();
+        if (mode.isEmpty()) return map("ok", true, "mode", "", "teacher", "", "homework", new ArrayList<Object>());
+        Account.Result r = "station".equals(mode) ? Account.stationHomework() : Account.studentWork();
+        if (!r.ok()) return map("ok", false, "mode", mode, "status", r.status, "message", r.message, "homework", new ArrayList<Object>());
+        return map("ok", true, "mode", mode, "teacher", Submit.teacher(), "homework", r.body.get("homework") == null ? new ArrayList<Object>() : r.body.get("homework"));
+    }
+
+    /**
+     * "הגשה למורה" של תרגיל מהמאגר: { bankId, title, topic, level, who (בעמדת מחשב), files: { "שם.txt": "תוכן" }, main, check: { ran,
+     * outputMatch, output } } → { ok, status, message } (queued — אין אינטרנט, תישלח לבד)
+     */
+    Map<String, Object> submit(Map<String, Object> b) {
+        Submit.Work w = new Submit.Work();
+        w.source = "bank";
+        w.app = "automata";
+        w.bankId = Json.str(b.get("bankId"));
+        w.title = Json.str(b.get("title"));
+        w.topic = Json.str(b.get("topic"));
+        w.level = Json.str(b.get("level"));
+        w.who = Json.str(b.get("who"));
+        Object files = b.get("files");
+        if (files instanceof Map) for (Map.Entry<String, Object> f : Json.obj(files).entrySet()) w.files.put(f.getKey(), Json.str(f.getValue()));
+        w.main = Json.str(b.get("main"));
+        if (w.main.isEmpty() && !w.files.isEmpty()) w.main = w.files.keySet().iterator().next();
+        if (b.get("check") instanceof Map) {
+            Map<String, Object> c = new LinkedHashMap<String, Object>(Json.obj(b.get("check")));
+            c.put("ran", Boolean.TRUE);
+            c.put("compiles", Boolean.TRUE);
+            w.check = c;
+        }
+        Account.Result r = Submit.send(w);
+        Map<String, Object> m = result(r);
+        m.put("teacher", Submit.teacher());
         return m;
     }
 

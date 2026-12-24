@@ -28,6 +28,7 @@
       this.el.addEventListener('keydown', (e) => { if (e.target.closest('input, textarea')) e.stopPropagation(); });
       this.win = new root.FloatWin(this.el, '.bf-head');   // גרירה, גודל, מזעור, ושמירה של המקום (float-win.js)
       this.progress.listen(() => { if (this.q && !this.el.hidden && !this.rendering) this.renderSoon(); });
+      if (root.BankHomework) root.BankHomework.listen(() => { if (this.q && !this.el.hidden && !this.rendering) this.renderSoon(); });   // "הגשה למורה" מופיע / נעלם
       // בדיקה שהסתיימה בפס המשימה (מהכפתור כאן, מהפס או מ-Ctrl+Enter): סעיף "בונים" שעבר מקבל V
       app.taskUI.onResult((res, m) => {
         const s = this.section;
@@ -50,7 +51,7 @@
       const pick = act && act.id === id && B.section(q, act.label) ? act.label : !ms.length ? q.question.sections[0].label :
         (ms.find((s) => this.progress.work(id, s.label) && !this.progress.sectionDone(id, s.label)) || ms.find((s) => !this.progress.sectionDone(id, s.label)) || ms[0]).label;
       this.persist();                              // העבודה של תרגיל קודם שהיה פתוח
-      this.q = q; this.label = null; this.results = {}; this.hints.clear(); this.confirm = null; this.placed = {};
+      this.q = q; this.label = null; this.results = {}; this.hints.clear(); this.confirm = null; this.sending = null; this.placed = {};
       this.app.bank.remember(id);
       this.openSection(pick);
       this.show();
@@ -118,6 +119,7 @@
         '<button type="button" class="btn icon ghost sm" data-bf="close" title="סגירת החלון (העבודה נשמרת)" aria-label="סגירה">' + I.get('x', 15) + '</button></header>';
       let body;
       if (this.confirm) body = this.confirmHTML();
+      else if (this.sending) body = this.sendHTML();
       else {
         body = '<div class="bf-title">' + V.dot(q.level) + '<h3>' + rtl(q.title) + '</h3>' + V.vMark(done, 'סיימתי את השאלה') + '</div>' +
           '<p class="bk-qsub ' + q.level + '">' + esc(topic.title) + ' · רמה: ' + B.levelTitle(q.level) + '</p>' +
@@ -125,7 +127,11 @@
           (q.question.sections.length > 1 ? '<nav class="bf-nav" aria-label="סעיפים">' + q.question.sections.map((s) => '<button type="button" class="bf-jump' + (s.label === this.label ? ' on' : '') + '" data-bf-jump="' + s.label + '">סעיף ' + s.label + '\'' + V.vMark(p.sectionDone(q.id, s.label)) + '</button>').join('') + '</nav>' : '') +
           V.introHTML(q) + q.question.sections.map((s) => this.sectionHTML(s)).join('');
       }
-      const foot = this.confirm ? '' : '<footer class="bf-foot"><button type="button" class="bf-finish' + (done ? ' done' : '') + '" data-bf="finish" title="' + (done ? 'לחיצה מבטלת את הסימון' : 'סימון ירוק לשאלה במאגר') + '">' + I.get('check', 18) + '<span>' + (done ? 'עשיתי את התרגיל' : 'סיימתי את התרגיל') + '</span></button></footer>';
+      // "הגשה למורה" (bank/homework.js) — לתלמיד שמשויך למורה ולעמדת מחשב של הכיתה; ליד השאלה בשיעורי הבית — אם כבר הוגשה
+      const H = root.BankHomework, hw = H && H.item(q.id);
+      const send = H && H.canSubmit() ? '<button type="button" class="btn secondary sm bf-send" data-bf="send" title="שולחים למורה את המכונות שבניתם ואת הבדיקה של כל סעיף">' +
+        I.get('user', 16) + '<span>' + (hw && hw.it.done ? 'הגשה שוב למורה' : 'הגשה למורה') + '</span></button>' : '';
+      const foot = this.confirm || this.sending ? '' : '<footer class="bf-foot">' + send + '<button type="button" class="bf-finish' + (done ? ' done' : '') + '" data-bf="finish" title="' + (done ? 'לחיצה מבטלת את הסימון' : 'סימון ירוק לשאלה במאגר') + '">' + I.get('check', 18) + '<span>' + (done ? 'עשיתי את התרגיל' : 'סיימתי את התרגיל') + '</span></button></footer>';
       this.el.innerHTML = head + '<div class="bf-body">' + body + '</div>' + foot;
       this.el.querySelector('.bf-body').scrollTop = scroll;
       const res = this.scrollTo && this.el.querySelector('#bf-sec-' + this.scrollTo + ' .bf-result');
@@ -248,6 +254,45 @@
       return '';
     }
 
+    /* ---------- "הגשה למורה" ---------- */
+    sendHTML() {
+      const H = root.BankHomework, st = this.sending, work = this.submission();
+      const n = Object.keys(work.files).filter((f) => /\.txt$/.test(f)).length;
+      const lines = work.check.output.split('\n').map((l) => '<li>' + rtl(l) + '</li>').join('');
+      if (st.done) {
+        return '<div class="bk-card bf-confirm"><h3>' + (st.ok ? 'הוגש למורה' : st.queued ? 'ההגשה נשמרה במחשב' : 'ההגשה לא הצליחה') + '</h3><p>' + esc(st.message) + '</p>' +
+          '<div class="bf-acts"><button type="button" class="btn primary sm" data-bf="send-close">סגירה</button></div></div>';
+      }
+      return '<div class="bk-card bf-confirm"><h3>הגשה למורה' + (H.teacher ? ' ' + esc(H.teacher) : '') + '</h3>' +
+        '<p>נשלחות המכונות שבניתם (' + n + ' ' + (n === 1 ? 'קובץ' : 'קבצים') + '), ומה שהבדיקה אמרה על כל סעיף:</p><ul class="bf-sum">' + lines + '</ul>' +
+        (H.needsName() ? '<label class="bf-who"><b>שם המגיש</b><input type="text" id="bf-who" value="' + esc(st.who || '') + '" placeholder="השם המלא שלכם" autocomplete="off"></label>' : '') +
+        (st.error ? '<p class="bf-err">' + esc(st.error) + '</p>' : '') +
+        '<div class="bf-acts"><button type="button" class="btn primary sm" data-bf="send-yes"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? 'שולח...' : 'הגשה') + '</button>' +
+        '<button type="button" class="btn secondary sm" data-bf="send-no">ביטול</button></div></div>';
+    }
+    /** מה מגישים: המכונות של כל הסעיפים (טקסט ו-JSON) והבדיקה של כל סעיף */
+    submission() {
+      const q = this.q, topic = B.topics.find((t) => t.id === q.topic);
+      return root.BankHomework.build(q, this.progress, { M, deserialize: (saved) => M.deserialize(saved).machine, topicTitle: topic ? topic.title : '' });
+    }
+    async send() {
+      const H = root.BankHomework, st = this.sending;
+      const whoEl = this.el.querySelector('#bf-who');
+      if (whoEl) st.who = whoEl.value.trim();
+      if (H.needsName() && [...(st.who || '')].length < 2) { st.error = 'כתבו את השם שלכם בשדה "שם המגיש" (לפחות 2 אותיות).'; this.render(); return; }
+      this.persist();
+      const work = this.submission();
+      if (!Object.keys(work.files).length) { st.error = 'אין עדיין מה להגיש: בונים את המכונה של הסעיף (או כותבים את המילים), ואז מגישים.'; this.render(); return; }
+      if (st.who) work.who = st.who;
+      st.busy = true; st.error = ''; this.render();
+      const r = await H.submit(work);
+      st.busy = false;
+      if (r.ok) Object.assign(st, { done: true, ok: true, message: 'המורה' + (H.teacher ? ' ' + H.teacher : '') + ' רואה את ההגשה בעמדת הניהול. אפשר להגיש שוב אחרי תיקון — ההגשה האחרונה היא זו שהמורה רואה.' });
+      else if (r.status === 'queued') Object.assign(st, { done: true, queued: true, message: r.message || 'אין כרגע חיבור לאינטרנט. ההגשה תישלח למורה לבד בפעם הבאה שיש חיבור.' });
+      else st.error = r.message || 'ההגשה לא הצליחה. נסו שוב.';
+      this.render();
+    }
+
     /* ---------- "סיימתי" ---------- */
     confirmHTML() {
       const k = this.confirm.keep;
@@ -279,6 +324,7 @@
       const t = e.target;
       if (t.dataset.bfWord) { const L0 = t.dataset.bfWord, w = this.progress.words(this.q.id, L0); w[t.dataset.k][+t.dataset.i] = t.value; this.rendering = true; this.progress.setWords(this.q.id, L0, w); this.rendering = false; }
       if (t.dataset.bfText) { this.rendering = true; this.progress.setText(this.q.id, t.dataset.bfText, t.value); this.rendering = false; }
+      if (t.id === 'bf-who' && this.sending) { this.sending.who = t.value; this.sending.error = ''; const er = this.el.querySelector('.bf-err'); if (er) er.remove(); }
     }
     async onClick(e) {
       const app = this.app, d = (k) => { const x = e.target.closest('[data-' + k + ']'); return x && x.getAttribute('data-' + k); };
@@ -303,6 +349,9 @@
       else if (b === 'finish') { if (this.progress.done(this.q.id)) { this.progress.setDone(this.q.id, false); this.render(); } else { this.confirm = { keep: false }; this.render(); } }
       else if (b === 'finish-no') { this.confirm = null; this.render(); }
       else if (b === 'finish-yes') this.finish();
+      else if (b === 'send') { this.sending = { who: (this.sending && this.sending.who) || this.lastWho || '' }; this.render(); }
+      else if (b === 'send-no' || b === 'send-close') { if (this.sending) this.lastWho = this.sending.who; this.sending = null; this.render(); }
+      else if (b === 'send-yes') this.send();
     }
   }
 
