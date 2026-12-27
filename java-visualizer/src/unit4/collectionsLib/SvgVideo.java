@@ -184,14 +184,14 @@ final class SvgVideo {
         String accent = "#" + rgb(Theme.ACCENT), border = "#" + rgb(Theme.BORDER);
         int y = 9, s = 28;
         w.write("<g id=\"ctl\" display=\"none\" style=\"cursor:pointer\">\n");
-        // משמאל לימין: הבא (◀ — כמו בחלון, "הבא" שמאלה), עצירה / הפעלה, הקודם (▶)
-        w.write(button("next", 12, y, s, border, "<path d=\"M" + (12 + 18) + " " + (y + 8) + " L" + (12 + 10) + " " + (y + 14) + " L" + (12 + 18) + " " + (y + 20) + " Z\" fill=\"" + accent + "\"/>", "הבא (חץ שמאלה)"));
+        // משמאל לימין, כמו בנגן וידאו: הקודם (◀), עצירה / הפעלה, הבא (▶ — באותו כיוון כמו "הפעלה")
+        w.write(button("prev", 12, y, s, border, "<path d=\"M" + (12 + 18) + " " + (y + 8) + " L" + (12 + 10) + " " + (y + 14) + " L" + (12 + 18) + " " + (y + 20) + " Z\" fill=\"" + accent + "\"/>", "הקודם (חץ שמאלה)"));
         w.write(button("play", 12 + s + 6, y, s, border,
                 "<g id=\"ico-pause\"><rect x=\"" + (12 + s + 6 + 9) + "\" y=\"" + (y + 8) + "\" width=\"4\" height=\"12\" rx=\"1\" fill=\"" + accent + "\"/><rect x=\"" + (12 + s + 6 + 15) + "\" y=\"" + (y + 8)
                         + "\" width=\"4\" height=\"12\" rx=\"1\" fill=\"" + accent + "\"/></g><path id=\"ico-play\" display=\"none\" d=\"M" + (12 + s + 6 + 10) + " " + (y + 8) + " L" + (12 + s + 6 + 20) + " " + (y + 14)
                         + " L" + (12 + s + 6 + 10) + " " + (y + 20) + " Z\" fill=\"" + accent + "\"/>", "עצירה / הפעלה (רווח)"));
         int px = 12 + 2 * (s + 6);
-        w.write(button("prev", px, y, s, border, "<path d=\"M" + (px + 10) + " " + (y + 8) + " L" + (px + 18) + " " + (y + 14) + " L" + (px + 10) + " " + (y + 20) + " Z\" fill=\"" + accent + "\"/>", "הקודם (חץ ימינה)"));
+        w.write(button("next", px, y, s, border, "<path d=\"M" + (px + 10) + " " + (y + 8) + " L" + (px + 18) + " " + (y + 14) + " L" + (px + 10) + " " + (y + 20) + " Z\" fill=\"" + accent + "\"/>", "הבא (חץ ימינה)"));
         w.write("</g>\n");
         StringBuilder starts = new StringBuilder();
         double at = 0;
@@ -211,8 +211,8 @@ final class SvgVideo {
         w.write("document.getElementById('b-prev').addEventListener('click',function(){go(cur()-1);});\n");
         w.write("document.getElementById('b-play').addEventListener('click',function(){pause(!paused);});\n");
         w.write("window.addEventListener('keydown',function(e){var k=e.key;");
-        w.write("if(k===' '||k==='Spacebar'||k==='p'||k==='P'){pause(!paused);}else if(k==='ArrowLeft'||k==='ArrowDown'||k==='PageDown'){go(cur()+1);}");
-        w.write("else if(k==='ArrowRight'||k==='ArrowUp'||k==='PageUp'){go(cur()-1);}else if(k==='Home'){go(0);}else if(k==='End'){go(T.length-1);}else return;e.preventDefault();});\n");
+        w.write("if(k===' '||k==='Spacebar'||k==='p'||k==='P'){pause(!paused);}else if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'){go(cur()+1);}");
+        w.write("else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'){go(cur()-1);}else if(k==='Home'){go(0);}else if(k==='End'){go(T.length-1);}else return;e.preventDefault();});\n");
         w.write("})();\n]]></script>\n");
     }
 

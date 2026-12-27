@@ -24,6 +24,14 @@ const env = {
   ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@test.dev', PASS_KEY: pem, PAY_PROVIDER: 'demo',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || 'dev', MODELS: process.env.MODELS || 'gemini-flash-latest',
 };
+// KV בזיכרון (כמו STATS ב-Cloudflare) — לקישורי ההורדה של סרטון ההרצה
+const kvData = new Map();
+env.STATS = {
+  async get(k) { const x = kvData.get(k); return x ? x.value : null; },
+  async getWithMetadata(k) { const x = kvData.get(k); return x ? x : { value: null, metadata: null }; },
+  async put(k, value, opt = {}) { kvData.set(k, { value, metadata: opt.metadata || null }); },
+  async delete(k) { kvData.delete(k); },
+};
 
 const server = http.createServer(async (req, res) => {
   const chunks = [];

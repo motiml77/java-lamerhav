@@ -1464,6 +1464,19 @@ public final class Account {
      * הניהול בדפדפן מציגה ממנו): מזהה → {title, topic, level, java: {q}, cs: {q}}. נטען פעם אחת, כדי שהבחירה של שאלות לשיעורי
      * בית תציג כל שאלה מיד. null — לא נטען (אין חיבור / שרת ישן)
      */
+    /**
+     * "קישור להורדה" של סרטון ההרצה (Viewer, דרך reflection): מעלה את ה-SVG לשרת (POST /v1/me/share) — בכרטיס של מי שמחובר
+     * במחשב (מורה / תלמיד, ואם אין — עמדת המחשב). מחזיר {"ok", הקישור} או {status, הסבר בעברית}
+     */
+    public static String[] shareVideo(String name, String svg) {
+        Map<String, String> h = headersOf(false);
+        if (h.isEmpty()) h = headersOf(true);
+        if (h.isEmpty()) return new String[] { "login", "כדי ליצור קישור צריך להיות מחובר במחשב (כניסה עם Google בסרגל של DSViz, או מחשב שמחובר כעמדה). בינתיים אפשר לשמור את הסרטון כקובץ." };
+        Result r = post("/v1/me/share", map("name", name == null ? "" : name, "svg", svg == null ? "" : svg), h);
+        if (!r.ok()) return new String[] { r.status, r.message == null || r.message.isEmpty() ? "השרת לא ענה. בודקים את האינטרנט ומנסים שוב." : r.message };
+        return new String[] { "ok", Json.str(r.body.get("url")) };
+    }
+
     /** התוכנה היא "מודלים חישוביים" (AutomataLauncher) — שיעורי הבית וההגשות שם הם של שאלות האוטומטים */
     public static boolean automataApp() {
         String c = client.get();

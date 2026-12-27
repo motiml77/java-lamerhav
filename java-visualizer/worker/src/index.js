@@ -34,6 +34,7 @@ import { Buffer } from 'node:buffer';
 import { systemPrompt, repairPrompt, solutionPrompt, language, RESPONSE_SCHEMA } from './prompt.js';
 import { Fail, reply } from './http.js';
 import { accessEnabled, handleAccess, geminiGate } from './access/index.js';
+import { serveShare } from './access/classroom.js';
 
 const LIMITS = {
   files: 10,
@@ -96,7 +97,7 @@ function withCors(request, env, res) {
 
 
 /** גרסת השרת — מופיעה ב-/v1/health, כדי לראות שהעדכון עלה (מעדכנים בכל שינוי בהנחיות / בקוד) */
-const VERSION = '2026-12-20.1';
+const VERSION = '2026-12-27.1';
 
 async function handle(request, env, ctx) {
   const url = new URL(request.url);
@@ -109,6 +110,8 @@ async function handle(request, env, ctx) {
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(counting); else await counting;
     return new Response(null, { status: 302, headers: { location: DOWNLOADS[dl[1]], 'cache-control': 'no-store' } });
   }
+  const shared = /^\/s\/([A-Za-z0-9]{8,24})$/.exec(url.pathname);
+  if (request.method === 'GET' && shared) return serveShare(env, shared[1]);   // "קישור להורדה" של סרטון ההרצה
   const hit = /^\/v1\/count\/(windows|zip|mac)$/.exec(url.pathname);
   if (request.method === 'POST' && hit) {
     const counting = count(env, hit[1]).catch(e => console.error('count', e));

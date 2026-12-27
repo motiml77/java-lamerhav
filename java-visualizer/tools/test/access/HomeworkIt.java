@@ -32,6 +32,14 @@ public class HomeworkIt {
     static int pass, fail;
     static File shots;
 
+    static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+        in.close();
+        return o.toByteArray();
+    }
+
     static void check(String name, boolean ok, Object got) {
         if (ok) pass++; else fail++;
         System.out.println((ok ? "  ok   " : "  FAIL ") + name + (ok ? "" : "  ← " + got));
@@ -321,6 +329,22 @@ public class HomeworkIt {
         clickButton();
         check("בעמדת מחשב: לחיצה על הכפתור — רשימת השאלות של \"תרגול בכיתה\"", popupShown() && ui(() -> String.valueOf(BankVsWindow.current.homework.sheets.get(0).title)).equals("תרגול בכיתה"), "");
         shot("h5-station-homework");
+
+        // "קישור להורדה" של סרטון ההרצה (Viewer → Account.shareVideo): בעמדת מחשב — קישור שמוריד בדיוק את הקובץ; לא סרטון — נדחה
+        String svg = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><title>T</title><desc>DSViz — הרצה ויזואלית: 2 צעדים</desc></svg>";
+        String[] link = Account.shareVideo("Targil2 - הרצה ויזואלית.svg", svg);
+        check("קישור להורדה (בעמדת מחשב): " + link[0] + " " + link[1], "ok".equals(link[0]) && link[1].matches("https?://.+/s/[A-Za-z0-9]{12}"), link[1]);
+        if ("ok".equals(link[0])) {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(link[1]).openConnection();
+            String got = new String(readAll(c.getInputStream()), "UTF-8");
+            check("הקישור מוריד את הסרטון (" + c.getResponseCode() + ", " + c.getHeaderField("content-disposition") + ")",
+                    c.getResponseCode() == 200 && got.equals(svg) && String.valueOf(c.getHeaderField("content-disposition")).startsWith("attachment"), got.length());
+        }
+        String[] badLink = Account.shareVideo("x.svg", "<html>שלום</html>");
+        check("לא סרטון של DSViz — אין קישור, עם הסבר (" + badLink[1] + ")", !"ok".equals(badLink[0]) && badLink[1].contains("סרטון"), badLink[0]);
+        AccountIt.use(work, "pcNone", "nobody");
+        String[] noLogin = Account.shareVideo("x.svg", svg);
+        check("בלי כניסה במחשב — אין קישור, עם הסבר (" + noLogin[1] + ")", "login".equals(noLogin[0]) && noLogin[1].contains("מחובר"), noLogin[0]);
 
         for (Window w : Window.getWindows()) w.dispose();
         System.out.println("\n" + pass + " עברו, " + fail + " נכשלו");

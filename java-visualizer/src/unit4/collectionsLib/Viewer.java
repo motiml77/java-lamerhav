@@ -619,18 +619,113 @@ final class Viewer extends JFrame {
         count.setAlignmentX(Component.RIGHT_ALIGNMENT);
         msg.add(count);
         recount.run();
-        Object[] opts = { "שמירה…", "ביטול" };
+        JLabel linkNote = label("<html><div style='width:390px'>\"קישור להורדה\": הסרטון עולה לשרת של DSViz, ומקבלים קישור (מועתק לבד) שאפשר לשלוח —"
+                + " מי שלוחץ עליו מוריד את הסרטון. הקישור פעיל " + SHARE_DAYS + " יום. צריך להיות מחובר במחשב.</div></html>", Theme.small, Theme.MUTED);
+        linkNote.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        msg.add(javax.swing.Box.createVerticalStrut(8));
+        msg.add(linkNote);
+        Object[] opts = { "שמירה…", "קישור להורדה", "ביטול" };
         javax.swing.JOptionPane pane = new javax.swing.JOptionPane(msg, javax.swing.JOptionPane.PLAIN_MESSAGE, javax.swing.JOptionPane.DEFAULT_OPTION, null, opts, opts[0]);
         pane.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         javax.swing.JDialog d = pane.createDialog(this, "הורדת סרטון");
         d.setVisible(true);
-        if (pane.getValue() != opts[0]) return;
+        if (pane.getValue() != opts[0] && pane.getValue() != opts[1]) return;
         boolean sk = choose && skip.isSelected();
+        if (pane.getValue() == opts[1]) {   // קישור להורדה: הסרטון לקובץ זמני, ומשם לשרת
+            final String name = videoFileName(videoBase(), choose ? sk : null);
+            final File tmp;
+            try {
+                tmp = File.createTempFile("dsviz-video-", ".svg");
+            } catch (java.io.IOException e) {
+                videoDone("לא הצלחתי ליצור קובץ זמני: " + e.getMessage());
+                return;
+            }
+            makeVideo(sk, tmp, new java.util.function.Consumer<String>() {
+                public void accept(String err) {
+                    if (err != null) { tmp.delete(); videoDone(err); return; }
+                    shareVideo(tmp, name);
+                }
+            });
+            return;
+        }
         File f = chooseVideoFile(videoFileName(videoBase(), choose ? sk : null));
         if (f == null) return;
         makeVideo(sk, f, new java.util.function.Consumer<String>() {
             public void accept(String err) { videoDone(err); }
         });
+    }
+
+    /** כמה ימים הקישור להורדה פעיל (כמו בשרת: SHARE_DAYS ב-worker/src/access/classroom.js) */
+    static final int SHARE_DAYS = 30;
+
+    /**
+     * "קישור להורדה": מעלה את הסרטון לשרת של DSViz (il.lamerhav.dsviz.Account.shareVideo — הכניסה המשותפת, באותו jar) ומציג את
+     * הקישור — מועתק לבד, ואפשר לפתוח אותו בדפדפן. בלי כניסה במחשב / בלי אינטרנט — הסבר, ואפשר לשמור כקובץ.
+     */
+    private void shareVideo(final File tmp, final String name) {
+        final javax.swing.JDialog wait = new javax.swing.JOptionPane("יוצר קישור להורדה…", javax.swing.JOptionPane.PLAIN_MESSAGE,
+                javax.swing.JOptionPane.DEFAULT_OPTION, null, new Object[0]).createDialog(this, "קישור להורדה");
+        wait.setModal(false);
+        wait.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        wait.setVisible(true);
+        new Thread(new Runnable() {
+            public void run() {
+                String[] r;
+                try {
+                    String svg = new String(java.nio.file.Files.readAllBytes(tmp.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                    Object o = Class.forName("il.lamerhav.dsviz.Account").getMethod("shareVideo", String.class, String.class).invoke(null, name, svg);
+                    r = (String[]) o;
+                } catch (ClassNotFoundException e) {
+                    r = new String[] { "error", "בגרסה הזו אין יצירת קישור. שומרים את הסרטון כקובץ." };
+                } catch (Throwable e) {
+                    r = new String[] { "error", "לא הצלחתי ליצור קישור: " + e };
+                } finally {
+                    tmp.delete();
+                }
+                final String[] res = r;
+                SwingUtilities.invokeLater(new Runnable() {
+                    public void run() {
+                        wait.dispose();
+                        shareDone(res);
+                    }
+                });
+            }
+        }, "dsviz-video-share").start();
+    }
+
+    /** הקישור מוכן (res = {"ok", url}) — מועתק ללוח, עם "פתיחה בדפדפן"; או הסבר מה השתבש */
+    private void shareDone(String[] res) {
+        if (!"ok".equals(res[0])) {
+            javax.swing.JOptionPane p = new javax.swing.JOptionPane("לא נוצר קישור:\n" + res[1], javax.swing.JOptionPane.WARNING_MESSAGE);
+            p.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            p.createDialog(this, "קישור להורדה").setVisible(true);
+            return;
+        }
+        final String url = res[1];
+        try {
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(url), null);
+        } catch (Exception ignored) { /* בלי לוח (בלי מסך) — הקישור מוצג בכל מקרה */ }
+        System.out.println("VIDEO-LINK " + url);
+        javax.swing.JTextField field = new javax.swing.JTextField(url, 34);
+        field.setEditable(false);
+        field.setFont(Theme.mono);
+        field.applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
+        JPanel box = new JPanel(new BorderLayout(0, 8));
+        box.setOpaque(false);
+        box.add(label("<html><b>הקישור הועתק</b> — אפשר להדביק אותו בהודעה, במייל או בקבוצה. מי שלוחץ עליו מוריד את הסרטון"
+                + " (פעיל " + SHARE_DAYS + " יום).</html>", Theme.ui, Theme.TEXT), BorderLayout.NORTH);
+        box.add(field, BorderLayout.CENTER);
+        Object[] o = { "העתקה שוב", "פתיחה בדפדפן", "סגירה" };
+        javax.swing.JOptionPane p = new javax.swing.JOptionPane(box, javax.swing.JOptionPane.INFORMATION_MESSAGE, javax.swing.JOptionPane.DEFAULT_OPTION, null, o, o[2]);
+        p.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        field.applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
+        p.createDialog(this, "קישור להורדה").setVisible(true);
+        try {
+            if (p.getValue() == o[0]) java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(url), null);
+            else if (p.getValue() == o[1]) java.awt.Desktop.getDesktop().browse(new java.net.URI(url));
+        } catch (Exception e) {
+            Donate.open(url);
+        }
     }
 
     /** שם הקובץ: בעברית — אם מערכת הקבצים יכולה לשמור שם בעברית (אחרת "???"), ואם לא — באנגלית */
@@ -766,6 +861,9 @@ final class Viewer extends JFrame {
                 SwingUtilities.invokeLater(new Runnable() {   // אחרי הגלילה של הקוד (invokeLater בתוך showPos)
                     public void run() {
                         getRootPane().validate();
+                        // הקוד מתחילת השורה (בחלון אפשר היה לגלול הצידה — בסרטון רואים תמיד את תחילת השורות)
+                        javax.swing.JViewport vp = (javax.swing.JViewport) SwingUtilities.getAncestorOfClass(javax.swing.JViewport.class, code);
+                        if (vp != null && vp.getViewPosition().x != 0) vp.setViewPosition(new java.awt.Point(0, vp.getViewPosition().y));
                         if (video[0] == null) {
                             String t = base + " — הרצה ויזואלית" + (modes ? " (" + mode + ")" : "");
                             video[0] = new SvgVideo(dockHolder.getWidth(), SvgVideo.HEAD + dockHolder.getHeight(), t);

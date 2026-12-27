@@ -16,6 +16,14 @@ const ENV = {
   ACCESS: 'on', FIREBASE_PROJECT_ID: PROJECT, FIRESTORE_EMULATOR_HOST: FS, FIREBASE_AUTH_EMULATOR_HOST: AUTH,
   ADMIN_EMAILS: 'admin@test.dev', PASS_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }),
 };
+// KV בזיכרון (STATS) — לקישורי ההורדה של סרטון ההרצה
+const kvData = new Map();
+ENV.STATS = {
+  async get(k) { const x = kvData.get(k); return x ? x.value : null; },
+  async getWithMetadata(k) { const x = kvData.get(k); return x ? { value: x.value, metadata: x.metadata } : { value: null, metadata: null }; },
+  async put(k, value, opt = {}) { kvData.set(k, { value, metadata: opt.metadata || null, ttl: opt.expirationTtl }); },
+  async delete(k) { kvData.delete(k); },
+};
 const realFetch = globalThis.fetch;
 
 // כל פנייה של השרת החוצה (Firestore, Auth) נספרת: ב-Cloudflare החינמי מותרות עד 50 בבקשה אחת.
@@ -1064,6 +1072,28 @@ await test('"מודלים חישוביים": שיעורי בית של אוטומ
   assert.equal(s.lang, 'automata');
   assert.equal((await call('POST', '/v1/student/work', { headers: ua, body: {} })).body.homework[0].items[0].done, true, 'הוגש');
   assert.equal((await call('POST', '/v1/me/homework', { token: sara, body: { op: 'delete', id: a.body.id } })).status, 200);
+});
+
+await test('"קישור להורדה" של סרטון ההרצה: רק למי שמחובר במחשב, רק סרטון של DSViz; הקישור מוריד את הקובץ, בארגז חול, ל-30 יום', async () => {
+  const svg = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><title>Targil2 — הרצה ויזואלית</title><desc>DSViz — הרצה ויזואלית: 3 צעדים</desc><script>1</script></svg>';
+  assert.equal((await call('POST', '/v1/me/share', { body: { svg, name: 'x.svg' } })).status, 401, 'בלי כניסה');
+  const bad = await call('POST', '/v1/me/share', { headers: plugin(noam), body: { svg: '<html><script>alert(1)</script></html>', name: 'x.svg' } });
+  assert.equal(bad.status, 400, 'לא סרטון של DSViz');
+  const r = await call('POST', '/v1/me/share', { headers: plugin(noam), body: { svg, name: 'Targil2 - הרצה ויזואלית.svg' } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.body.url, /\/s\/[A-Za-z0-9]{12}$/);
+  assert.equal(r.body.days, 30);
+  const key = 'share:' + r.body.url.split('/s/')[1];
+  assert.equal(kvData.get(key).ttl, 30 * 86400, 'נמחק לבד אחרי 30 יום');
+  const res = await worker.fetch(new Request(r.body.url), ENV, {});
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), svg);
+  assert.match(res.headers.get('content-disposition'), /^attachment;.*filename\*=UTF-8''Targil2%20-%20/);
+  assert.match(res.headers.get('content-security-policy'), /sandbox allow-scripts/);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  const gone = await worker.fetch(new Request(BASE + '/s/AAAAAAAAAAAA'), ENV, {});
+  assert.equal(gone.status, 404);
+  assert.match(await gone.text(), /הקישור לא נמצא/);
 });
 
 // ------------------------------------------------------------------ שתי גרסאות, שרת אחד: מרכז הבקרה כבוי לכולם עד שמדליקים

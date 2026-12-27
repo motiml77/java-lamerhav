@@ -3059,6 +3059,44 @@ async function bankForDesk(request, env, url) {
     questions: Object.entries(all).map(([qid, q]) => ({ id: qid, title: q.title || qid, topic: q.topic || "", level: q.level || "" }))
   };
 }
+var SHARE_DAYS = 30;
+var SHARE_MAX = 6 * 1024 * 1024;
+async function shareVideo(request, env) {
+  await pluginUser(request, env, true);
+  const b = await readJson(request, SHARE_MAX + 4096);
+  const svg = String(b.svg || "");
+  if (!/^(<\?xml[^>]*>\s*)?<svg[\s>]/.test(svg) || !svg.slice(0, 4e3).includes("DSViz \u2014 \u05D4\u05E8\u05E6\u05D4 \u05D5\u05D9\u05D6\u05D5\u05D0\u05DC\u05D9\u05EA")) throw new Fail(400, "format", "\u05D6\u05D4 \u05DC\u05D0 \u05E1\u05E8\u05D8\u05D5\u05DF \u05E9\u05DC DSViz.");
+  if (svg.length > SHARE_MAX) throw new Fail(413, "too_big", "\u05D4\u05E1\u05E8\u05D8\u05D5\u05DF \u05D2\u05D3\u05D5\u05DC \u05DE\u05D3\u05D9 \u05DC\u05E7\u05D9\u05E9\u05D5\u05E8 (\u05E2\u05D3 6MB). \u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05D0\u05D5\u05EA\u05D5 \u05DB\u05E7\u05D5\u05D1\u05E5 \u05D5\u05E9\u05D5\u05DC\u05D7\u05D9\u05DD \u05D1\u05D3\u05E8\u05DA \u05D0\u05D7\u05E8\u05EA.");
+  const kv = env.STATS && typeof env.STATS.put === "function" ? env.STATS : null;
+  if (!kv) throw new Fail(503, "unavailable", "\u05D9\u05E6\u05D9\u05E8\u05EA \u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D0 \u05D6\u05DE\u05D9\u05E0\u05D4 \u05DB\u05E8\u05D2\u05E2. \u05E9\u05D5\u05DE\u05E8\u05D9\u05DD \u05D0\u05EA \u05D4\u05E1\u05E8\u05D8\u05D5\u05DF \u05DB\u05E7\u05D5\u05D1\u05E5.");
+  const name = (clip2(b.name, 120).replace(/[\\/:*?"<>|\r\n]+/g, "_").trim() || "DSViz-video.svg").replace(/(\.svg)?$/i, ".svg");
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const id = [...bytes].map((x) => ABC[x % ABC.length]).join("");
+  await kv.put("share:" + id, svg, { expirationTtl: SHARE_DAYS * 86400, metadata: { name, at: nowIso() } });
+  return { ok: true, url: new URL(request.url).origin + "/s/" + id, days: SHARE_DAYS };
+}
+async function serveShare(env, id) {
+  const kv = env.STATS && typeof env.STATS.getWithMetadata === "function" ? env.STATS : null;
+  const got = kv && /^[A-Za-z0-9]{8,24}$/.test(id) ? await kv.getWithMetadata("share:" + id) : null;
+  if (!got || got.value == null) {
+    return new Response(
+      '<!doctype html><meta charset="utf-8"><title>DSViz</title><body dir="rtl" style="font-family:sans-serif;padding:40px"><h2>\u05D4\u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0</h2><p>\u05D0\u05D5\u05DC\u05D9 \u05E2\u05D1\u05E8\u05D5 ' + SHARE_DAYS + " \u05D9\u05D5\u05DD \u05DE\u05D0\u05D6 \u05E9\u05E0\u05D5\u05E6\u05E8. \u05DE\u05D1\u05E7\u05E9\u05D9\u05DD \u05DE\u05D9 \u05E9\u05E9\u05DC\u05D7 \u05D0\u05D5\u05EA\u05D5 \u05DC\u05D9\u05E6\u05D5\u05E8 \u05E7\u05D9\u05E9\u05D5\u05E8 \u05D7\u05D3\u05E9.</p></body>",
+      { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }
+    );
+  }
+  const name = got.metadata && got.metadata.name || "DSViz-video.svg";
+  return new Response(got.value, {
+    status: 200,
+    headers: {
+      "content-type": "image/svg+xml; charset=utf-8",
+      "content-disposition": `attachment; filename="DSViz-video.svg"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "content-security-policy": "sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
+      "x-content-type-options": "nosniff",
+      "cache-control": "private, max-age=3600"
+    }
+  });
+}
 function hwTo(h) {
   return h && h.to === "stations" ? "stations" : "students";
 }
@@ -3119,7 +3157,8 @@ var CLASSROOM_ROUTES = {
   "POST /v1/me/class": classOp,
   "POST /v1/me/member": memberOp,
   "POST /v1/me/settings": teacherSettings,
-  "POST /v1/me/homework": homeworkOp
+  "POST /v1/me/homework": homeworkOp,
+  "POST /v1/me/share": shareVideo
 };
 
 // src/access/reports.js
@@ -5050,7 +5089,7 @@ function withCors(request, env, res) {
   h.set("vary", "origin");
   return new Response(res.body, { status: res.status, headers: h });
 }
-var VERSION = "2026-12-20.1";
+var VERSION = "2026-12-27.1";
 async function handle(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method === "GET" && (url.pathname === "/v1/health" || url.pathname === "/")) {
@@ -5063,6 +5102,8 @@ async function handle(request, env, ctx) {
     else await counting;
     return new Response(null, { status: 302, headers: { location: DOWNLOADS[dl[1]], "cache-control": "no-store" } });
   }
+  const shared = /^\/s\/([A-Za-z0-9]{8,24})$/.exec(url.pathname);
+  if (request.method === "GET" && shared) return serveShare(env, shared[1]);
   const hit = /^\/v1\/count\/(windows|zip|mac)$/.exec(url.pathname);
   if (request.method === "POST" && hit) {
     const counting = count(env, hit[1]).catch((e) => console.error("count", e));

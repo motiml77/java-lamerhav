@@ -1031,6 +1031,53 @@ async function bankForDesk(request, env, url) {
     questions: Object.entries(all).map(([qid, q]) => ({ id: qid, title: q.title || qid, topic: q.topic || '', level: q.level || '' })) };
 }
 
+// ------------------------------------------------------------------ קישור להורדה של סרטון ההרצה
+
+export const SHARE_DAYS = 30;
+const SHARE_MAX = 6 * 1024 * 1024;
+
+/**
+ * "קישור להורדה" בחלון ההרצה הוויזואלית: הסרטון (SVG שהתוכנה יצרה) נשמר בשרת שלנו ל-30 יום, ומקבלים קישור (‎/s/<id>‎) שמוריד
+ * אותו. רק למי שמחובר במחשב (מורה / תלמיד / עמדת מחשב) — לא אחסון פתוח לכל אחד. בלי הקוד של התלמיד בשום מקום אחר.
+ */
+async function shareVideo(request, env) {
+  await pluginUser(request, env, true);
+  const b = await readJson(request, SHARE_MAX + 4096);
+  const svg = String(b.svg || '');
+  if (!/^(<\?xml[^>]*>\s*)?<svg[\s>]/.test(svg) || !svg.slice(0, 4000).includes('DSViz — הרצה ויזואלית')) throw new Fail(400, 'format', 'זה לא סרטון של DSViz.');
+  if (svg.length > SHARE_MAX) throw new Fail(413, 'too_big', 'הסרטון גדול מדי לקישור (עד 6MB). שומרים אותו כקובץ ושולחים בדרך אחרת.');
+  const kv = env.STATS && typeof env.STATS.put === 'function' ? env.STATS : null;
+  if (!kv) throw new Fail(503, 'unavailable', 'יצירת קישור לא זמינה כרגע. שומרים את הסרטון כקובץ.');
+  const name = (clip(b.name, 120).replace(/[\\/:*?"<>|\r\n]+/g, '_').trim() || 'DSViz-video.svg').replace(/(\.svg)?$/i, '.svg');
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const id = [...bytes].map(x => ABC[x % ABC.length]).join('');
+  await kv.put('share:' + id, svg, { expirationTtl: SHARE_DAYS * 86400, metadata: { name, at: nowIso() } });
+  return { ok: true, url: new URL(request.url).origin + '/s/' + id, days: SHARE_DAYS };
+}
+
+/** הורדה מקישור (‎/s/<id>‎): הקובץ כ"הורדה" (attachment), בארגז חול — הסקריפט של הסרטון לא רץ בכתובת של השרת */
+export async function serveShare(env, id) {
+  const kv = env.STATS && typeof env.STATS.getWithMetadata === 'function' ? env.STATS : null;
+  const got = kv && /^[A-Za-z0-9]{8,24}$/.test(id) ? await kv.getWithMetadata('share:' + id) : null;
+  if (!got || got.value == null) {
+    return new Response('<!doctype html><meta charset="utf-8"><title>DSViz</title><body dir="rtl" style="font-family:sans-serif;padding:40px">'
+      + '<h2>הקישור לא נמצא</h2><p>אולי עברו ' + SHARE_DAYS + ' יום מאז שנוצר. מבקשים מי ששלח אותו ליצור קישור חדש.</p></body>',
+      { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+  const name = (got.metadata && got.metadata.name) || 'DSViz-video.svg';
+  return new Response(got.value, {
+    status: 200,
+    headers: {
+      'content-type': 'image/svg+xml; charset=utf-8',
+      'content-disposition': `attachment; filename="DSViz-video.svg"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      'content-security-policy': "sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'private, max-age=3600',
+    },
+  });
+}
+
 /** למי נשלחו שיעורי הבית: 'students' (גם כל מה שנשמר לפני שהייתה בחירה) או 'stations' — מחשבי המעבדה */
 function hwTo(h) {
   return h && h.to === 'stations' ? 'stations' : 'students';
@@ -1098,4 +1145,5 @@ export const CLASSROOM_ROUTES = {
   'POST /v1/me/member': memberOp,
   'POST /v1/me/settings': teacherSettings,
   'POST /v1/me/homework': homeworkOp,
+  'POST /v1/me/share': shareVideo,
 };

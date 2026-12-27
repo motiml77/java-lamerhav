@@ -68,9 +68,15 @@ const check = (ok, what) => { console.log((ok ? '  ok  ' : '  FAIL ') + name + '
   const end = await shown();
   await p.keyboard.press('Home');
   const home = await shown();
+  await p.keyboard.press('ArrowRight');
+  const right = await shown();
+  await p.keyboard.press('ArrowRight');
   await p.keyboard.press('ArrowLeft');
   const left = await shown();
-  check(end[0] === info.n - 1 && home[0] === 0 && left[0] === 1, 'מקשים: End ← הצעד האחרון, Home ← הראשון, חץ שמאלה ← הבא');
+  check(end[0] === info.n - 1 && home[0] === 0 && right[0] === 1 && left[0] === 1, 'מקשים: End ← הצעד האחרון, Home ← הראשון, חץ ימינה ← הבא, חץ שמאלה ← הקודם');
+  // הכפתורים כמו בנגן וידאו: ◀ "הקודם" משמאל, ▶ "הבא" מימין (באותו כיוון כמו "הפעלה")
+  const pos = await p.evaluate(() => ['b-prev', 'b-play', 'b-next'].map(id => document.getElementById(id).getBBox().x));
+  check(pos[0] < pos[1] && pos[1] < pos[2], 'הכפתורים משמאל לימין: הקודם ◀, עצירה / הפעלה, הבא ▶');
   if (shot) {
     await p.evaluate(t => { const s = document.documentElement; s.pauseAnimations(); s.setCurrentTime(t); }, info.T[Math.min(info.n - 1, Math.floor(info.n / 2))] + 0.05);
     await p.screenshot({ path: shot });
