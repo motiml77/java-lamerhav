@@ -20,7 +20,7 @@ const ENV = {
 const kvData = new Map();
 ENV.STATS = {
   async get(k) { const x = kvData.get(k); return x ? x.value : null; },
-  async getWithMetadata(k) { const x = kvData.get(k); return x ? { value: x.value, metadata: x.metadata } : { value: null, metadata: null }; },
+  async getWithMetadata(k, o) { const x = kvData.get(k); if (!x) return { value: null, metadata: null }; const v = x.value; return { value: o && o.type === 'arrayBuffer' && typeof v === 'string' ? new TextEncoder().encode(v).buffer : (v instanceof Uint8Array ? v.slice().buffer : v), metadata: x.metadata }; },
   async put(k, value, opt = {}) { kvData.set(k, { value, metadata: opt.metadata || null, ttl: opt.expirationTtl }); },
   async delete(k) { kvData.delete(k); },
 };
@@ -1085,7 +1085,21 @@ await test('"קישור להורדה" של סרטון ההרצה: רק למי ש
   assert.equal(r.body.days, 30);
   const key = 'share:' + r.body.url.split('/s/')[1];
   assert.equal(kvData.get(key).ttl, 30 * 86400, 'נמחק לבד אחרי 30 יום');
-  const res = await worker.fetch(new Request(r.body.url), ENV, {});
+  assert.ok(kvData.get(key).value instanceof Uint8Array && kvData.get(key).metadata.gz === 1, 'נשמר דחוס');
+  // הקישור: דף שמנגן את הסרטון בדפדפן (בתוך iframe בארגז חול), עם "הורדה"
+  const page = await worker.fetch(new Request(r.body.url), ENV, {});
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  const html = await page.text();
+  assert.match(html, /<iframe src="\?raw=1" width="10" height="10"/);
+  assert.match(html, /href="\?dl=1">הורדה</);
+  assert.match(html, /<title>Targil2 — הרצה ויזואלית<\/title>/);
+  const raw = await worker.fetch(new Request(r.body.url + '?raw=1'), ENV, {});
+  assert.equal(await raw.text(), svg);
+  assert.match(raw.headers.get('content-type'), /image\/svg\+xml/);
+  assert.match(raw.headers.get('content-security-policy'), /sandbox allow-scripts.*frame-ancestors 'self'/);
+  assert.equal(raw.headers.get('content-disposition'), null, 'נפתח בדפדפן, לא הורדה');
+  const res = await worker.fetch(new Request(r.body.url + '?dl=1'), ENV, {});
   assert.equal(res.status, 200);
   assert.equal(await res.text(), svg);
   assert.match(res.headers.get('content-disposition'), /^attachment;.*filename\*=UTF-8''Targil2%20-%20/);
@@ -1094,6 +1108,25 @@ await test('"קישור להורדה" של סרטון ההרצה: רק למי ש
   const gone = await worker.fetch(new Request(BASE + '/s/AAAAAAAAAAAA'), ENV, {});
   assert.equal(gone.status, 404);
   assert.match(await gone.text(), /הקישור לא נמצא/);
+  // סרטון אמיתי (חוזר על עצמו כמו פריימים של SVG) — נשמר קטן בהרבה
+  const big = svg.replace('</svg>', '<g>' + '<path d="M5.73 0L3.52 0L3.52 -10.67L5.73 -10.67Z"/>'.repeat(4000) + '</g></svg>');
+  const rb = await call('POST', '/v1/me/share', { headers: plugin(noam), body: { svg: big, name: 'big.svg' } });
+  const stored = kvData.get('share:' + rb.body.url.split('/s/')[1]).value.length;
+  assert.ok(stored * 5 < big.length, `דחוס: ${big.length} → ${stored}`);
+  assert.equal(await (await worker.fetch(new Request(rb.body.url + '?raw=1'), ENV, {})).text(), big);
+  // גבולות: לכל משתמש ביום, ולכולם (המקום)
+  ENV.SHARE_USER_DAY = '3';
+  const third = await call('POST', '/v1/me/share', { headers: plugin(noam), body: { svg, name: 'x.svg' } });
+  assert.equal(third.status, 200);
+  const fourth = await call('POST', '/v1/me/share', { headers: plugin(noam), body: { svg, name: 'x.svg' } });
+  assert.equal(fourth.status, 429);
+  assert.match(fourth.body.error, /מחר אפשר שוב/);
+  delete ENV.SHARE_USER_DAY;
+  ENV.SHARE_TOTAL_MB = '0.0001';
+  const full = await call('POST', '/v1/me/share', { headers: plugin(noam), body: { svg: big, name: 'x.svg' } });
+  assert.equal(full.status, 429);
+  assert.match(full.body.error, /המקום לקישורים מלא/);
+  delete ENV.SHARE_TOTAL_MB;
 });
 
 // ------------------------------------------------------------------ שתי גרסאות, שרת אחד: מרכז הבקרה כבוי לכולם עד שמדליקים

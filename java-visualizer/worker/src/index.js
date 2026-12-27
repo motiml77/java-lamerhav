@@ -111,7 +111,7 @@ async function handle(request, env, ctx) {
     return new Response(null, { status: 302, headers: { location: DOWNLOADS[dl[1]], 'cache-control': 'no-store' } });
   }
   const shared = /^\/s\/([A-Za-z0-9]{8,24})$/.exec(url.pathname);
-  if (request.method === 'GET' && shared) return serveShare(env, shared[1]);   // "קישור להורדה" של סרטון ההרצה
+  if (request.method === 'GET' && shared) return serveShare(env, shared[1], url.searchParams.has('dl') ? 'dl' : url.searchParams.has('raw') ? 'raw' : '');   // "קישור להורדה" של סרטון ההרצה
   const hit = /^\/v1\/count\/(windows|zip|mac)$/.exec(url.pathname);
   if (request.method === 'POST' && hit) {
     const counting = count(env, hit[1]).catch(e => console.error('count', e));

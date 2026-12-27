@@ -1034,46 +1034,125 @@ async function bankForDesk(request, env, url) {
 // ------------------------------------------------------------------ קישור להורדה של סרטון ההרצה
 
 export const SHARE_DAYS = 30;
-const SHARE_MAX = 6 * 1024 * 1024;
+const SHARE_MAX = 6 * 1024 * 1024;   // הסרטון כמו שהוא (לפני דחיסה)
 
 /**
- * "קישור להורדה" בחלון ההרצה הוויזואלית: הסרטון (SVG שהתוכנה יצרה) נשמר בשרת שלנו ל-30 יום, ומקבלים קישור (‎/s/<id>‎) שמוריד
- * אותו. רק למי שמחובר במחשב (מורה / תלמיד / עמדת מחשב) — לא אחסון פתוח לכל אחד. בלי הקוד של התלמיד בשום מקום אחר.
+ * כמה אפשר — כדי שהמקום (KV החינמי: 1GB, 1,000 כתיבות ביום) לעולם לא ייגמר: כל סרטון נשמר דחוס (פי 6 בערך) ונמחק לבד אחרי
+ * 30 יום; עד 10 קישורים ביום לכל משתמש / עמדה, עד 200 ביום לכולם (3 כתיבות לקישור — 600 מתוך 1,000), ועד 600MB בסך הכול
+ * בשלושים הימים האחרונים. כשמגיעים לגבול — הסבר, ושומרים כקובץ. ב-Cloudflare החינמי אין חיוב: בגבול פשוט לא נוצר קישור.
+ * אפשר לשנות בלי קוד: SHARE_USER_DAY, SHARE_ALL_DAY, SHARE_TOTAL_MB
+ */
+function shareLimits(env) {
+  const n = (v, d) => (Number(v) > 0 ? Number(v) : d);
+  return { user: n(env.SHARE_USER_DAY, 10), all: n(env.SHARE_ALL_DAY, 200), total: n(env.SHARE_TOTAL_MB, 600) * 1024 * 1024 };
+}
+
+const shareDay = (back = 0) => new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
+
+async function gzip(text) {
+  const cs = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(cs).arrayBuffer());
+}
+
+async function gunzip(bytes) {
+  const ds = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(ds).text();
+}
+
+/**
+ * "קישור להורדה" בחלון ההרצה הוויזואלית: הסרטון (SVG שהתוכנה יצרה) נשמר דחוס בשרת שלנו ל-30 יום, ומקבלים קישור (‎/s/<id>‎)
+ * שמוריד אותו. רק למי שמחובר במחשב (מורה / תלמיד / עמדת מחשב) — לא אחסון פתוח לכל אחד. בלי שירות חיצוני: הקוד של התלמיד לא יוצא.
  */
 async function shareVideo(request, env) {
-  await pluginUser(request, env, true);
+  const u = await pluginUser(request, env, true);
   const b = await readJson(request, SHARE_MAX + 4096);
   const svg = String(b.svg || '');
   if (!/^(<\?xml[^>]*>\s*)?<svg[\s>]/.test(svg) || !svg.slice(0, 4000).includes('DSViz — הרצה ויזואלית')) throw new Fail(400, 'format', 'זה לא סרטון של DSViz.');
-  if (svg.length > SHARE_MAX) throw new Fail(413, 'too_big', 'הסרטון גדול מדי לקישור (עד 6MB). שומרים אותו כקובץ ושולחים בדרך אחרת.');
+  if (svg.length > SHARE_MAX) throw new Fail(413, 'too_big', 'הסרטון גדול מדי לקישור. שומרים אותו כקובץ ושולחים בדרך אחרת.');
   const kv = env.STATS && typeof env.STATS.put === 'function' ? env.STATS : null;
   if (!kv) throw new Fail(503, 'unavailable', 'יצירת קישור לא זמינה כרגע. שומרים את הסרטון כקובץ.');
+  const lim = shareLimits(env);
+  const who = String(u.subject || u.machine || 'x');
+  const userKey = 'sharen:' + shareDay() + ':' + who;
+  const mine = +(await kv.get(userKey)) || 0;
+  if (mine >= lim.user) throw new Fail(429, 'limit', 'היום כבר נוצרו ' + lim.user + ' קישורים מהחשבון הזה. מחר אפשר שוב — ובינתיים שומרים את הסרטון כקובץ.');
+  const days = await Promise.all(Array.from({ length: SHARE_DAYS }, (_, i) => kv.get('sharebytes:' + shareDay(i))));
+  const today = JSON.parse(days[0] || '{"n":0,"bytes":0}');
+  const total = days.reduce((t, d) => t + (d ? +JSON.parse(d).bytes || 0 : 0), 0);
+  const data = await gzip(svg);
+  if (today.n >= lim.all || total + data.length > lim.total) {
+    throw new Fail(429, 'full', 'המקום לקישורים מלא כרגע (קישורים ישנים נמחקים לבד אחרי ' + SHARE_DAYS + ' יום). בינתיים שומרים את הסרטון כקובץ ושולחים אותו.');
+  }
   const name = (clip(b.name, 120).replace(/[\\/:*?"<>|\r\n]+/g, '_').trim() || 'DSViz-video.svg').replace(/(\.svg)?$/i, '.svg');
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   const id = [...bytes].map(x => ABC[x % ABC.length]).join('');
-  await kv.put('share:' + id, svg, { expirationTtl: SHARE_DAYS * 86400, metadata: { name, at: nowIso() } });
+  await kv.put('share:' + id, data, { expirationTtl: SHARE_DAYS * 86400, metadata: { name, at: nowIso(), gz: 1 } });
+  await kv.put(userKey, String(mine + 1), { expirationTtl: 2 * 86400 });
+  await kv.put('sharebytes:' + shareDay(), JSON.stringify({ n: today.n + 1, bytes: (+today.bytes || 0) + data.length }), { expirationTtl: (SHARE_DAYS + 1) * 86400 });
   return { ok: true, url: new URL(request.url).origin + '/s/' + id, days: SHARE_DAYS };
 }
 
-/** הורדה מקישור (‎/s/<id>‎): הקובץ כ"הורדה" (attachment), בארגז חול — הסקריפט של הסרטון לא רץ בכתובת של השרת */
-export async function serveShare(env, id) {
+const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * קישור לסרטון (‎/s/<id>‎): דף שמנגן את הסרטון בכל דפדפן (מותאם לגודל המסך), עם כפתור "הורדה".
+ * ‎?raw=1‎ — הסרטון עצמו (בתוך הדף), ‎?dl=1‎ — הורדה כקובץ. הסרטון תמיד בארגז חול (CSP sandbox): הסקריפט של הכפתורים רץ, אבל
+ * בלי גישה לכתובת של השרת.
+ */
+export async function serveShare(env, id, mode = '') {
   const kv = env.STATS && typeof env.STATS.getWithMetadata === 'function' ? env.STATS : null;
-  const got = kv && /^[A-Za-z0-9]{8,24}$/.test(id) ? await kv.getWithMetadata('share:' + id) : null;
+  const got = kv && /^[A-Za-z0-9]{8,24}$/.test(id) ? await kv.getWithMetadata('share:' + id, { type: 'arrayBuffer' }) : null;
   if (!got || got.value == null) {
-    return new Response('<!doctype html><meta charset="utf-8"><title>DSViz</title><body dir="rtl" style="font-family:sans-serif;padding:40px">'
+    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DSViz</title>'
+      + '<body dir="rtl" style="font-family:system-ui,sans-serif;padding:40px">'
       + '<h2>הקישור לא נמצא</h2><p>אולי עברו ' + SHARE_DAYS + ' יום מאז שנוצר. מבקשים מי ששלח אותו ליצור קישור חדש.</p></body>',
       { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }
-  const name = (got.metadata && got.metadata.name) || 'DSViz-video.svg';
-  return new Response(got.value, {
+  const meta = got.metadata || {};
+  const name = meta.name || 'DSViz-video.svg';
+  const svg = meta.gz ? await gunzip(new Uint8Array(got.value)) : new TextDecoder().decode(got.value);
+  const sandbox = "sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:";
+  if (mode === 'raw' || mode === 'dl') {
+    const h = { 'content-type': 'image/svg+xml; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=3600' };
+    if (mode === 'dl') {
+      h['content-disposition'] = `attachment; filename="DSViz-video.svg"; filename*=UTF-8''${encodeURIComponent(name)}`;
+      h['content-security-policy'] = sandbox;
+    } else {
+      h['content-security-policy'] = sandbox + "; frame-ancestors 'self'";
+    }
+    return new Response(svg, { status: 200, headers: h });
+  }
+  const head = svg.slice(0, 600);
+  const w = +((/\swidth="(\d+)"/.exec(head) || [])[1]) || 1400;
+  const ht = +((/\sheight="(\d+)"/.exec(head) || [])[1]) || 800;
+  const title = ((/<title>([^<]*)<\/title>/.exec(svg.slice(0, 2000)) || [])[1] || name.replace(/\.svg$/i, '')).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const page = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(title)}</title><meta name="robots" content="noindex">
+<style>
+html,body{margin:0;height:100%;background:#f4f6fa;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:#1d2939}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #e4e7ec}
+h1{font-size:16px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{font-size:13px;color:#667085}
+a.dl{background:#2f6fed;color:#fff;text-decoration:none;padding:7px 14px;border-radius:8px;font-size:14px;font-weight:600}
+#stage{position:relative;margin:12px auto;overflow:hidden;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(16,24,40,.12)}
+#stage iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+@media (max-width:700px){.hint{display:none}h1{font-size:14px}}
+</style></head><body>
+<header><h1>${escHtml(title)}</h1><span class="hint">רווח — עצירה / המשך · חצים — צעד קודם / הבא</span><a class="dl" href="?dl=1">הורדה</a></header>
+<div id="stage"><iframe src="?raw=1" width="${w}" height="${ht}" title="${escHtml(title)}"></iframe></div>
+<script>
+(function(){var W=${w},H=${ht},st=document.getElementById('stage'),f=st.querySelector('iframe');
+function fit(){var aw=window.innerWidth-24,ah=window.innerHeight-document.querySelector('header').offsetHeight-24;
+var s=Math.min(aw/W,ah/H,1.6);if(s<0.2)s=0.2;st.style.width=Math.round(W*s)+'px';st.style.height=Math.round(H*s)+'px';f.style.transform='scale('+s+')';}
+window.addEventListener('resize',fit);fit();f.addEventListener('load',function(){try{f.focus();}catch(e){}});})();
+</script></body></html>`;
+  return new Response(page, {
     status: 200,
     headers: {
-      'content-type': 'image/svg+xml; charset=utf-8',
-      'content-disposition': `attachment; filename="DSViz-video.svg"; filename*=UTF-8''${encodeURIComponent(name)}`,
-      'content-security-policy': "sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
-      'x-content-type-options': 'nosniff',
-      'cache-control': 'private, max-age=3600',
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': "default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'",
+      'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'private, max-age=3600',
     },
   });
 }

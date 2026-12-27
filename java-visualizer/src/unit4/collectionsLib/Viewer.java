@@ -620,7 +620,7 @@ final class Viewer extends JFrame {
         msg.add(count);
         recount.run();
         JLabel linkNote = label("<html><div style='width:390px'>\"קישור להורדה\": הסרטון עולה לשרת של DSViz, ומקבלים קישור (מועתק לבד) שאפשר לשלוח —"
-                + " מי שלוחץ עליו מוריד את הסרטון. הקישור פעיל " + SHARE_DAYS + " יום. צריך להיות מחובר במחשב.</div></html>", Theme.small, Theme.MUTED);
+                + " מי שלוחץ עליו רואה את הסרטון בדפדפן (בכל מחשב או טלפון), ויכול גם להוריד אותו. הקישור פעיל " + SHARE_DAYS + " יום. צריך להיות מחובר במחשב.</div></html>", Theme.small, Theme.MUTED);
         linkNote.setAlignmentX(Component.RIGHT_ALIGNMENT);
         msg.add(javax.swing.Box.createVerticalStrut(8));
         msg.add(linkNote);
@@ -712,7 +712,7 @@ final class Viewer extends JFrame {
         field.applyComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         JPanel box = new JPanel(new BorderLayout(0, 8));
         box.setOpaque(false);
-        box.add(label("<html><b>הקישור הועתק</b> — אפשר להדביק אותו בהודעה, במייל או בקבוצה. מי שלוחץ עליו מוריד את הסרטון"
+        box.add(label("<html><b>הקישור הועתק</b> — אפשר להדביק אותו בהודעה, במייל או בקבוצה. מי שלוחץ עליו רואה את הסרטון בדפדפן, ויכול גם להוריד אותו"
                 + " (פעיל " + SHARE_DAYS + " יום).</html>", Theme.ui, Theme.TEXT), BorderLayout.NORTH);
         box.add(field, BorderLayout.CENTER);
         Object[] o = { "העתקה שוב", "פתיחה בדפדפן", "סגירה" };

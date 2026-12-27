@@ -28,7 +28,7 @@ const env = {
 const kvData = new Map();
 env.STATS = {
   async get(k) { const x = kvData.get(k); return x ? x.value : null; },
-  async getWithMetadata(k) { const x = kvData.get(k); return x ? x : { value: null, metadata: null }; },
+  async getWithMetadata(k, o) { const x = kvData.get(k); if (!x) return { value: null, metadata: null }; const v = x.value; return { value: o && o.type === 'arrayBuffer' && typeof v === 'string' ? new TextEncoder().encode(v).buffer : (v instanceof Uint8Array ? v.slice().buffer : v), metadata: x.metadata }; },
   async put(k, value, opt = {}) { kvData.set(k, { value, metadata: opt.metadata || null }); },
   async delete(k) { kvData.delete(k); },
 };

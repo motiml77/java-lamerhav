@@ -335,9 +335,13 @@ public class HomeworkIt {
         String[] link = Account.shareVideo("Targil2 - הרצה ויזואלית.svg", svg);
         check("קישור להורדה (בעמדת מחשב): " + link[0] + " " + link[1], "ok".equals(link[0]) && link[1].matches("https?://.+/s/[A-Za-z0-9]{12}"), link[1]);
         if ("ok".equals(link[0])) {
-            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(link[1]).openConnection();
+            java.net.HttpURLConnection pg = (java.net.HttpURLConnection) new java.net.URL(link[1]).openConnection();
+            String page = new String(readAll(pg.getInputStream()), "UTF-8");
+            check("הקישור נפתח כדף שמנגן את הסרטון בדפדפן (" + pg.getContentType() + ")", pg.getResponseCode() == 200
+                    && String.valueOf(pg.getContentType()).startsWith("text/html") && page.contains("<iframe src=\"?raw=1\"") && page.contains("הורדה"), page.length());
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(link[1] + "?dl=1").openConnection();
             String got = new String(readAll(c.getInputStream()), "UTF-8");
-            check("הקישור מוריד את הסרטון (" + c.getResponseCode() + ", " + c.getHeaderField("content-disposition") + ")",
+            check("\"הורדה\" בדף מורידה את הסרטון (" + c.getResponseCode() + ", " + c.getHeaderField("content-disposition") + ")",
                     c.getResponseCode() == 200 && got.equals(svg) && String.valueOf(c.getHeaderField("content-disposition")).startsWith("attachment"), got.length());
         }
         String[] badLink = Account.shareVideo("x.svg", "<html>שלום</html>");
