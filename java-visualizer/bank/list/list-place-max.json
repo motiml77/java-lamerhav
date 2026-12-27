@@ -1,0 +1,161 @@
+{
+  "id": "list-place-max",
+  "topic": "list",
+  "level": "easy",
+  "title": "ערך לפי מקום בשרשרת, והחוליה של הערך הגדול ביותר",
+  "question": {
+    "intro": "בשאלה זו שרשרת חוליות של מספרים שלמים מיוצגת על ידי הפניה לחוליה הראשונה שלה (Node<Integer>). המקום של החוליה הראשונה הוא 1",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה valInPlace, המקבלת שרשרת lst שאינה ריקה ומספר טבעי num, ומחזירה את הערך שבחוליה שמספרה הסידורי בשרשרת הוא num. אם יש בשרשרת פחות מ-num חוליות — הפעולה תחזיר 999\nלדוגמה: עבור השרשרת שבציור ו-num = 3 הפעולה תחזיר 9\nדוגמה נוספת: עבור אותה שרשרת ו-num = 6 הפעולה תחזיר 999",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              6,
+              2,
+              9,
+              3,
+              9
+            ],
+            "caption": "השרשרת lst"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה placeMax, המקבלת שרשרת lst, ומחזירה הפניה לחוליה שבה הערך הגדול ביותר בשרשרת. אם הערך הגדול ביותר מופיע כמה פעמים — הפניה לראשונה מביניהן. אם השרשרת ריקה — הפעולה תחזיר null\nלדוגמה: עבור השרשרת שבציור של סעיף א הפעולה תחזיר הפניה לחוליה השלישית (ובה 9)"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "ערך לפי מקום בשרשרת, והחוליה של הערך הגדול ביותר",
+    "topic": "list",
+    "mainClass": "ListTargil21",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil21",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "valInPlace",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "lst"
+          },
+          {
+            "type": "int",
+            "name": "num"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה valInPlace, המקבלת שרשרת lst שאינה ריקה ומספר טבעי num, ומחזירה את הערך שבחוליה שמספרה הסידורי בשרשרת הוא num. אם יש בשרשרת פחות מ-num חוליות — הפעולה תחזיר 999\nלדוגמה: עבור השרשרת שבציור ו-num = 3 הפעולה תחזיר 9\nדוגמה נוספת: עבור אותה שרשרת ו-num = 6 הפעולה תחזיר 999",
+        "solution": "public static int valInPlace(Node<Integer> lst, int num) {\n    Node<Integer> p = lst;\n    int i = 1;\n    while (p != null && i < num) {\n        p = p.getNext();\n        i++;\n    }\n    if (p == null) {\n        return 999;   // יש פחות מ-num חוליות\n    }\n    return p.getValue();\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "ListTargil21",
+        "isStatic": true,
+        "returnType": "Node<Integer>",
+        "methodName": "placeMax",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "lst"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה placeMax, המקבלת שרשרת lst, ומחזירה הפניה לחוליה שבה הערך הגדול ביותר בשרשרת. אם הערך הגדול ביותר מופיע כמה פעמים — הפניה לראשונה מביניהן. אם השרשרת ריקה — הפעולה תחזיר null\nלדוגמה: עבור השרשרת שבציור של סעיף א הפעולה תחזיר הפניה לחוליה השלישית (ובה 9)",
+        "solution": "public static Node<Integer> placeMax(Node<Integer> lst) {\n    Node<Integer> max = lst;\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        if (p.getValue() > max.getValue()) {\n            max = p;\n        }\n    }\n    return max;\n}"
+      }
+    ],
+    "givenCode": [],
+    "otherQuestions": [],
+    "mainCode": "Node<Integer> lst = new Node<Integer>(6, new Node<Integer>(2, new Node<Integer>(9, new Node<Integer>(3, new Node<Integer>(9)))));\nSystem.out.println(\"סעיף א: \" + valInPlace(lst, 1) + \" \" + valInPlace(lst, 3) + \" \" + valInPlace(lst, 5) + \" \" + valInPlace(lst, 6));\nNode<Integer> m = placeMax(lst);\nSystem.out.println(\"סעיף ב: \" + (m == null ? \"null\" : \"\" + m.getValue()) + \" \" + (m == lst.getNext().getNext()) + \" \" + (placeMax(null) == null));",
+    "expectedOutput": "סעיף א: 6 9 9 999\nסעיף ב: 9 true true"
+  },
+  "csharp": {
+    "question": {
+      "intro": "בשאלה זו שרשרת חוליות של מספרים שלמים מיוצגת על ידי הפניה לחוליה הראשונה שלה (Node<int>). המקום של החוליה הראשונה הוא 1",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה ValInPlace, המקבלת שרשרת lst שאינה ריקה ומספר טבעי num, ומחזירה את הערך שבחוליה שמספרה הסידורי בשרשרת הוא num. אם יש בשרשרת פחות מ-num חוליות — הפעולה תחזיר 999\nלדוגמה: עבור השרשרת שבציור ו-num = 3 הפעולה תחזיר 9\nדוגמה נוספת: עבור אותה שרשרת ו-num = 6 הפעולה תחזיר 999",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                6,
+                2,
+                9,
+                3,
+                9
+              ],
+              "caption": "השרשרת lst"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה PlaceMax, המקבלת שרשרת lst, ומחזירה הפניה לחוליה שבה הערך הגדול ביותר בשרשרת. אם הערך הגדול ביותר מופיע כמה פעמים — הפניה לראשונה מביניהן. אם השרשרת ריקה — הפעולה תחזיר null\nלדוגמה: עבור השרשרת שבציור של סעיף א הפעולה תחזיר הפניה לחוליה השלישית (ובה 9)"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "ערך לפי מקום בשרשרת, והחוליה של הערך הגדול ביותר",
+      "topic": "list",
+      "mainClass": "ListTargil21",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil21",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "ValInPlace",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "lst"
+            },
+            {
+              "type": "int",
+              "name": "num"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה ValInPlace, המקבלת שרשרת lst שאינה ריקה ומספר טבעי num, ומחזירה את הערך שבחוליה שמספרה הסידורי בשרשרת הוא num. אם יש בשרשרת פחות מ-num חוליות — הפעולה תחזיר 999\nלדוגמה: עבור השרשרת שבציור ו-num = 3 הפעולה תחזיר 9\nדוגמה נוספת: עבור אותה שרשרת ו-num = 6 הפעולה תחזיר 999",
+          "solution": "public static int ValInPlace(Node<int> lst, int num)\n{\n    Node<int> p = lst;\n    int i = 1;\n    while (p != null && i < num)\n    {\n        p = p.GetNext();\n        i++;\n    }\n    if (p == null)\n    {\n        return 999;   // יש פחות מ-num חוליות\n    }\n    return p.GetValue();\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "ListTargil21",
+          "isStatic": true,
+          "returnType": "Node<int>",
+          "methodName": "PlaceMax",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "lst"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה PlaceMax, המקבלת שרשרת lst, ומחזירה הפניה לחוליה שבה הערך הגדול ביותר בשרשרת. אם הערך הגדול ביותר מופיע כמה פעמים — הפניה לראשונה מביניהן. אם השרשרת ריקה — הפעולה תחזיר null\nלדוגמה: עבור השרשרת שבציור של סעיף א הפעולה תחזיר הפניה לחוליה השלישית (ובה 9)",
+          "solution": "public static Node<int> PlaceMax(Node<int> lst)\n{\n    Node<int> max = lst;\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        if (p.GetValue() > max.GetValue())\n        {\n            max = p;\n        }\n    }\n    return max;\n}"
+        }
+      ],
+      "givenCode": [],
+      "otherQuestions": [],
+      "mainCode": "Node<int> lst = new Node<int>(6, new Node<int>(2, new Node<int>(9, new Node<int>(3, new Node<int>(9)))));\nConsole.WriteLine(\"סעיף א: \" + ValInPlace(lst, 1) + \" \" + ValInPlace(lst, 3) + \" \" + ValInPlace(lst, 5) + \" \" + ValInPlace(lst, 6));\nNode<int> m = PlaceMax(lst);\nConsole.WriteLine(\"סעיף ב: \" + (m == null ? \"null\" : \"\" + m.GetValue()) + \" \" + (m == lst.GetNext().GetNext()) + \" \" + (PlaceMax(null) == null));",
+      "expectedOutput": "סעיף א: 6 9 9 999\nסעיף ב: 9 True True"
+    },
+    "manual": true
+  }
+}

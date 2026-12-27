@@ -1,0 +1,259 @@
+{
+  "id": "list-create-update",
+  "topic": "list",
+  "level": "easy",
+  "title": "בניית שרשרת מהקלט, החלפת ערכים וחיפוש",
+  "question": {
+    "intro": "בשאלה זו שרשרת חוליות של מספרים שלמים מיוצגת על ידי הפניה לחוליה הראשונה שלה (Node<Integer>). שרשרת ריקה — null",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה creatList, שאינה מקבלת פרמטרים, הקולטת מספרים שלמים מהמשתמש ובונה מהם שרשרת חוליות, כך שהמספרים יופיעו בה לפי סדר הקליטה. הקליטה מסתיימת כשנקלט 999 (זקיף), שאינו נכנס לשרשרת. הפעולה מחזירה את השרשרת, או null אם המספר הראשון שנקלט הוא 999\nאין צורך להדפיס הודעה לפני הקליטה.\nלדוגמה, אם הקלט הוא:\n4 7 2 999\nהפעולה תחזיר את השרשרת שבציור",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              4,
+              7,
+              2
+            ],
+            "caption": "השרשרת שתוחזר"
+          }
+        ]
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה listUpdate, המקבלת שרשרת lst ושני מספרים n1 ו-n2, ומחליפה בשרשרת את כל המופעים של n1 ב-n2. הפעולה אינה מחזירה ערך.\nלדוגמה: עבור השרשרת שבציור ו-n1 = 5 ו-n2 = 0 השרשרת תיראה בסוף הפעולה כמו בציור השני.",
+        "figures": [
+          {
+            "type": "list",
+            "values": [
+              5,
+              3,
+              5,
+              8
+            ],
+            "caption": "השרשרת lst לפני הפעולה"
+          },
+          {
+            "type": "list",
+            "values": [
+              0,
+              3,
+              0,
+              8
+            ],
+            "caption": "השרשרת אחרי listUpdate(lst, 5, 0)"
+          }
+        ]
+      },
+      {
+        "label": "ג",
+        "text": "כתוב פעולה ששמה inList, המקבלת שרשרת lst ומספר x, ומחזירה true אם x מופיע בשרשרת, אחרת — false\nלדוגמה: עבור השרשרת שבציור השני של סעיף ב ו-x = 8 הפעולה תחזיר true"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "בניית שרשרת מהקלט, החלפת ערכים וחיפוש",
+    "topic": "list",
+    "mainClass": "ListTargil20",
+    "imports": [
+      "java.util.Scanner"
+    ],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "ListTargil20",
+        "isStatic": true,
+        "returnType": "Node<Integer>",
+        "methodName": "creatList",
+        "parameters": [],
+        "instructions": "כתוב פעולה ששמה creatList, שאינה מקבלת פרמטרים, הקולטת מספרים שלמים מהמשתמש ובונה מהם שרשרת חוליות, כך שהמספרים יופיעו בה לפי סדר הקליטה. הקליטה מסתיימת כשנקלט 999 (זקיף), שאינו נכנס לשרשרת. הפעולה מחזירה את השרשרת, או null אם המספר הראשון שנקלט הוא 999\nאין צורך להדפיס הודעה לפני הקליטה.\nלדוגמה, אם הקלט הוא:\n4 7 2 999\nהפעולה תחזיר את השרשרת שבציור",
+        "solution": "public static Node<Integer> creatList() {\n    Scanner in = new Scanner(System.in);\n    Node<Integer> first = null, last = null;\n    int val = in.nextInt();\n    while (val != 999) {\n        Node<Integer> node = new Node<Integer>(val);\n        if (first == null) {\n            first = node;   // החוליה הראשונה\n        } else {\n            last.setNext(node);   // בסוף השרשרת\n        }\n        last = node;\n        val = in.nextInt();\n    }\n    return first;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "ListTargil20",
+        "isStatic": true,
+        "returnType": "void",
+        "methodName": "listUpdate",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "lst"
+          },
+          {
+            "type": "int",
+            "name": "n1"
+          },
+          {
+            "type": "int",
+            "name": "n2"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה listUpdate, המקבלת שרשרת lst ושני מספרים n1 ו-n2, ומחליפה בשרשרת את כל המופעים של n1 ב-n2. הפעולה אינה מחזירה ערך.\nלדוגמה: עבור השרשרת שבציור ו-n1 = 5 ו-n2 = 0 השרשרת תיראה בסוף הפעולה כמו בציור השני.",
+        "solution": "public static void listUpdate(Node<Integer> lst, int n1, int n2) {\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        if (p.getValue() == n1) {\n            p.setValue(n2);\n        }\n    }\n}"
+      },
+      {
+        "label": "ג",
+        "kind": "method",
+        "className": "ListTargil20",
+        "isStatic": true,
+        "returnType": "boolean",
+        "methodName": "inList",
+        "parameters": [
+          {
+            "type": "Node<Integer>",
+            "name": "lst"
+          },
+          {
+            "type": "int",
+            "name": "x"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה inList, המקבלת שרשרת lst ומספר x, ומחזירה true אם x מופיע בשרשרת, אחרת — false\nלדוגמה: עבור השרשרת שבציור השני של סעיף ב ו-x = 8 הפעולה תחזיר true",
+        "solution": "public static boolean inList(Node<Integer> lst, int x) {\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        if (p.getValue() == x) {\n            return true;\n        }\n    }\n    return false;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "ListTargil20",
+        "code": "// השרשרת כטקסט, למשל 4 -> 7 -> null\npublic static String show(Node<Integer> lst) {\n    String s = \"\";\n    for (Node<Integer> p = lst; p != null; p = p.getNext()) {\n        s = s + p.getValue() + \" -> \";\n    }\n    return s + \"null\";\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "// כל בדיקה מזינה את הקלט בעצמה (System.setIn), כך ש-Scanner בפעולה קולט אותו בלי להקליד\nSystem.setIn(new java.io.ByteArrayInputStream(\"4\\n7\\n2\\n999\\n\".getBytes()));\nSystem.out.println(\"סעיף א: \" + show(creatList()));\nSystem.setIn(new java.io.ByteArrayInputStream(\"999\\n\".getBytes()));\nSystem.out.println(\"סעיף א, קלט שמתחיל ב-999: \" + show(creatList()));\nNode<Integer> lst = new Node<Integer>(5, new Node<Integer>(3, new Node<Integer>(5, new Node<Integer>(8))));\nlistUpdate(lst, 5, 0);\nSystem.out.println(\"סעיף ב: \" + show(lst));\nlistUpdate(lst, 9, 1);\nSystem.out.println(\"סעיף ב, 9 לא בשרשרת: \" + show(lst));\nSystem.out.println(\"סעיף ג: \" + inList(lst, 8) + \" \" + inList(lst, 5));",
+    "expectedOutput": "סעיף א: 4 -> 7 -> 2 -> null\nסעיף א, קלט שמתחיל ב-999: null\nסעיף ב: 0 -> 3 -> 0 -> 8 -> null\nסעיף ב, 9 לא בשרשרת: 0 -> 3 -> 0 -> 8 -> null\nסעיף ג: true false"
+  },
+  "csharp": {
+    "question": {
+      "intro": "בשאלה זו שרשרת חוליות של מספרים שלמים מיוצגת על ידי הפניה לחוליה הראשונה שלה (Node<int>). שרשרת ריקה — null",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה CreatList, שאינה מקבלת פרמטרים, הקולטת מספרים שלמים מהמשתמש (שורה לכל מספר, Console.ReadLine) ובונה מהם שרשרת חוליות, כך שהמספרים יופיעו בה לפי סדר הקליטה. הקליטה מסתיימת כשנקלט 999 (זקיף), שאינו נכנס לשרשרת. הפעולה מחזירה את השרשרת, או null אם המספר הראשון שנקלט הוא 999\nאין צורך להדפיס הודעה לפני הקליטה.\nלדוגמה, אם הקלט הוא:\n4 7 2 999\nהפעולה תחזיר את השרשרת שבציור",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                4,
+                7,
+                2
+              ],
+              "caption": "השרשרת שתוחזר"
+            }
+          ]
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה ListUpdate, המקבלת שרשרת lst ושני מספרים n1 ו-n2, ומחליפה בשרשרת את כל המופעים של n1 ב-n2. הפעולה אינה מחזירה ערך.\nלדוגמה: עבור השרשרת שבציור ו-n1 = 5 ו-n2 = 0 השרשרת תיראה בסוף הפעולה כמו בציור השני.",
+          "figures": [
+            {
+              "type": "list",
+              "values": [
+                5,
+                3,
+                5,
+                8
+              ],
+              "caption": "השרשרת lst לפני הפעולה"
+            },
+            {
+              "type": "list",
+              "values": [
+                0,
+                3,
+                0,
+                8
+              ],
+              "caption": "השרשרת אחרי listUpdate(lst, 5, 0)"
+            }
+          ]
+        },
+        {
+          "label": "ג",
+          "text": "כתוב פעולה ששמה InList, המקבלת שרשרת lst ומספר x, ומחזירה true אם x מופיע בשרשרת, אחרת — false\nלדוגמה: עבור השרשרת שבציור השני של סעיף ב ו-x = 8 הפעולה תחזיר true"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "בניית שרשרת מהקלט, החלפת ערכים וחיפוש",
+      "topic": "list",
+      "mainClass": "ListTargil20",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "ListTargil20",
+          "isStatic": true,
+          "returnType": "Node<int>",
+          "methodName": "CreatList",
+          "parameters": [],
+          "instructions": "כתוב פעולה ששמה CreatList, שאינה מקבלת פרמטרים, הקולטת מספרים שלמים מהמשתמש (שורה לכל מספר, Console.ReadLine) ובונה מהם שרשרת חוליות, כך שהמספרים יופיעו בה לפי סדר הקליטה. הקליטה מסתיימת כשנקלט 999 (זקיף), שאינו נכנס לשרשרת. הפעולה מחזירה את השרשרת, או null אם המספר הראשון שנקלט הוא 999\nאין צורך להדפיס הודעה לפני הקליטה.\nלדוגמה, אם הקלט הוא:\n4 7 2 999\nהפעולה תחזיר את השרשרת שבציור",
+          "solution": "public static Node<int> CreatList()\n{\n    Node<int> first = null, last = null;\n    int val = int.Parse(Console.ReadLine());\n    while (val != 999)\n    {\n        Node<int> node = new Node<int>(val);\n        if (first == null)\n        {\n            first = node;\n        }\n        else\n        {\n            last.SetNext(node);\n        }\n        last = node;\n        val = int.Parse(Console.ReadLine());\n    }\n    return first;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "ListTargil20",
+          "isStatic": true,
+          "returnType": "void",
+          "methodName": "ListUpdate",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "lst"
+            },
+            {
+              "type": "int",
+              "name": "n1"
+            },
+            {
+              "type": "int",
+              "name": "n2"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה ListUpdate, המקבלת שרשרת lst ושני מספרים n1 ו-n2, ומחליפה בשרשרת את כל המופעים של n1 ב-n2. הפעולה אינה מחזירה ערך.\nלדוגמה: עבור השרשרת שבציור ו-n1 = 5 ו-n2 = 0 השרשרת תיראה בסוף הפעולה כמו בציור השני.",
+          "solution": "public static void ListUpdate(Node<int> lst, int n1, int n2)\n{\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        if (p.GetValue() == n1)\n        {\n            p.SetValue(n2);\n        }\n    }\n}"
+        },
+        {
+          "label": "ג",
+          "kind": "method",
+          "className": "ListTargil20",
+          "isStatic": true,
+          "returnType": "bool",
+          "methodName": "InList",
+          "parameters": [
+            {
+              "type": "Node<int>",
+              "name": "lst"
+            },
+            {
+              "type": "int",
+              "name": "x"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה InList, המקבלת שרשרת lst ומספר x, ומחזירה true אם x מופיע בשרשרת, אחרת — false\nלדוגמה: עבור השרשרת שבציור השני של סעיף ב ו-x = 8 הפעולה תחזיר true",
+          "solution": "public static bool InList(Node<int> lst, int x)\n{\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        if (p.GetValue() == x)\n        {\n            return true;\n        }\n    }\n    return false;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "ListTargil20",
+          "code": "// השרשרת כטקסט, למשל 4 -> 7 -> null\npublic static string Show(Node<int> lst)\n{\n    string s = \"\";\n    for (Node<int> p = lst; p != null; p = p.GetNext())\n    {\n        s = s + p.GetValue() + \" -> \";\n    }\n    return s + \"null\";\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "// כל בדיקה מזינה את הקלט בעצמה (Console.SetIn), כך ש-Console.ReadLine בפעולה קולט אותו בלי להקליד\nConsole.SetIn(new System.IO.StringReader(\"4\\n7\\n2\\n999\\n\"));\nConsole.WriteLine(\"סעיף א: \" + Show(CreatList()));\nConsole.SetIn(new System.IO.StringReader(\"999\\n\"));\nConsole.WriteLine(\"סעיף א, קלט שמתחיל ב-999: \" + Show(CreatList()));\nNode<int> lst = new Node<int>(5, new Node<int>(3, new Node<int>(5, new Node<int>(8))));\nListUpdate(lst, 5, 0);\nConsole.WriteLine(\"סעיף ב: \" + Show(lst));\nListUpdate(lst, 9, 1);\nConsole.WriteLine(\"סעיף ב, 9 לא בשרשרת: \" + Show(lst));\nConsole.WriteLine(\"סעיף ג: \" + InList(lst, 8) + \" \" + InList(lst, 5));",
+      "expectedOutput": "סעיף א: 4 -> 7 -> 2 -> null\nסעיף א, קלט שמתחיל ב-999: null\nסעיף ב: 0 -> 3 -> 0 -> 8 -> null\nסעיף ב, 9 לא בשרשרת: 0 -> 3 -> 0 -> 8 -> null\nסעיף ג: True False"
+    },
+    "manual": true
+  }
+}
