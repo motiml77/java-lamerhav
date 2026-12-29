@@ -143,7 +143,9 @@ public final class VsDte {
             // Solution Explorer על התרגיל — רואים את כל הקבצים שלו; ואז חוזרים לקוד
             + "if($env:DSVIZ_SHOW -eq '1'){ try { $d.ExecuteCommand('View.SolutionExplorer') } catch {}; try { $d.ExecuteCommand('SolutionExplorer.SyncWithActiveDocument'); Write-Output 'TREE' } catch { Write-Output ('SYNC ' + $_) }; "
             + "try { Rt 5 $focus } catch {} }; "
-            + "try { $d.MainWindow.Activate() } catch {}; exit 0";
+            + "try { $d.MainWindow.Activate() } catch {}; "
+            // Visual Studio שעלה עכשיו אחרי עדכון שלו פותח באיחור את הדף "What's new" מעל הקוד — חוזרים לקובץ (רק מעל הדף הזה; לשונית אחרת — המשתמש בחר)
+            + "if($state -ne 'OURS'){ for($j=0; $j -lt 12; $j++){ Start-Sleep -Milliseconds 1500; try { if([string]$d.ActiveWindow.Caption -match '^What.s new'){ & $focus; Write-Output 'WHATS-NEW'; break } } catch {} } }; exit 0";
 
     /** הנתיב של הפרויקט ביחס לתיקיית הפתרון, עם \ — כמו ש-Visual Studio מזהה אותו (UniqueName / StartupProjects) */
     static String relative(Path sln, Path csproj) {

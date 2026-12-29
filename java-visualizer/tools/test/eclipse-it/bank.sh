@@ -83,6 +83,7 @@ check "^PREVIEW-INHERITANCE .*FIGURE classes Animal{String name | String getName
 check "^PREVIEW-TREE .*FIGURE tree \[\[8\], \[3\], \[10\], \[1\], \[6\], null, \[14\]\] \"העץ t\"" "ציור: עץ בינארי (לפי רמות, עם מקום ריק)"
 check "^PREVIEW-QUEUE .*FIGURE queue \[\[3\], \[8\], \[1\], \[6\]\]" "ציור: תור"
 check "^PREVIEW-LIST .*FIGURE list \[\[6\], \[2\], \[9\], \[3\]\]" "ציור: שרשרת חוליות"
+check "^RESTORE base=true mine=true tabs=Animal.java,Cat.java,Dog.java,Program.java active=Cat.java" "כל המחלקות נפתחות; מחלקת בסיס שנמחקה נוצרת שוב בדיוק כמו שהייתה, ומה שהתלמיד כתב נשאר"
 check "^DONE-LOOPS true" "V ירוק נשמר"
 check "^EMPTY-TOPIC true" "חיפוש בלי תוצאות — הודעה \"לא נמצאו שאלות\""
 check "^CREATED \[/Students/src/ex01_stacks/StackTargil1.java\]" "התרגיל נוצר בחבילה משלו (ex01_stacks) בלי שגיאות קומפילציה"

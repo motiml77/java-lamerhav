@@ -389,6 +389,27 @@ public class BankIt implements IApplication {
             }
             out.println("MEDIUM " + mid + " files=" + files3 + " marks=" + marks + " checks=" + checks + " helper=" + helper + " expected=" + expected);
         }
+        // הבסיס של תרגיל בכל פתיחה: מחלקת הבסיס נמחקה — "פתח את התרגיל" יוצר אותה שוב, מה שהתלמיד כתב נשאר, וכל המחלקות נפתחות
+        List<String> inh = ui(() -> (List<String>) handler.getMethod("createForTest", String.class, String.class).invoke(null, "inheritance-override-say", "Students"));
+        String animal = null, cat = null;
+        for (String f : inh) { if (f.endsWith("/Animal.java")) animal = f; if (f.endsWith("/Cat.java")) cat = f; }
+        final String fa = animal, fc = cat;
+        String animalText = read(fa), catText = read(fc).replaceFirst("\\}\\s*$", "    // mine\n}\n");
+        ui(() -> {
+            page().closeAllEditors(false);
+            ResourcesPlugin.getWorkspace().getRoot().getFile(new Path(fc)).setContents(new java.io.ByteArrayInputStream(catText.getBytes(StandardCharsets.UTF_8)), true, false, null);
+            ResourcesPlugin.getWorkspace().getRoot().getFile(new Path(fa)).delete(true, null);
+            handler.getMethod("openExistingForTest", IWorkbenchPage.class, String.class).invoke(null, page(), "inheritance-override-say");
+            return null;
+        });
+        sleep(1500);
+        IFile back = ResourcesPlugin.getWorkspace().getRoot().getFile(new Path(fa));
+        out.println("RESTORE base=" + (back.exists() && read(fa).equals(animalText)) + " mine=" + read(fc).equals(catText) + " tabs=" + ui(() -> {
+            java.util.TreeSet<String> t = new java.util.TreeSet<String>();
+            for (org.eclipse.ui.IEditorReference r : page().getEditorReferences()) t.add(r.getEditorInput().getName());
+            return String.join(",", t) + " active=" + page().getActiveEditor().getEditorInput().getName();
+        }));
+        shotWindow("bank-restore-workbench.png");
         out.println("PROGRESS-FILE " + new String(java.nio.file.Files.readAllBytes(new File(System.getProperty("dsviz.bankProgress")).toPath()), StandardCharsets.UTF_8).length());
     }
 

@@ -70,6 +70,9 @@ function Good([string]$id, [string]$dir) {
     $want = 'Animal.cs', 'Cat.cs', 'Dog.cs', 'Program.cs'
     Check "$id-files" (@($want | Where-Object { $o.docs -notcontains $_ }).Count -eq 0) 'כל המחלקות פתוחות: Animal, Cat, Dog, Program' ($o.docs -join ',')
     Check "$id-active" ($o.active -eq 'Cat.cs') 'הקובץ של הסעיף (Cat.cs) הוא הפעיל' $o.active
+    # מה באמת מוצג: הלשונית הפעילה (הדף What's new של Visual Studio לא מסתיר את הקוד)
+    $top = ''; for ($t = 0; $t -lt 12; $t++) { try { $top = [string]$o.dte.ActiveWindow.Caption } catch { }; if ($top -match '^Cat') { break }; Start-Sleep 2 }
+    Check "$id-front" ($top -match '^Cat') 'הקוד של Cat.cs הוא מה שרואים על המסך' $top
     Check "$id-startup" ($o.startup -eq "Exercises\$name\$name.csproj") "פרויקט ההרצה הוא $name" $o.startup
     # הקובץ שייך לפרויקט (ולא Miscellaneous Files), וב-Solution Explorer רואים את כל המחלקות
     # (מאפיינים של פרויקט C# ריקים ב-PowerShell בקריאה רגילה — קוראים דרך IDispatch, כמו ב-VsDte)
