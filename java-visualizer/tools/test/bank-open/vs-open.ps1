@@ -82,7 +82,7 @@ function Good([string]$id, [string]$dir) {
     # הקובץ שייך לפרויקט (ולא Miscellaneous Files), וב-Solution Explorer רואים את כל המחלקות
     # (מאפיינים של פרויקט C# לא נקראים ב-PowerShell — דרך ההגדרות של EnvDTE שבאות עם Visual Studio)
     $owner = ''
-    for ($t = 0; $t -lt 10 -and -not $owner; $t++) { try { $pr = $o.dte.Solution.FindProjectItem((Join-Path $dir 'Animal.cs')).ContainingProject; $owner = [string][EnvDTE.Project].InvokeMember('UniqueName', [Reflection.BindingFlags]::GetProperty, $null, $pr, $null) } catch { $err = "$_" }; if (-not $owner) { Start-Sleep 2 } }
+    for ($t = 0; $t -lt 10 -and -not $owner; $t++) { try { $err = ''; $it = $o.dte.Solution.FindProjectItem((Join-Path $dir 'Animal.cs')); $pr = [EnvDTE.ProjectItem].InvokeMember('ContainingProject', [Reflection.BindingFlags]::GetProperty, $null, $it, $null); $owner = [string][EnvDTE.Project].InvokeMember('UniqueName', [Reflection.BindingFlags]::GetProperty, $null, $pr, $null) } catch { $err = "$_" }; if (-not $owner) { Start-Sleep 2 } }
     Check "$id-project" ($owner -eq "Exercises\$name\$name.csproj") 'Animal.cs הוא חלק מהפרויקט (לא Miscellaneous Files)' "'$owner' $err"
     $tree = @()
     for ($t = 0; $t -lt 8; $t++) { $tree = @(VsElements $o.pid | Where-Object { (ElType $_) -match 'TreeItem' } | ForEach-Object { ElName $_ }); if (@($want | Where-Object { $w = $_; -not ($tree -match [regex]::Escape($w)) }).Count -eq 0) { break }; Start-Sleep 3 }
