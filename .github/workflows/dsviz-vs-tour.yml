@@ -1,0 +1,50 @@
+# צילומים אמיתיים מ-Visual Studio 2026 לסרטון ההדרכה "תרגיל עם כמה מחלקות" (help/vs/g.mp4) — tools/test/windows-vs-toolbar/vs-tour-files.ps1
+name: DSViz tutorial shots (files)
+on:
+  push:
+    branches: [release/public-all]
+    paths:
+      - '.github/workflows/dsviz-vs-tour.yml'
+      - 'java-visualizer/tools/test/windows-vs-toolbar/vs-tour-files.ps1'
+  workflow_dispatch:
+concurrency:
+  group: dsviz-vs-tour-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - shell: pwsh
+        run: |
+          $errs = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/java-visualizer/tools/test/windows-vs-toolbar/vs-tour-files.ps1", [ref]$null, [ref]$errs)
+          foreach ($e in $errs) { Write-Host ("{0}: {1}" -f $e.Extent.StartLineNumber, $e.Message) }
+          exit @($errs).Count
+      - working-directory: java-visualizer
+        run: |
+          sh tools/build-lib.sh
+          SKIP_BANK_CHECK=1 sh tools/build-bank-vs.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: tour-jar, path: java-visualizer/build/lab-vs/dsviz-bank-vs.jar, retention-days: 3 }
+  tour:
+    needs: jar
+    runs-on: windows-2025
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: tour-jar, path: tour-jar }
+      - name: צילומים
+        shell: powershell
+        run: |
+          & "$env:GITHUB_WORKSPACE\java-visualizer\tools\test\windows-vs-toolbar\vs-tour-files.ps1" -Setup "$env:GITHUB_WORKSPACE\java-visualizer\release\DSViz-Setup.exe" -Out "$env:GITHUB_WORKSPACE\tour" -Harness "$env:GITHUB_WORKSPACE\java-visualizer\tutorials\harness" -BankJar "$env:GITHUB_WORKSPACE\tour-jar\dsviz-bank-vs.jar"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tour, path: tour, retention-days: 14 }
