@@ -727,6 +727,7 @@ final class BankVsFloat {
             return;
         }
         File dir = projects.get(projects.size() - 1);
+        BankVs.restore(q, dir);   // המחלקה נמחקה? — היא נוצרת שוב, ואז יש לאן לקפוץ
         File file = new File(dir, t.className + BankVs.ext());
         if (!file.isFile()) {
             File[] cs = dir.listFiles((d, n) -> n.endsWith(BankVs.ext()));

@@ -382,6 +382,8 @@ public final class BankVs {
      * ב-IntelliJ — בקובץ, ואז רענון. אחר כך הקובץ נפתח בשורה שמתחת ל"כאן עונים סעיף ב'". מחזיר הודעה למשתמש אם משהו לא הצליח, או null.
      */
     static String prepare(BankStore.Question q, AiScaffold.Task t) {
+        List<File> made = projects(q);
+        if (!made.isEmpty()) restore(q, made.get(made.size() - 1));
         Map<String, File> files = classFiles(q);
         if (files.isEmpty()) return "עוד אין תרגיל מהשאלה — יוצרים אותו בחלון \"מאגר תרגילים\" (\"צור תרגיל\").";
         AiScaffold.Exercise full = AiScaffold.read(Json.obj(Json.parse(Json.write(q.exercise))));
@@ -461,10 +463,11 @@ public final class BankVs {
      * 0 — נעשה; 2 — הקובץ לא פתוח ב-Visual Studio; אחר — לא הצליח (ואז כותבים את הקובץ עצמו).
      */
     static int vsDocument(String action, File f, String edits) {
-        String ps = "$ErrorActionPreference='Stop'; $d=$null; "
-                + "foreach($p in 'VisualStudio.DTE.18.0','VisualStudio.DTE.17.0','VisualStudio.DTE'){ try { $d=[Runtime.InteropServices.Marshal]::GetActiveObject($p); break } catch {} }; "
-                + "if(-not $d){ exit 3 }; $want=[IO.Path]::GetFullPath($env:DSVIZ_FILE); $doc=$null; "
-                + "for($i=0; $i -lt 10 -and -not $doc; $i++){ try { foreach($x in $d.Documents){ if([IO.Path]::GetFullPath($x.FullName) -ieq $want){ $doc=$x } }; break } catch { Start-Sleep -Milliseconds 1000 } }; "
+        String ps = VsDte.ROT   // הקובץ יכול להיות פתוח בכל אחד מחלונות Visual Studio
+                + "$want=[IO.Path]::GetFullPath($env:DSVIZ_FILE); $doc=$null; "
+                + "for($i=0; $i -lt 10 -and -not $doc; $i++){ $all=@([DsRot]::Dtes()); if($all.Count -eq 0){ exit 3 }; $busy=$false; "
+                + "foreach($d in $all){ try { foreach($x in $d.Documents){ if([IO.Path]::GetFullPath($x.FullName) -ieq $want){ $doc=$x } } } catch { $busy=$true } }; "
+                + "if($doc -or -not $busy){ break }; Start-Sleep -Milliseconds 1000 }; "
                 + "if(-not $doc){ exit 2 }; "
                 + "if($env:DSVIZ_ACTION -eq 'save'){ if(-not $doc.Saved){ $doc.Save() }; exit 0 }; "
                 + "$td=$doc.Object('TextDocument'); "
@@ -907,108 +910,125 @@ public final class BankVs {
 
     // ------------------------------------------------------------------ Visual Studio
 
-    private static String devenv;
-
-    /** devenv.exe של Visual Studio (vswhere), או null */
-    static String devenv() {
-        if (devenv != null) return devenv.isEmpty() ? null : devenv;
-        devenv = "";
-        String pf = System.getenv("ProgramFiles(x86)");
-        if (pf == null) return null;
-        File vswhere = new File(pf, "Microsoft Visual Studio\\Installer\\vswhere.exe");
-        if (!vswhere.isFile()) return null;
-        String[] out = ExercisePipeline.exec(java.util.Arrays.asList(vswhere.getPath(), "-latest", "-products", "*", "-property", "productPath"), null, 20);
-        if (out != null && new File(out[0].trim()).isFile()) devenv = out[0].trim();
-        return devenv.isEmpty() ? null : devenv;
-    }
-
     static boolean vsRunning() {
         String[] out = ExercisePipeline.exec(java.util.Arrays.asList("tasklist", "/FI", "IMAGENAME eq devenv.exe", "/NH"), null, 15);
         return out != null && out[0].toLowerCase().contains("devenv.exe");
     }
 
-    /** הפתרון ב-Visual Studio: אם Visual Studio לא פתוח — פותחים אותו עם הפתרון; אם פתוח — הוא יציע Reload לבד */
-    static void openSolution() {
-        if (bridged()) {
-            bridge("REFRESH", root.toString());
-            return;
-        }
-        Path sln = CsSolution.solution(root);
-        if (sln == null) return;
-        opened.add("SLN " + sln);
-        if (Boolean.getBoolean("dsviz.noOpen") || vsRunning()) return;
-        String dv = devenv();
-        try {
-            if (dv != null) new ProcessBuilder(dv, sln.toString()).start();
-            else if (java.awt.Desktop.isDesktopSupported()) java.awt.Desktop.getDesktop().open(sln.toFile());
-        } catch (IOException ignored) {
-            // לא נפתח — הפרויקט בכל זאת בפתרון
-        }
-    }
-
-    /** פותח קובץ ב-Visual Studio שכבר פתוח (devenv /edit), והסמן בשורה (מ-1) */
-    static void openFile(File f, int line) {
-        opened.add("FILE " + f.getName() + ":" + line);
-        if (bridged()) {
-            bridge("OPEN", f.getAbsolutePath(), String.valueOf(line));
-            return;
-        }
-        if (Boolean.getBoolean("dsviz.noOpen")) return;
-        // ברקע — כדי שהחלונות לא ייתקעו בזמן ש-Visual Studio עסוק
-        Thread t = new Thread(() -> {
-            // Visual Studio כבר פתוח: פותחים את הקובץ בו (DTE) — devenv /edit פותח לפעמים Visual Studio נוסף כשהפתוח עסוק
-            if (vsRunning() && openInRunningVs(f, line)) return;
-            String dv = devenv();
-            try {
-                if (dv != null) {
-                    List<String> cmd = new ArrayList<String>(java.util.Arrays.asList(dv, "/edit", f.getPath()));
-                    if (line > 0) {
-                        cmd.add("/command");
-                        cmd.add("Edit.GoTo " + line);
-                    }
-                    new ProcessBuilder(cmd).start();
-                } else if (java.awt.Desktop.isDesktopSupported()) java.awt.Desktop.getDesktop().open(f);
-            } catch (IOException ignored) {
-                // לא נפתח
+    /**
+     * פתיחה של תרגיל — אחרי "צור תרגיל", וגם "פתח את התרגיל": קודם משלימים מה שחסר (restore), ואז נפתחים כל הקבצים של התרגיל — מחלקת
+     * הבסיס, היורשות ו-Main — והקובץ של הסעיף אחרון, פעיל, עם הסמן בשורה line. focus == null — הקובץ של הסעיף הראשון.
+     * ב-Visual Studio: בתוך הפתרון של התרגילים (VsDte.openExercise), גם כשהוא סגור / פתוח על משהו אחר.
+     */
+    static void openExercise(java.awt.Component parent, BankStore.Question q, File focus, int line) {
+        List<File> projects = projects(q);
+        if (projects.isEmpty()) return;
+        File dir = projects.get(projects.size() - 1);
+        List<String> made = restore(q, dir);
+        List<File> files = new ArrayList<File>(classFiles(q).values());
+        if (focus == null || !focus.isFile()) {
+            focus = null;
+            AiScaffold.Exercise ex = AiScaffold.read(Json.obj(Json.parse(Json.write(q.exercise))));
+            for (AiScaffold.Task t : ex.tasks) {
+                File f = new File(dir, t.className + ext());
+                if (focus == null && f.isFile() && methodLine(f, t.methodName) > 0) {
+                    focus = f;
+                    line = methodLine(f, t.methodName);
+                }
             }
-        }, "dsviz-open");
-        t.setDaemon(true);
-        t.start();
+            if (focus == null && !files.isEmpty()) {
+                focus = files.get(0);
+                line = 1;
+            }
+        }
+        if (focus == null) return;
+        // הסדר: שאר המחלקות, Main ליד הקובץ של הסעיף, ובסוף הקובץ של הסעיף
+        java.util.Collections.reverse(files);
+        files.remove(focus);
+        open(dir, files, focus, line, true);
+        if (!made.isEmpty())
+            RtlDialog.show(parent, title(), RtlDialog.Kind.OK, "השלמנו קבצים שהיו חסרים בתרגיל", String.join(", ", made) + "\nמה שכתבת בשאר הקבצים לא השתנה.");
     }
 
     /**
-     * פותח את הקובץ ב-Visual Studio שכבר פתוח, דרך האוטומציה שלו (DTE, ב-PowerShell): הקובץ נפתח באותו חלון, הסמן בשורה,
-     * ו-Visual Studio עולה מקדימה; והפרויקט של הקובץ נהיה ה-Startup Project (כדי ש"הרצה ויזואלית" בסרגל תריץ את התרגיל). כש-Visual Studio עסוק ("Working on it") הוא דוחה את הקריאה — מנסים שוב כמה פעמים.
-     * מחזיר false אם לא הצליח (ואז devenv /edit).
+     * הבסיס של התרגיל, לפני כל פתיחה: כל המחלקות שהשאלה נותנת (קובץ שנמחק / לא נוצר — נוצר שוב, רק הוא), וב-C# גם תיקיית התרגילים (הספרייה,
+     * Directory.Build.props, הפתרון) והפרויקט (‎.csproj‎, הפרופילים). הרישום בפתרון — ב-open, ברקע. מחזיר את שמות קובצי הקוד שהושלמו.
      */
-    static boolean openInRunningVs(File f, int line) {
-        String ps = "$ErrorActionPreference='Stop'; $d=$null; "
-                + "foreach($p in 'VisualStudio.DTE.18.0','VisualStudio.DTE.17.0','VisualStudio.DTE'){ try { $d=[Runtime.InteropServices.Marshal]::GetActiveObject($p); break } catch {} }; "
-                + "if(-not $d){ exit 3 }; "
-                + "for($i=0; $i -lt 15; $i++){ try { "
-                + "$null=$d.ItemOperations.OpenFile($env:DSVIZ_FILE); "
-                + "if([int]$env:DSVIZ_LINE -gt 0){ $d.ActiveDocument.Selection.GotoLine([int]$env:DSVIZ_LINE, $true) }; "
-                + "$d.MainWindow.Activate(); break } catch { Start-Sleep -Milliseconds 1500 } }; if($i -ge 15){ exit 4 }; "
-                // התרגיל = הפרויקט שמריצים (Startup Project): הכפתור "הרצה ויזואלית" בסרגל של Visual Studio מריץ אותו מיד.
-                // שתי דרכים (מאפיין הפתרון StartupProject, ו-StartupProjects), ובודקים שזה נקלט
-                // ב-PowerShell פרויקטי C# של Visual Studio מגיעים בלי שם (Name ריק) — לכן לא מחפשים אותם: קובעים לפי הנתיב של
-                // הפרויקט בפתרון (Exercises\\Ex01_Stacks\\Ex01_Stacks.csproj — כמו UniqueName), בשתי דרכים, ובודקים שנקלט
-                + "if(-not $env:DSVIZ_REL){ exit 0 }; "
-                + "for($j=0; $j -lt 20; $j++){ try { "
-                + "try { $d.Solution.SolutionBuild.StartupProjects=$env:DSVIZ_REL } catch { Write-Output ('SB1 ' + $_) }; "
-                + "$now=(@($d.Solution.SolutionBuild.StartupProjects) -join ','); "
-                + "if($now -notlike ('*' + $env:DSVIZ_PROJECT + '*')){ try { $d.Solution.Properties.Item('StartupProject').Value=$env:DSVIZ_PROJECT } catch { Write-Output ('PROP ' + $_) }; $now=(@($d.Solution.SolutionBuild.StartupProjects) -join ',') }; "
-                + "if($now -notlike ('*' + $env:DSVIZ_PROJECT + '*')){ try { $d.Solution.SolutionBuild.StartupProjects=[object[]]@($env:DSVIZ_REL) } catch { Write-Output ('SB2 ' + $_) }; $now=(@($d.Solution.SolutionBuild.StartupProjects) -join ',') }; "
-                + "Write-Output ('STARTUP ' + $env:DSVIZ_REL + ' -> ' + $now); if($now -like ('*' + $env:DSVIZ_PROJECT + '*')){ exit 0 } "
-                + "} catch { Write-Output ('START ' + $_) }; Start-Sleep -Milliseconds 1500 }; exit 0";
-        File dir = f.getAbsoluteFile().getParentFile();
-        String rel = "";
-        Path sln = root == null ? null : CsSolution.solution(root);
-        if (dir != null && sln != null && new File(dir, dir.getName() + ".csproj").isFile())
-            rel = slnRelative(sln, new File(dir, dir.getName() + ".csproj").toPath());
-        int code = powershell(ps, 75, "DSVIZ_FILE", f.getAbsolutePath(), "DSVIZ_LINE", String.valueOf(line), "DSVIZ_PROJECT", dir == null ? "" : dir.getName(), "DSVIZ_REL", rel);
-        opened.add("DTE " + code);
-        return code == 0;
+    static List<String> restore(BankStore.Question q, File dir) {
+        List<String> made = new ArrayList<String>();
+        Map<String, String> texts = new java.util.LinkedHashMap<String, String>();
+        File[] now = dir.listFiles((d, n) -> n.endsWith(ext()));
+        if (now == null) return made;
+        for (File f : now) if (f.length() > 0) texts.put(f.getName().substring(0, f.getName().length() - ext().length()), read(f));
+        for (Map.Entry<String, String> m : BankSections.missing(q.exercise, dir.getName(), texts, !ij).entrySet()) {
+            File f = new File(dir, m.getKey() + ext());
+            try {
+                String code = !ij ? "\uFEFF" + BankSections.noMarks(m.getValue()) : BankSections.noMarks(m.getValue());
+                Files.write(f.toPath(), code.getBytes(StandardCharsets.UTF_8));
+                made.add(f.getName());
+            } catch (IOException e) {
+                opened.add("RESTORE-FAILED " + f.getName() + " " + e.getMessage());
+            }
+        }
+        if (!ij) CsSolution.repair(root);
+        if (!made.isEmpty()) opened.add("RESTORED " + String.join(",", made));
+        return made;
+    }
+
+    /** פותח קובץ אחד של תרגיל ("לפעולה של סעיף א", "הכן סעיף ב") — באותה דרך, בתוך הפתרון — והסמן בשורה (מ-1) */
+    static void openFile(File f, int line) {
+        open(f.getAbsoluteFile().getParentFile(), new ArrayList<File>(), f, line, false);
+    }
+
+    private static void open(File dir, List<File> others, File focus, int line, boolean showTree) {
+        for (File f : others) opened.add("FILE " + f.getName());
+        opened.add("FILE " + focus.getName() + ":" + line);
+        if (csBridge) ensureProject(dir);   // VS Code: בלי Visual Studio — הרישום ישר בקובץ
+        if (bridged()) {
+            if (showTree) bridge("REFRESH", root.toString());
+            for (File f : others) bridge("OPEN", f.getAbsolutePath(), "0");
+            bridge("OPEN", focus.getAbsolutePath(), String.valueOf(line));
+            return;
+        }
+        if (Boolean.getBoolean("dsviz.noOpen") || !windows()) {
+            ensureProject(dir);
+            return;
+        }
+        // ברקע, בתור — כדי שהחלונות לא ייתקעו בזמן ש-Visual Studio עולה או עסוק, ושתי פתיחות לא יפתחו שני Visual Studio
+        OPENER.execute(() -> {
+            ensureProject(dir);
+            Path sln = CsSolution.solution(root);
+            Path csproj = dir.toPath().resolve(dir.getName() + ".csproj");
+            boolean ok = sln != null && VsDte.openExercise(sln, csproj, others, focus, line, showTree);
+            opened.add("DTE " + (ok ? 0 : 1));
+            if (ok) return;
+            // בלי האוטומציה (חסומה במחשב): לפחות הפתרון, ולא קובץ בודד בלי הפרויקט
+            try {
+                String dv = VsDte.devenv();
+                if (dv != null && sln != null && !vsRunning()) new ProcessBuilder(dv, sln.toString()).start();
+                else if (dv != null) new ProcessBuilder(dv, "/edit", focus.getPath()).start();
+                else if (java.awt.Desktop.isDesktopSupported()) java.awt.Desktop.getDesktop().open((sln != null ? sln.toFile() : focus));
+            } catch (IOException ignored) {
+                // לא נפתח
+            }
+        });
+    }
+
+    private static final java.util.concurrent.ExecutorService OPENER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "dsviz-open");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** ‎.csproj‎, הפרופילים והרישום בפתרון של פרויקט שבתוך Exercises — מה שחסר נוצר */
+    private static void ensureProject(File dir) {
+        try {
+            if (!dir.getAbsoluteFile().getParentFile().equals(CsSolution.exercisesDir(root).toFile().getAbsoluteFile())) return;
+            List<String> made = CsSolution.ensureProject(root, dir.getName());
+            if (!made.isEmpty()) opened.add("PROJECT " + String.join(",", made));
+        } catch (IOException e) {
+            opened.add("PROJECT-FAILED " + e.getMessage());
+        }
     }
 
     /**
@@ -1029,10 +1049,7 @@ public final class BankVs {
         if (bridged() || Boolean.getBoolean("dsviz.noOpen") || !windows() || sln == null || !vsRunning()) return false;
         String name = action.equals("add") ? new File(arg).getName().replaceFirst("\\.csproj$", "") : arg;
         // אחרי השמירה בודקים את קובץ ה-.sln עצמו: הפרויקט באמת נוסף / יצא. לא — קוד 6, ואז משנים את הקובץ בעצמנו
-        String ps = "$ErrorActionPreference='Stop'; $d=$null; "
-                + "foreach($p in 'VisualStudio.DTE.18.0','VisualStudio.DTE.17.0','VisualStudio.DTE'){ try { $d=[Runtime.InteropServices.Marshal]::GetActiveObject($p); break } catch {} }; "
-                + "if(-not $d){ Write-Output 'NO-DTE'; exit 3 }; "
-                + "$sln=[IO.Path]::GetFullPath($env:DSVIZ_SLN); "
+        String ps = VsDte.FIND   // בכל חלונות Visual Studio הפתוחים — זה שהפתרון פתוח בו
                 + "for($i=0; $i -lt 20; $i++){ try { "
                 + "if(-not $d.Solution.IsOpen){ Write-Output 'NOT-OPEN'; exit 5 }; "
                 + "if([IO.Path]::GetFullPath($d.Solution.FullName) -ne $sln){ Write-Output ('OTHER ' + $d.Solution.FullName); exit 5 }; "

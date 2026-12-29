@@ -192,18 +192,18 @@ public final class CsTool {
             Path file = CsProject.write(root, f.options.className, f.code);
             Path sln = CsProject.solution(root);
             boolean opened = false;
-            if (added[0] && sln != null) {
+            if (sln != null && il.lamerhav.dsviz.VsDte.enabled() && open) {
                 Path csproj = CsProject.exercisesDir(root).resolve(f.options.className).resolve(f.options.className + ".csproj");
                 int line = 1, n = 0;
                 for (String l : java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8)) {   // הסמן במקום ש"כאן כותבים את הפתרון"
                     n++;
                     if (l.contains("TODO")) { line = n; break; }
                 }
-                opened = il.lamerhav.dsviz.VsDte.open(file.toFile(), line, sln, csproj);
+                opened = il.lamerhav.dsviz.VsDte.openExercise(sln, csproj, null, file.toFile(), line, true);
             }
-            if (added[0]) {
+            if (added[0] || opened) {
                 RtlDialog.show(null, "תרגיל חדש — C#", RtlDialog.Kind.OK, "התרגיל " + f.options.className + " נוצר",
-                        "הוא נוסף לפתרון שפתוח ב-Visual Studio, והוא פרויקט ההרצה.\n"
+                        "הוא בפתרון שפתוח ב-Visual Studio, והוא פרויקט ההרצה.\n"
                         + (opened ? "הקובץ כבר פתוח — כותבים במקום המסומן.\n" : "פותחים את Program.cs וכותבים במקום המסומן.\n")
                         + "מריצים: הכפתור \"הרצה ויזואלית\" בסרגל של DSViz, או הכפתור הירוק.");
             } else {

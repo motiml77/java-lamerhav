@@ -125,6 +125,33 @@ final class BankSections {
         return n;
     }
 
+    /**
+     * מה חסר בתרגיל שכבר נוצר: שם מחלקה → הקוד שלה, בדיוק כמו שנוצר מהשאלה (מחלקת הבסיס, יורשת, Main...). texts — כל קובצי הקוד שבתיקייה
+     * עכשיו (שם הקובץ בלי הסיומת → תוכן). מחלקה שיש לה קובץ, או שמוגדרת בקובץ אחר (התלמיד העביר אותה), לא חסרה — שום דבר לא נדרס.
+     * הסעיפים: עד האחרון שכבר יש ממנו משהו בקוד (הפעולה, או השורות שלו ב-main), ולפחות סעיף א.
+     */
+    static LinkedHashMap<String, String> missing(Map<String, Object> exercise, String pkg, Map<String, String> texts, boolean cs) {
+        LinkedHashMap<String, String> out = new LinkedHashMap<String, String>();
+        AiScaffold.Exercise full = AiScaffold.read(Json.obj(Json.parse(Json.write(exercise))));
+        int n = 1;
+        for (int i = 0; i < full.tasks.size(); i++) {
+            AiScaffold.Task t = full.tasks.get(i);
+            String own = texts.get(t.className);
+            if (own != null && methodAt(own, full, t) != null) n = i + 1;
+        }
+        Map<String, Object> raw = firstSections(exercise, n);
+        AiScaffold.Exercise now = AiScaffold.read(Json.obj(Json.parse(Json.write(raw))));
+        for (AiScaffold.GeneratedFile g : AiScaffold.build(now, pkg, new ArrayList<String>())) {
+            if (texts.containsKey(g.className)) continue;
+            Pattern def = Pattern.compile("(?m)^\\s*(?:(?:public|internal|private|static|abstract|sealed|final|partial)\\s+)*(?:class|interface|enum|record|struct)\\s+" + Pattern.quote(g.className) + "\\b");
+            boolean elsewhere = false;
+            for (String t : texts.values()) elsewhere |= def.matcher(t).find();
+            if (elsewhere) continue;
+            out.put(g.className, full.tasks.size() > 1 ? markSections(g.code, full.tasks.get(0), cs) : g.code);
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ הוספת סעיף לקובץ
 
     /** הוספה אחת: טקסט שנכנס במקום (offset) בטקסט המקורי */

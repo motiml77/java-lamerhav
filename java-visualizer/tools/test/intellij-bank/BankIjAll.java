@@ -101,7 +101,7 @@ public final class BankIjAll {
 
         // 2. הגשר
         bridged.clear();
-        BankVs.openSolution();
+        BankVs.bridge("REFRESH", BankVs.root.toString());
         BankStore.Question q1 = find("queue-sum-even");
         File d1 = BankVs.projects(q1).get(0);
         AiScaffold.Task t1 = AiScaffold.read(q1.exercise).tasks.get(0);

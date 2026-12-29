@@ -80,9 +80,12 @@ public final class CsSolution {
      * את כל התבנית. קבצים שכבר קיימים (העבודה של התלמיד) לא נדרסים. לא זורק; אם אין תבנית / אין הרשאה — לא עושה כלום.
      */
     public static void repair(Path root) {
-        if (root == null || check(root) == null) return;
+        if (root == null || check(root) == null && solution(root) != null) return;
         Path t = template();
-        if (t == null) return;
+        if (t == null) {
+            if (check(root) == null) newSolution(root);
+            return;
+        }
         try {
             Files.createDirectories(root);
             boolean whole = solution(root) == null;
@@ -103,6 +106,47 @@ public final class CsSolution {
         } catch (Exception ignored) {
             // נשארת ההודעה של check
         }
+        newSolution(root);
+        // הפתרון היה חסר ונוצר מחדש: התרגילים שכבר בתיקייה חוזרים אליו
+        java.io.File[] ex = exercisesDir(root).toFile().listFiles();
+        if (ex != null) for (java.io.File d : ex) if (new java.io.File(d, d.getName() + ".csproj").isFile()) try { ensureProject(root, d.getName()); } catch (IOException ignored) { /* נשאר בתיקייה */ }
+    }
+
+    /** אין בתיקייה שום פתרון (וגם לא בתבנית) — פתרון ריק, כדי שלפרויקטים יהיה לאן להצטרף */
+    private static void newSolution(Path root) {
+        if (!Files.isDirectory(root) || solution(root) != null) return;
+        try {
+            Files.write(root.resolve("DataStructures-CS.sln"), ("\r\nMicrosoft Visual Studio Solution File, Format Version 12.00\r\n# Visual Studio Version 17\r\n"
+                    + "Global\r\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\r\n\t\tDebug|Any CPU = Debug|Any CPU\r\n\t\tRelease|Any CPU = Release|Any CPU\r\n\tEndGlobalSection\r\n"
+                    + "\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\r\n\tEndGlobalSection\r\nEndGlobal\r\n").getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
+            // אין הרשאה — ההודעה תגיע מהכתיבה הבאה
+        }
+    }
+
+    /**
+     * לפני כל פתיחה של תרגיל: הבסיס של הפרויקט קיים — ‎.csproj‎, ‏Properties\launchSettings.json, והרישום בפתרון. מה שחסר נוצר; מה שקיים
+     * לא משתנה. מחזיר את מה שהושלם (לבדיקות ולהודעה).
+     */
+    public static java.util.List<String> ensureProject(Path root, String name) throws IOException {
+        java.util.List<String> made = new java.util.ArrayList<>();
+        Path dir = exercisesDir(root).resolve(name), proj = dir.resolve(name + ".csproj"), launch = dir.resolve("Properties").resolve("launchSettings.json");
+        if (!Files.isDirectory(dir)) return made;
+        if (!Files.exists(proj) || Files.size(proj) == 0) {
+            Files.write(proj, csproj(name).getBytes(StandardCharsets.UTF_8));
+            made.add(name + ".csproj");
+        }
+        if (!Files.exists(launch) || Files.size(launch) == 0) {
+            Files.createDirectories(launch.getParent());
+            Files.write(launch, LAUNCH.getBytes(StandardCharsets.UTF_8));
+            made.add("launchSettings.json");
+        }
+        Path sln = solution(root);
+        if (sln != null && !new String(Files.readAllBytes(sln), StandardCharsets.UTF_8).contains("= \"" + name + "\",")) {
+            if (openIde == null || !openIde.test(sln, proj)) register(sln, name, "Exercises\\" + name + "\\" + name + ".csproj");
+            made.add(sln.getFileName().toString());
+        }
+        return made;
     }
 
     /** כמו check, אבל קודם מנסה להשלים את מה שחסר מההתקנה (repair) */

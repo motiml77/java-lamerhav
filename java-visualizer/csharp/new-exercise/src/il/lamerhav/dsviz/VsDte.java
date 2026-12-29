@@ -22,21 +22,26 @@ public final class VsDte {
         return windows() && !Boolean.getBoolean("dsviz.noOpen");
     }
 
-    /** מחפש ב-Running Object Table את כל מופעי Visual Studio ($d = זה שהפתרון שלו הוא DSVIZ_SLN) */
-    private static final String FIND = "$ErrorActionPreference='Stop'; "
+    /** Add-Type של DsRot: Dtes() — כל מופעי Visual Studio הפתוחים (Running Object Table); Pids() — מספרי התהליכים שלהם, באותו סדר */
+    static final String ROT = "$ErrorActionPreference='Stop'; "
             + "Add-Type -TypeDefinition 'using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Runtime.InteropServices.ComTypes; "
             + "public static class DsRot { "
             + "[DllImport(\"ole32.dll\")] static extern int GetRunningObjectTable(int r, out IRunningObjectTable t); "
-            + "[DllImport(\"ole32.dll\")] static extern int CreateBindCtx(int r, out IBindCtx c); "
-            + "public static List<object> Dtes() { List<object> res = new List<object>(); IRunningObjectTable rot; "
+            + "[DllImport(\"ole32.dll\")] static extern int CreateBindCtx(int r, out IBindCtx c); static List<int> pids = new List<int>(); "
+            + "public static List<int> Pids() { return pids; } "
+            + "public static List<object> Dtes() { List<object> res = new List<object>(); pids = new List<int>(); IRunningObjectTable rot; "
             + "if (GetRunningObjectTable(0, out rot) != 0) return res; IEnumMoniker en; rot.EnumRunning(out en); en.Reset(); IMoniker[] m = new IMoniker[1]; "
             + "while (en.Next(1, m, IntPtr.Zero) == 0) { IBindCtx c; CreateBindCtx(0, out c); string n; m[0].GetDisplayName(c, null, out n); "
-            + "if (n != null && n.StartsWith(\"!VisualStudio.DTE\")) { object o; if (rot.GetObject(m[0], out o) == 0 && o != null) res.Add(o); } } return res; } }'; "
+            + "if (n != null && n.StartsWith(\"!VisualStudio.DTE\")) { object o; if (rot.GetObject(m[0], out o) == 0 && o != null) { int k; int.TryParse(n.Substring(n.LastIndexOf((char)58) + 1), out k); "
+            + "pids.Add(k); res.Add(o); } } } return res; } }'; ";
+
+    /** מחפש ב-Running Object Table את כל מופעי Visual Studio ($d = זה שהפתרון שלו הוא DSVIZ_SLN) */
+    static final String FIND = ROT
             + "$sln=[IO.Path]::GetFullPath($env:DSVIZ_SLN); $d=$null; "
             // כש-Visual Studio עסוק ("Working on it") הוא דוחה את הקריאה — מנסים שוב; אין אף Visual Studio פתוח — מיד
-            + "for($i=0; $i -lt 6 -and -not $d; $i++){ $all=@([DsRot]::Dtes()); if($all.Count -eq 0){ break }; "
-            + "foreach($o in $all){ try { if($o.Solution.IsOpen -and ([IO.Path]::GetFullPath($o.Solution.FullName) -eq $sln)){ $d=$o; break } } catch {} }; "
-            + "if(-not $d){ Start-Sleep -Milliseconds 1500 } }; "
+            + "for($i=0; $i -lt 6 -and -not $d; $i++){ $all=@([DsRot]::Dtes()); if($all.Count -eq 0){ break }; $busy=$false; "
+            + "foreach($o in $all){ try { if($o.Solution.IsOpen -and $o.Solution.FullName -and ([IO.Path]::GetFullPath($o.Solution.FullName) -eq $sln)){ $d=$o; break } } catch { $busy=$true } }; "
+            + "if(-not $d){ if(-not $busy){ break }; Start-Sleep -Milliseconds 1500 } }; "
             + "if(-not $d){ Write-Output 'NO-VS-WITH-SOLUTION'; exit 3 }; ";
 
     /**
@@ -58,34 +63,95 @@ public final class VsDte {
         return code == 0;
     }
 
+    private static String devenv;
+
+    /** devenv.exe של Visual Studio (vswhere), או null */
+    static synchronized String devenv() {
+        if (devenv != null) return devenv.isEmpty() ? null : devenv;
+        devenv = "";
+        String pf = System.getenv("ProgramFiles(x86)");
+        if (pf == null) return null;
+        File vswhere = new File(pf, "Microsoft Visual Studio\\Installer\\vswhere.exe");
+        if (!vswhere.isFile()) return null;
+        String[] out = ExercisePipeline.exec(java.util.Arrays.asList(vswhere.getPath(), "-latest", "-products", "*", "-property", "productPath"), null, 20);
+        if (out != null && new File(out[0].trim()).isFile()) devenv = out[0].trim();
+        return devenv.isEmpty() ? null : devenv;
+    }
+
     /**
-     * פותח את הקובץ ב-Visual Studio שפתוח עם הפתרון (הסמן בשורה line, מ-1), מקדים את החלון, והופך את הפרויקט ל-Startup Project
-     * (כדי שהכפתור "הרצה ויזואלית" בסרגל והכפתור הירוק יריצו את התרגיל החדש). true — נפתח.
+     * פתיחה מלאה של תרגיל: Visual Studio עם הפתרון של התרגילים, הפרויקט בתוכו, וכל הקבצים (מחלקת הבסיס, היורשות, Main) פתוחים —
+     * לא רק הקובץ של הסעיף. בוחרים את Visual Studio לפי מה שפתוח בו:
+     *   - הפתרון של התרגילים כבר פתוח — בו.
+     *   - Visual Studio בלי שום פתרון (רק קובץ בודד / מסך ריק) — הפתרון נפתח בו (קודם זה שממנו לחצו על הכפתור — DSVIZ_VS_PID).
+     *     קודם נשמרים בו קבצים ששונו, כדי שלא תקפוץ שאלה.
+     *   - פתוח פתרון אחר — לא נוגעים בעבודה הזאת: חלון Visual Studio נוסף, עם הפתרון של התרגילים.
+     *   - Visual Studio סגור — נפתח עם הפתרון.
+     * בלי זה הקובץ היה נפתח לבד (Miscellaneous Files) — בלי הפרויקט, ולא רואים את שאר המחלקות.
+     * אחר כך: הפרויקט חסר בפתרון / לא נטען (unloaded) — נוסף; נפתחים הקבצים files, ואחרון focus עם הסמן בשורה line (מ-1);
+     * הפרויקט הוא ה-Startup Project; showTree — Solution Explorer נפתח על הפרויקט, עם כל הקבצים שלו.
+     * ארוך (עד כמה דקות כש-Visual Studio עולה) — קוראים ברקע. מחזיר true אם הקובץ נפתח בתוך הפתרון.
      */
-    public static boolean open(File f, int line, Path sln, Path csproj) {
-        if (!enabled() || sln == null) return false;
+    public static boolean openExercise(Path sln, Path csproj, java.util.List<File> files, File focus, int line, boolean showTree) {
+        if (!enabled() || sln == null || focus == null) return false;
+        StringBuilder all = new StringBuilder();
+        if (files != null) for (File f : files) if (!f.equals(focus) && f.isFile()) all.append(all.length() == 0 ? "" : "|").append(f.getAbsolutePath());   // | — לא יכול להיות בשם קובץ
         String project = csproj.getFileName().toString().replaceFirst("\\.csproj$", "");
-        String rel;
-        try {
-            rel = sln.toAbsolutePath().getParent().relativize(csproj.toAbsolutePath()).toString().replace('/', '\\');
-        } catch (IllegalArgumentException e) {
-            rel = csproj.toString();
-        }
-        String ps = FIND
-                + "for($i=0; $i -lt 15; $i++){ try { "
-                + "$null=$d.ItemOperations.OpenFile($env:DSVIZ_FILE); "
-                + "if([int]$env:DSVIZ_LINE -gt 0){ $d.ActiveDocument.Selection.GotoLine([int]$env:DSVIZ_LINE, $true) }; "
-                + "$d.MainWindow.Activate(); break } catch { Write-Output ('RETRY ' + $_); Start-Sleep -Milliseconds 1500 } }; if($i -ge 15){ exit 4 }; "
-                // Startup Project: ב-PowerShell פרויקטי C# מגיעים בלי שם — קובעים לפי הנתיב בפתרון (UniqueName), ובודקים שנקלט
-                + "for($j=0; $j -lt 20; $j++){ try { "
-                + "try { $d.Solution.SolutionBuild.StartupProjects=$env:DSVIZ_REL } catch { Write-Output ('SB1 ' + $_) }; "
-                + "$now=(@($d.Solution.SolutionBuild.StartupProjects) -join ','); "
-                + "if($now -notlike ('*' + $env:DSVIZ_PROJECT + '*')){ try { $d.Solution.Properties.Item('StartupProject').Value=$env:DSVIZ_PROJECT } catch { Write-Output ('PROP ' + $_) }; $now=(@($d.Solution.SolutionBuild.StartupProjects) -join ',') }; "
-                + "Write-Output ('STARTUP ' + $env:DSVIZ_REL + ' -> ' + $now); if($now -like ('*' + $env:DSVIZ_PROJECT + '*')){ exit 0 } "
-                + "} catch { Write-Output ('START ' + $_) }; Start-Sleep -Milliseconds 1500 }; exit 0";
-        int code = powershell(ps, 120, "DSVIZ_SLN", sln.toAbsolutePath().toString(), "DSVIZ_FILE", f.getAbsolutePath(),
-                "DSVIZ_LINE", String.valueOf(line), "DSVIZ_PROJECT", project, "DSVIZ_REL", rel);
+        String dv = devenv();
+        int code = powershell(OPEN, 480, "DSVIZ_ACTION", "open", "DSVIZ_SLN", sln.toAbsolutePath().toString(), "DSVIZ_CSPROJ", csproj.toAbsolutePath().toString(),
+                "DSVIZ_PROJECT", project, "DSVIZ_REL", relative(sln, csproj), "DSVIZ_FILES", all.toString(), "DSVIZ_FILE", focus.getAbsolutePath(),
+                "DSVIZ_LINE", String.valueOf(line), "DSVIZ_SHOW", showTree ? "1" : "0", "DSVIZ_DEVENV", dv == null ? "" : dv);
         return code == 0;
+    }
+
+    static final String OPEN = ROT
+            + "$sln=[IO.Path]::GetFullPath($env:DSVIZ_SLN); $rel=$env:DSVIZ_REL; $base=[IO.Path]::GetFileNameWithoutExtension($sln); "
+            // Rt: מנסה שוב ושוב — Visual Studio עסוק ("Working on it", טוען פתרון) דוחה קריאות
+            + "function Rt($n, [scriptblock]$b){ for($i=0; ; $i++){ try { return (& $b) } catch { if($i -ge $n){ Write-Host ('FAILED ' + $_); throw }; Start-Sleep -Milliseconds 1500 } } }; "
+            + "function Prop($x, $n){ try { return [string][System.__ComObject].InvokeMember($n, [Reflection.BindingFlags]::GetProperty, $null, $x, $null) } catch { return '' } }; "
+            // מה פתוח במופע: הנתיב של הפתרון; '' — כלום (או רק קבצים בודדים); '?' — משהו אחר (פרויקט בלי פתרון שמור)
+            + "function SlnOf($o){ if(-not $o.Solution.IsOpen){ return '' }; $f=[string]$o.Solution.FullName; if($f){ return [IO.Path]::GetFullPath($f) }; "
+            + "$c=$o.Solution.Projects.Count; for($q=1; $q -le $c; $q++){ if((Prop ($o.Solution.Projects.Item($q)) 'Kind') -ne '{66A2671D-8FB5-11D2-AA7E-00C04F688DDE}'){ return '?' } }; return '' }; "
+            + "function Ours(){ foreach($o in @([DsRot]::Dtes())){ try { if((SlnOf $o) -eq $sln){ return $o } } catch {} }; return $null }; "
+            + "function Titles(){ @(Get-Process devenv -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like ('*' + $base + '*') }).Count -gt 0 }; "
+            + "$d=$null; $empty=$null; $state=''; "
+            + "for($t=0; $t -lt 40 -and -not $d; $t++){ $all=@([DsRot]::Dtes()); $pids=@([DsRot]::Pids()); $busy=$false; $empty=$null; "
+            + "for($k=0; $k -lt $all.Count; $k++){ try { $s=SlnOf $all[$k]; if($s -eq $sln){ $d=$all[$k]; $state='OURS'; break }; "
+            + "if($s -eq '' -and (-not $empty -or ([string]$pids[$k]) -eq $env:DSVIZ_VS_PID)){ $empty=$all[$k] } } catch { $busy=$true } }; "
+            + "if($d){ break }; $run=@(Get-Process devenv -ErrorAction SilentlyContinue).Count; "
+            // עסוק / עוד עולה: מחכים קצת. כשבכותרת של חלון כבר רואים את הפתרון שלנו — מחכים יותר (לא פותחים אותו פעמיים)
+            + "if((Titles) -or ($t -lt 8 -and ($busy -or $run -gt $all.Count))){ Start-Sleep -Milliseconds 1500; continue }; break }; "
+            + "if(-not $d -and $empty){ try { "
+            + "foreach($x in @($empty.Documents)){ try { if(-not $x.Saved -and [IO.File]::Exists($x.FullName)){ $null=$x.Save() } } catch {} }; "
+            + "Rt 5 { $empty.Solution.Open($sln) }; Rt 40 { if((SlnOf $empty) -ne $sln){ throw 'loading' } }; $d=$empty; $state='EMPTY' } catch { Write-Output ('OPEN-IN-EMPTY ' + $_) } }; "
+            + "if(-not $d){ $state='NEW'; if($env:DSVIZ_DEVENV){ $null=Start-Process -FilePath $env:DSVIZ_DEVENV -ArgumentList ('\"' + $sln + '\"') } else { Invoke-Item -LiteralPath $sln }; "
+            + "for($t=0; $t -lt 150 -and -not $d; $t++){ Start-Sleep -Milliseconds 2000; $d=Ours } }; "
+            + "if(-not $d){ Write-Output 'NO-VS'; exit 3 }; Write-Output ('STATE ' + $state); "
+            // הפרויקט בתוך הפתרון? לא (נוסף לקובץ אחרי ש-Visual Studio טען אותו), או שלא נטען (הקובץ שלו היה חסר) — מוסיפים
+            + "function Proj(){ try { $x=$d.Solution.Item($rel); if($x){ return $x } } catch {}; $c=$d.Solution.Projects.Count; "
+            + "for($q=1; $q -le $c; $q++){ $x=$d.Solution.Projects.Item($q); if((Prop $x 'UniqueName') -eq $rel){ return $x } }; return $null }; "
+            + "$p=$null; for($t=0; $t -lt 8 -and -not $p; $t++){ try { $p=Proj } catch {}; if(-not $p){ Start-Sleep -Milliseconds 1000 } }; "
+            + "if($p -and (Prop $p 'Kind') -eq '{67294A52-A4F0-11D2-AA88-00C04F688DDE}'){ Write-Output 'UNLOADED'; try { $d.Solution.Remove($p) } catch { Write-Output ('REMOVE ' + $_) }; $p=$null }; "
+            + "if(-not $p){ try { Rt 5 { $null=$d.Solution.AddFromFile($env:DSVIZ_CSPROJ, $false) }; Rt 5 { $d.Solution.SaveAs($d.Solution.FullName) }; Write-Output 'ADDED' } catch { Write-Output ('ADD ' + $_) } }; "
+            // הקבצים: קודם כל המחלקות, ובסוף הקובץ של הסעיף — הוא הפעיל
+            + "$n=0; foreach($f in $env:DSVIZ_FILES.Split('|')){ if($f){ try { Rt 5 { $null=$d.ItemOperations.OpenFile($f) }; $n++ } catch {} } }; "
+            + "$focus={ $null=$d.ItemOperations.OpenFile($env:DSVIZ_FILE); if([int]$env:DSVIZ_LINE -gt 0){ $d.ActiveDocument.Selection.GotoLine([int]$env:DSVIZ_LINE, $true) } }; "
+            + "try { Rt 20 $focus } catch { exit 4 }; Write-Output ('FILES ' + ($n + 1)); "
+            + "for($j=0; $j -lt 20; $j++){ try { try { $d.Solution.SolutionBuild.StartupProjects=$rel } catch {}; "
+            + "$now=(@($d.Solution.SolutionBuild.StartupProjects) -join ','); "
+            + "if($now -ne $rel){ try { $d.Solution.Properties.Item('StartupProject').Value=$env:DSVIZ_PROJECT } catch {}; $now=(@($d.Solution.SolutionBuild.StartupProjects) -join ',') }; "
+            + "if($now -eq $rel){ Write-Output ('STARTUP ' + $now); break } } catch {}; Start-Sleep -Milliseconds 1500 }; "
+            // Solution Explorer על התרגיל — רואים את כל הקבצים שלו; ואז חוזרים לקוד
+            + "if($env:DSVIZ_SHOW -eq '1'){ try { $d.ExecuteCommand('View.SolutionExplorer') } catch {}; try { $d.ExecuteCommand('SolutionExplorer.SyncWithActiveDocument'); Write-Output 'TREE' } catch { Write-Output ('SYNC ' + $_) }; "
+            + "try { Rt 5 $focus } catch {} }; "
+            + "try { $d.MainWindow.Activate() } catch {}; exit 0";
+
+    /** הנתיב של הפרויקט ביחס לתיקיית הפתרון, עם \ — כמו ש-Visual Studio מזהה אותו (UniqueName / StartupProjects) */
+    static String relative(Path sln, Path csproj) {
+        try {
+            return sln.toAbsolutePath().getParent().relativize(csproj.toAbsolutePath()).toString().replace('/', '\\');
+        } catch (IllegalArgumentException e) {
+            return csproj.toString();
+        }
     }
 
     /**
@@ -116,7 +182,7 @@ public final class VsDte {
             for (int i = 0; i + 1 < env.length; i += 2) pb.environment().put(env[i], env[i + 1]);
             File log = new File(System.getProperty("java.io.tmpdir"), "dsviz-vs-dte.txt");
             try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(log, true), StandardCharsets.UTF_8)) {
-                w.write("--- " + new java.util.Date() + " " + (env.length > 3 ? env[3] : "") + "\n");
+                w.write("--- " + new java.util.Date() + " " + (env.length > 1 ? env[1] + " " : "") + (env.length > 3 ? env[3] : "") + "\n");
             }
             pb.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log));
             Process p = pb.start();

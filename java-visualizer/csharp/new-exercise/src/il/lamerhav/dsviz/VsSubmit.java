@@ -656,12 +656,12 @@ public final class VsSubmit {
                         }
                     }, taken);
                     if (!r.entries.isEmpty()) new SolutionStore(storeFile()).add(r.entries);
-                    if (addedInVs && r.focus != null) {
-                        // הפרויקט כבר בפתרון שפתוח ב-Visual Studio: פותחים בו את הקובץ, בסעיף הראשון ("כאן עונים")
+                    if (VsDte.enabled() && r.focus != null) {
+                        // כל הקבצים של התרגיל, בתוך הפתרון — גם כש-Visual Studio סגור או פתוח על משהו אחר; הסמן בסעיף הראשון ("כאן עונים")
                         publish("פותח את התרגיל ב-Visual Studio…");
                         Path sln = CsSolution.solution(root);
                         Path csproj = CsSolution.exercisesDir(root).resolve(r.folderName).resolve(r.folderName + ".csproj");
-                        openedInVs = sln != null && VsDte.open(r.focus, r.line + 1, sln, csproj);
+                        openedInVs = sln != null && VsDte.openExercise(sln, csproj, r.files, r.focus, r.line + 1, true);
                     }
                     return r;
                 }
@@ -701,7 +701,7 @@ public final class VsSubmit {
             dlg.pack();
             dlg.setLocationRelativeTo(null);
             // נוסף דרך Visual Studio הפתוח — אין מה לפתוח (פתיחת ה-.sln שוב מעלה שאלת Reload או Visual Studio נוסף)
-            if (!addedInVs && !Boolean.getBoolean("dsviz.noOpen") && java.awt.Desktop.isDesktopSupported()) {
+            if (!addedInVs && !openedInVs && !Boolean.getBoolean("dsviz.noOpen") && java.awt.Desktop.isDesktopSupported()) {
                 try {
                     Path sln = CsSolution.solution(root);
                     java.awt.Desktop.getDesktop().open((sln != null ? sln : r.focus.toPath()).toFile());
@@ -785,10 +785,10 @@ public final class VsSubmit {
             body.add(RtlDialog.label("ב-Visual Studio", RtlDialog.bold(), RtlDialog.INK));
             body.add(RtlDialog.gap(4));
             String[] steps;
-            if (addedInVs) {
-                // נוסף ל-Visual Studio שפתוח (DTE): אין Reload, והוא כבר Startup Project; הקובץ כבר נפתח (אם הצליח)
+            if (addedInVs || openedInVs) {
+                // נוסף ל-Visual Studio שפתוח (DTE), או שהפתרון נפתח בו: אין Reload, והוא כבר Startup Project; הקובץ כבר נפתח (אם הצליח)
                 steps = new String[] {
-                    "הפרויקט " + r.folderName + " נוסף לפתרון שפתוח ב-Visual Studio, והוא פרויקט ההרצה.",
+                    "הפרויקט " + r.folderName + " בפתרון שפתוח ב-Visual Studio (ב-Solution Explorer רואים את כל הקבצים שלו), והוא פרויקט ההרצה.",
                     openedInVs ? (main == null ? "הקובץ נפתח — עונים במקום המסומן בכל סעיף." : main.getName() + " כבר פתוח — עונים במקום המסומן.")
                             : (main == null ? "עונים במקום המסומן בכל סעיף." : "פותחים את " + main.getName() + " (שם Main), ועונים במקום המסומן."),
                     "מריצים: הכפתור \"הרצה ויזואלית\" בסרגל של DSViz, או בתפריט שליד הכפתור הירוק."

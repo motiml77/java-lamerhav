@@ -38,7 +38,7 @@ public final class BankVsCodeDriver {
         for (File f : r.files) out("FILE " + f.getAbsolutePath());
         File dir = r.files.isEmpty() ? null : r.files.get(0).getParentFile();
         out("PROJ " + (dir == null ? "" : dir.getName()) + " csproj=" + (dir != null && new File(dir, dir.getName() + ".csproj").isFile()));
-        BankVs.openSolution();
+        BankVs.bridge("REFRESH", BankVs.root.toString());
         List<AiScaffold.Task> tasks = AiScaffold.read(q.exercise).tasks;
         AiScaffold.Task t1 = tasks.get(0);
         BankVsFloat.jump(null, q, t1);

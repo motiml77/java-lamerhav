@@ -206,11 +206,45 @@ public class BankHandler extends AbstractHandler {
         return problems.isEmpty() ? null : String.join("\n", problems);
     }
 
+    /**
+     * לפני כל פתיחה של תרגיל — הבסיס שלו שלם: כל המחלקות שהשאלה נותנת (קובץ שנמחק נוצר שוב, רק הוא; מה שהתלמיד כתב לא משתנה), והספרייה של
+     * DSViz בפרויקט. מחזיר את שמות הקבצים שהושלמו.
+     */
+    static List<String> restore(BankStore.Question q, BankProgress.Created c) {
+        List<String> made = new ArrayList<String>();
+        try {
+            IResource r = c.folder.isEmpty() ? null : ResourcesPlugin.getWorkspace().getRoot().findMember(new Path(c.folder));
+            if (!(r instanceof IContainer) || !r.getProject().isOpen()) return made;
+            IContainer dir = (IContainer) r;
+            dir.refreshLocal(IResource.DEPTH_ONE, null);
+            Map<String, String> texts = new java.util.LinkedHashMap<String, String>();
+            for (IResource m : dir.members()) {
+                if (!(m instanceof IFile) || !m.getName().endsWith(".java")) continue;
+                try (java.io.InputStream in = ((IFile) m).getContents(true)) {
+                    texts.put(m.getName().replaceFirst("\\.java$", ""), new String(ProjectSetup.readAll(in), StandardCharsets.UTF_8));
+                }
+            }
+            for (Map.Entry<String, String> m : BankSections.missing(q.exercise, dir.getName(), texts, false).entrySet()) {
+                IFile f = dir.getFile(new Path(m.getKey() + ".java"));
+                if (f.exists()) continue;
+                f.create(new ByteArrayInputStream(m.getValue().getBytes(StandardCharsets.UTF_8)), true, null);
+                f.setCharset("UTF-8", null);
+                made.add(f.getName());
+            }
+            IJavaProject jp = org.eclipse.jdt.core.JavaCore.create(r.getProject());
+            if (jp != null && jp.exists()) ProjectSetup.prepare(jp, null, false);   // בלי שאלות: רק משלים את הספרייה אם חסרה
+        } catch (Exception e) {
+            // לא הושלם — נפתח מה שיש
+        }
+        return made;
+    }
+
     /** "פתח את התרגיל": הקבצים שכבר נוצרו מהשאלה (מה שהתלמיד כתב נשאר) — main ליד הקובץ של הסעיפים, והסמן ב"כאן עונים" הראשון */
     static void openExisting(IWorkbenchPage page, BankStore.Question q) {
         List<BankProgress.Created> all = BankProgress.get().createdOf(q.id);
         if (all.isEmpty()) return;
         BankProgress.Created c = all.get(all.size() - 1);
+        restore(q, c);
         List<IFile> files = new ArrayList<IFile>();
         IFile focus = null;
         for (String p : c.files) {

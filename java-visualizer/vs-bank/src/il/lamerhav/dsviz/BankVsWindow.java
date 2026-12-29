@@ -571,9 +571,9 @@ final class BankVsWindow {
     }
 
     void openExisting(BankStore.Question q) {
-        BankVs.openSolution();
         BankVsFloat.show(q);
         frame.dispose();
+        BankVs.openExercise(BankVsFloat.current, q, null, 0);
     }
 
     // ------------------------------------------------------------------ התצוגה
@@ -714,10 +714,9 @@ final class BankVsWindow {
                     return;
                 }
                 if (!r.errors.isEmpty()) RtlDialog.errors(frame, BankVs.title(), "התרגיל נוצר, אבל יש בו שגיאות קומפילציה", r.errors);
-                BankVs.openSolution();
                 BankVsFloat.show(q);
-                if (r.focus != null) BankVs.openFile(r.focus, r.line + 1);
                 frame.dispose();
+                BankVs.openExercise(BankVsFloat.current, q, r.focus, r.line + 1);
             }
         }.execute();
     }

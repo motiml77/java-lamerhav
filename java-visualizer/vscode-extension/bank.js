@@ -100,6 +100,7 @@ function logTail(file, from) {
 function startBridge(handlers) {
     const token = crypto.randomBytes(16).toString('hex');
     const received = [];
+    let opening = Promise.resolve();   // פתיחות אחת אחרי השנייה: הקובץ של הסעיף (האחרון) נשאר הפעיל
     const handle = async line => {
         const p = String(line || '').split('\t');
         if (p.length < 2 || p[0] !== token) return 'DENIED';
@@ -109,7 +110,7 @@ function startBridge(handlers) {
         if (cmd === 'OPEN') {
             const line1 = parseInt(p[3] || '0', 10) || 0;
             // בלי לחכות: הכלי (חלון Swing) לא נתקע עד שהעורך נפתח
-            Promise.resolve().then(() => handlers.open(p[2] || '', line1)).catch(() => {});
+            opening = opening.then(() => handlers.open(p[2] || '', line1)).catch(() => {});
             return 'OK';
         }
         if (cmd === 'SAVE') {

@@ -1,0 +1,66 @@
+# פתיחת תרגיל מהמאגר ב-Visual Studio 2026 אמיתי: כל המחלקות נפתחות בתוך הפתרון (מחלקת הבסיס והיורשות — לא רק הקובץ של הסעיף),
+# בכל מצב של Visual Studio, ומה שחסר בתרגיל מושלם (tools/test/bank-open — vs-open.ps1; ובלי Visual Studio, על כל המאגר: BankOpenIt).
+name: DSViz open exercise (all files)
+on:
+  push:
+    branches: [release/public-all]
+    paths:
+      - '.github/workflows/dsviz-vs-open.yml'
+      - 'java-visualizer/tools/test/bank-open/**'
+      - 'java-visualizer/vs-bank/src/**'
+      - 'java-visualizer/csharp/new-exercise/src/il/lamerhav/dsviz/VsDte.java'
+      - 'java-visualizer/eclipse-plugin/src/il/lamerhav/dsviz/CsSolution.java'
+      - 'java-visualizer/eclipse-bank/src/il/lamerhav/dsviz/BankSections.java'
+  workflow_dispatch:
+concurrency:
+  group: dsviz-vs-open-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: תחביר הסקריפט (PowerShell)
+        shell: pwsh
+        run: |
+          $errs = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/java-visualizer/tools/test/bank-open/vs-open.ps1", [ref]$null, [ref]$errs)
+          foreach ($e in $errs) { Write-Host ("vs-open.ps1:{0}: {1}" -f $e.Extent.StartLineNumber, $e.Message) }
+          exit @($errs).Count
+      - name: המאגר מהמקור, והבדיקה על כל השאלות
+        working-directory: java-visualizer
+        run: |
+          sh tools/build-lib.sh
+          SKIP_BANK_CHECK=1 sh tools/build-bank-vs.sh
+          command -v xvfb-run || (sudo apt-get update -q && sudo apt-get install -y -q xvfb)
+          sh tools/test/bank-open/run.sh
+          mkdir -p open-jars/cls && cp build/lab-vs/dsviz-bank-vs.jar open-jars/
+          javac -encoding UTF-8 -nowarn -cp build/lab-vs/dsviz-bank-vs.jar:release/dsviz.jar -d open-jars/cls tools/test/bank-open/VsOpenIt.java tools/test/windows-vs/BankVsIt.java
+      - uses: actions/upload-artifact@v4
+        with: { name: open-jars, path: java-visualizer/open-jars, retention-days: 3 }
+
+  vs:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [none, other, closed]
+    name: ${{ matrix.scenario }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: open-jars, path: open-jars }
+      - name: Visual Studio אמיתי
+        shell: powershell
+        run: |
+          & "$env:GITHUB_WORKSPACE\java-visualizer\tools\test\bank-open\vs-open.ps1" -Scenario '${{ matrix.scenario }}' -Setup "$env:GITHUB_WORKSPACE\java-visualizer\release\DSViz-Setup.exe" -Jars "$env:GITHUB_WORKSPACE\open-jars" -Out "$env:GITHUB_WORKSPACE\vs-open"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'vs-open-${{ matrix.scenario }}', path: vs-open, retention-days: 14 }
