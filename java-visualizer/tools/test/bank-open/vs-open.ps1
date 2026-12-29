@@ -13,6 +13,9 @@ while (en.Next(1, m, IntPtr.Zero) == 0) { IBindCtx c; CreateBindCtx(0, out c); s
 $docs = [Environment]::GetFolderPath('MyDocuments'); $root = Join-Path $docs 'DataStructures-CS'; $sln = Join-Path $root 'DataStructures-CS.sln'
 $dsviz = Join-Path $env:LOCALAPPDATA 'DSViz'; $q = 'inheritance-override-say'
 $null = PickVs ''
+$pa = Join-Path $script:vsInst.installationPath 'Common7\IDE\PublicAssemblies'
+foreach ($a in 'Microsoft.VisualStudio.Interop.dll', 'envdte.dll') { if (-not ('EnvDTE.Project' -as [type]) -and (Test-Path "$pa\$a")) { try { Add-Type -Path "$pa\$a" } catch { Info "${a}: $_" } } }
+Info "EnvDTE.Project: $(('EnvDTE.Project' -as [type]).Assembly.FullName)"
 Log "== $Scenario · $script:vsLabel"
 $code = InstallDsviz $Setup '/S /LANG=cs' 'ההתקנה'
 Check 'install' ($code -eq 0 -and (Test-Path $sln)) 'DSViz הותקן, ויש פתרון DataStructures-CS'
@@ -71,13 +74,15 @@ function Good([string]$id, [string]$dir) {
     Check "$id-files" (@($want | Where-Object { $o.docs -notcontains $_ }).Count -eq 0) 'כל המחלקות פתוחות: Animal, Cat, Dog, Program' ($o.docs -join ',')
     Check "$id-active" ($o.active -eq 'Cat.cs') 'הקובץ של הסעיף (Cat.cs) הוא הפעיל' $o.active
     # מה באמת מוצג: הלשונית הפעילה (הדף What's new של Visual Studio לא מסתיר את הקוד)
-    $top = ''; for ($t = 0; $t -lt 12; $t++) { try { $top = [string]$o.dte.ActiveWindow.Caption } catch { }; if ($top -match '^Cat') { break }; Start-Sleep 2 }
-    Check "$id-front" ($top -match '^Cat') 'הקוד של Cat.cs הוא מה שרואים על המסך' $top
+    $sel = @(); for ($t = 0; $t -lt 8; $t++) {
+        $sel = @(VsElements $o.pid | Where-Object { (ElType $_) -match 'TabItem' } | Where-Object { try { $_.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } catch { $false } } | ForEach-Object { ElName $_ })
+        if ($sel -match '^Cat\.cs') { break }; Start-Sleep 2 }
+    Check "$id-front" (@($sel -match '^Cat\.cs').Count -gt 0 -and @($sel -match "What.s new").Count -eq 0) 'הקוד של Cat.cs הוא מה שרואים על המסך' ($sel -join ' ; ')
     Check "$id-startup" ($o.startup -eq "Exercises\$name\$name.csproj") "פרויקט ההרצה הוא $name" $o.startup
     # הקובץ שייך לפרויקט (ולא Miscellaneous Files), וב-Solution Explorer רואים את כל המחלקות
-    # (מאפיינים של פרויקט C# ריקים ב-PowerShell בקריאה רגילה — קוראים דרך IDispatch, כמו ב-VsDte)
+    # (מאפיינים של פרויקט C# לא נקראים ב-PowerShell — דרך ההגדרות של EnvDTE שבאות עם Visual Studio)
     $owner = ''
-    for ($t = 0; $t -lt 10 -and -not $owner; $t++) { try { $pr = $o.dte.Solution.FindProjectItem((Join-Path $dir 'Animal.cs')).ContainingProject; $owner = [string][System.__ComObject].InvokeMember('UniqueName', [Reflection.BindingFlags]::GetProperty, $null, $pr, $null) } catch { $err = "$_" }; if (-not $owner) { Start-Sleep 2 } }
+    for ($t = 0; $t -lt 10 -and -not $owner; $t++) { try { $pr = $o.dte.Solution.FindProjectItem((Join-Path $dir 'Animal.cs')).ContainingProject; $owner = [string][EnvDTE.Project].InvokeMember('UniqueName', [Reflection.BindingFlags]::GetProperty, $null, $pr, $null) } catch { $err = "$_" }; if (-not $owner) { Start-Sleep 2 } }
     Check "$id-project" ($owner -eq "Exercises\$name\$name.csproj") 'Animal.cs הוא חלק מהפרויקט (לא Miscellaneous Files)' "'$owner' $err"
     $tree = @()
     for ($t = 0; $t -lt 8; $t++) { $tree = @(VsElements $o.pid | Where-Object { (ElType $_) -match 'TreeItem' } | ForEach-Object { ElName $_ }); if (@($want | Where-Object { $w = $_; -not ($tree -match [regex]::Escape($w)) }).Count -eq 0) { break }; Start-Sleep 3 }

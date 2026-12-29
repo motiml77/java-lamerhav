@@ -130,7 +130,9 @@ public final class VsDte {
             + "function Proj(){ try { $x=$d.Solution.Item($rel); if($x){ return $x } } catch {}; $c=$d.Solution.Projects.Count; "
             + "for($q=1; $q -le $c; $q++){ $x=$d.Solution.Projects.Item($q); if((Prop $x 'UniqueName') -eq $rel){ return $x } }; return $null }; "
             + "$p=$null; for($t=0; $t -lt 8 -and -not $p; $t++){ try { $p=Proj } catch {}; if(-not $p){ Start-Sleep -Milliseconds 1000 } }; "
-            + "if($p -and (Prop $p 'Kind') -eq '{67294A52-A4F0-11D2-AA88-00C04F688DDE}'){ Write-Output 'UNLOADED'; try { $d.Solution.Remove($p) } catch { Write-Output ('REMOVE ' + $_) }; $p=$null }; "
+            // נטען? לפי הקבצים שלו: Visual Studio מכיר את הקובץ כחלק מפרויקט (המאפיינים של הפרויקט עצמו לא נקראים מ-PowerShell)
+            + "$in=$false; for($t=0; $p -and $t -lt 20 -and -not $in; $t++){ try { if($d.Solution.FindProjectItem($env:DSVIZ_FILE)){ $in=$true } } catch {}; if(-not $in){ Start-Sleep -Milliseconds 1000 } }; "
+            + "if($p -and -not $in){ Write-Output 'UNLOADED'; try { $d.Solution.Remove($p) } catch { Write-Output ('REMOVE ' + $_) }; $p=$null }; "
             + "if(-not $p){ try { Rt 5 { $null=$d.Solution.AddFromFile($env:DSVIZ_CSPROJ, $false) }; Rt 5 { $d.Solution.SaveAs($d.Solution.FullName) }; Write-Output 'ADDED' } catch { Write-Output ('ADD ' + $_) } }; "
             // הקבצים: קודם כל המחלקות, ובסוף הקובץ של הסעיף — הוא הפעיל
             + "$n=0; foreach($f in $env:DSVIZ_FILES.Split('|')){ if($f){ try { Rt 5 { $null=$d.ItemOperations.OpenFile($f) }; $n++ } catch {} } }; "
@@ -144,8 +146,9 @@ public final class VsDte {
             + "if($env:DSVIZ_SHOW -eq '1'){ try { $d.ExecuteCommand('View.SolutionExplorer') } catch {}; try { $d.ExecuteCommand('SolutionExplorer.SyncWithActiveDocument'); Write-Output 'TREE' } catch { Write-Output ('SYNC ' + $_) }; "
             + "try { Rt 5 $focus } catch {} }; "
             + "try { $d.MainWindow.Activate() } catch {}; "
-            // Visual Studio שעלה עכשיו אחרי עדכון שלו פותח באיחור את הדף "What's new" מעל הקוד — חוזרים לקובץ (רק מעל הדף הזה; לשונית אחרת — המשתמש בחר)
-            + "if($state -ne 'OURS'){ for($j=0; $j -lt 12; $j++){ Start-Sleep -Milliseconds 1500; try { if([string]$d.ActiveWindow.Caption -match '^What.s new'){ & $focus; Write-Output 'WHATS-NEW'; break } } catch {} } }; exit 0";
+            // Visual Studio שעלה עכשיו פותח לפעמים באיחור את הדף "What's new" מעל הקוד (המסמך הפעיל נשאר הקובץ, אבל לא רואים אותו): כמה
+            // פעמים בשניות הראשונות מחזירים את הקובץ לחזית — רק אם הוא עדיין המסמך הפעיל (עבר לקובץ אחר — לא נוגעים). הסמן לא זז
+            + "if($state -eq 'NEW'){ for($j=0; $j -lt 6; $j++){ Start-Sleep -Milliseconds 2500; try { if([string]$d.ActiveDocument.FullName -eq $env:DSVIZ_FILE){ $d.ActiveDocument.Activate() } else { break } } catch {} }; Write-Output 'FRONT' }; exit 0";
 
     /** הנתיב של הפרויקט ביחס לתיקיית הפתרון, עם \ — כמו ש-Visual Studio מזהה אותו (UniqueName / StartupProjects) */
     static String relative(Path sln, Path csproj) {

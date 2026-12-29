@@ -45,10 +45,12 @@ raw.forEach((s, i) => {
     name, src: 'file://' + path.join(shots, s.shot), kind: item.kind || s.kind || 'look', target: s.target || null,
     change: ch && ch.frac < 0.35 ? ch : null,   // כמעט כל המסך השתנה (חלון חדש) — זה לא "מה שהקלידו"
     text: item.text, html: html(item.text), groupDur: item.group ? item.dur : 0, noZoom: !!item.noZoom, maxZoom: item.maxZoom || 0,
-    useChange: item.useChange !== undefined ? item.useChange : false, focusFrom: item.focusFrom || null,
+    useChange: item.useChange !== undefined ? item.useChange : false, focusFrom: item.focusFrom || null, focus: item.focus || null,
   });
 });
 for (const s of steps) {
+  if (s.focus) s.focusRect = s.focus;   // focus: { x, y, w, h } בתסריט — לאן המצלמה מתקרבת (למשל הקוד שבעורך)
+  delete s.focus;
   if (s.focusFrom) s.focusRect = union(steps.filter(x => matches(s.focusFrom, x.name)).map(x => x.change));
   delete s.focusFrom;
 }
