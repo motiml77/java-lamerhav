@@ -130,10 +130,22 @@ public final class VsDte {
             + "function Proj(){ try { $x=$d.Solution.Item($rel); if($x){ return $x } } catch {}; $c=$d.Solution.Projects.Count; "
             + "for($q=1; $q -le $c; $q++){ $x=$d.Solution.Projects.Item($q); if((Prop $x 'UniqueName') -eq $rel){ return $x } }; return $null }; "
             + "$p=$null; for($t=0; $t -lt 8 -and -not $p; $t++){ try { $p=Proj } catch {}; if(-not $p){ Start-Sleep -Milliseconds 1000 } }; "
-            // נטען? לפי הקבצים שלו: Visual Studio מכיר את הקובץ כחלק מפרויקט (המאפיינים של הפרויקט עצמו לא נקראים מ-PowerShell)
-            + "$in=$false; for($t=0; $p -and $t -lt 20 -and -not $in; $t++){ try { if($d.Solution.FindProjectItem($env:DSVIZ_FILE)){ $in=$true } } catch {}; if(-not $in){ Start-Sleep -Milliseconds 1000 } }; "
-            + "if($p -and -not $in){ Write-Output 'UNLOADED'; try { $d.Solution.Remove($p) } catch { Write-Output ('REMOVE ' + $_) }; $p=$null }; "
+            // לאיזה פרויקט שייך הקובץ. המאפיינים של פרויקט לא נקראים מ-PowerShell ישירות (ריקים) — רק דרך ההגדרות של EnvDTE שבאות עם Visual
+            // Studio. בלי ההגדרות — מסתפקים בכך שהקובץ מוכר לפתרון
+            + "$vsExe=$env:DSVIZ_DEVENV; if(-not $vsExe){ try { $vsExe=@(Get-Process devenv)[0].Path } catch {} }; "
+            + "if($vsExe){ foreach($a in 'Microsoft.VisualStudio.Interop.dll','envdte.dll'){ $f=Join-Path (Split-Path $vsExe) ('PublicAssemblies\\' + $a); "
+            + "if(-not ('EnvDTE.Project' -as [type]) -and (Test-Path -LiteralPath $f)){ try { Add-Type -Path $f } catch { Write-Output ('INTEROP ' + $_) } } } }; "
+            + "$get=[Reflection.BindingFlags]::GetProperty; "
+            + "function Loaded($n){ for($t=0; $t -lt $n; $t++){ try { $it=$d.Solution.FindProjectItem($env:DSVIZ_FILE); if($it){ if(-not ('EnvDTE.Project' -as [type])){ return $true }; "
+            + "$o=[EnvDTE.ProjectItem].InvokeMember('ContainingProject', $get, $null, $it, $null); if([string][EnvDTE.Project].InvokeMember('UniqueName', $get, $null, $o, $null) -eq $rel){ return $true } } } catch {}; "
+            + "Start-Sleep -Milliseconds 1000 }; return $false }; "
+            + "function SaveDocs($o){ foreach($x in @($o.Documents)){ try { if(-not $x.Saved -and [IO.File]::Exists($x.FullName)){ $null=$x.Save() } } catch {} } }; "
             + "if(-not $p){ try { Rt 5 { $null=$d.Solution.AddFromFile($env:DSVIZ_CSPROJ, $false) }; Rt 5 { $d.Solution.SaveAs($d.Solution.FullName) }; Write-Output 'ADDED' } catch { Write-Output ('ADD ' + $_) } }; "
+            // הפתרון היה פתוח לפני שהשלמנו את ה-‎.csproj‎: הפרויקט "not found", והקבצים שלו פתוחים כקבצים בודדים — טוענים את הפתרון מחדש
+            // (קודם נשמר מה ששונה). כשהפתרון נפתח עכשיו — הפרויקט שלם, ורק מחכים שיסיים להיטען
+            + "$in=Loaded $(if($state -eq 'OURS'){ 20 } else { 60 }); "
+            + "if(-not $in -and $state -eq 'OURS'){ Write-Output 'RELOAD'; try { SaveDocs $d; Rt 5 { $d.Solution.Close($true) }; Rt 5 { $d.Solution.Open($sln) }; Rt 40 { if((SlnOf $d) -ne $sln){ throw 'loading' } }; $in=Loaded 60 } "
+            + "catch { Write-Output ('RELOAD-FAILED ' + $_) } }; Write-Output ('LOADED ' + $in); "
             // הקבצים: קודם כל המחלקות, ובסוף הקובץ של הסעיף — הוא הפעיל
             + "$n=0; foreach($f in $env:DSVIZ_FILES.Split('|')){ if($f){ try { Rt 5 { $null=$d.ItemOperations.OpenFile($f) }; $n++ } catch {} } }; "
             + "$focus={ $null=$d.ItemOperations.OpenFile($env:DSVIZ_FILE); if([int]$env:DSVIZ_LINE -gt 0){ $d.ActiveDocument.Selection.GotoLine([int]$env:DSVIZ_LINE, $true) } }; "

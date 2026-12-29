@@ -40,6 +40,12 @@ jobs:
           sh tools/test/bank-open/run.sh
           mkdir -p open-jars/cls && cp build/lab-vs/dsviz-bank-vs.jar open-jars/
           javac -encoding UTF-8 -nowarn -cp build/lab-vs/dsviz-bank-vs.jar:release/dsviz.jar -d open-jars/cls tools/test/bank-open/VsOpenIt.java tools/test/windows-vs/BankVsIt.java
+      - name: תחביר התסריטים שבתוך VsDte (פתיחת תרגיל, חיפוש Visual Studio)
+        working-directory: java-visualizer
+        run: |
+          mkdir -p dte && printf 'package il.lamerhav.dsviz;\npublic class Dump { public static void main(String[] a) throws Exception {\n  java.nio.file.Files.write(java.nio.file.Paths.get("dte/open.ps1"), VsDte.OPEN.getBytes("UTF-8"));\n  java.nio.file.Files.write(java.nio.file.Paths.get("dte/find.ps1"), VsDte.FIND.getBytes("UTF-8")); } }\n' > dte/Dump.java
+          javac -cp build/lab-vs/dsviz-bank-vs.jar -d dte dte/Dump.java && java -cp build/lab-vs/dsviz-bank-vs.jar:dte il.lamerhav.dsviz.Dump
+          for f in open find; do pwsh -NoProfile -Command "\$e=\$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$PWD/dte/$f.ps1', [ref]\$null, [ref]\$e); \$e | ForEach-Object { Write-Host \$_.Message }; exit @(\$e).Count"; done
       - uses: actions/upload-artifact@v4
         with: { name: open-jars, path: java-visualizer/open-jars, retention-days: 3 }
 
