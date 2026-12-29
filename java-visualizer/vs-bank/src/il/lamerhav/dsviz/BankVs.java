@@ -933,7 +933,7 @@ public final class BankVs {
                 File f = new File(dir, t.className + ext());
                 if (focus == null && f.isFile() && methodLine(f, t.methodName) > 0) {
                     focus = f;
-                    line = methodLine(f, t.methodName);
+                    line = answerLine(f, methodLine(f, t.methodName));
                 }
             }
             if (focus == null && !files.isEmpty()) {
@@ -973,6 +973,14 @@ public final class BankVs {
         if (!ij) CsSolution.repair(root);
         if (!made.isEmpty()) opened.add("RESTORED " + String.join(",", made));
         return made;
+    }
+
+    /** השורה שבה עונים: מתחת ל"כאן עונים" שבתוך הפעולה, ואם התלמיד מחק אותה — הפעולה עצמה */
+    static int answerLine(File f, int method) {
+        String[] ls = read(f).split("\n", -1);
+        for (int i = Math.max(0, method - 1); i < ls.length && i < method + 12; i++)
+            if (ls[i].contains("כאן עונים") || ls[i].contains("כאן כותבים את התשובה")) return i + 2;
+        return method;
     }
 
     /** פותח קובץ אחד של תרגיל ("לפעולה של סעיף א", "הכן סעיף ב") — באותה דרך, בתוך הפתרון — והסמן בשורה (מ-1) */

@@ -72,9 +72,10 @@ function Good([string]$id, [string]$dir) {
     Check "$id-active" ($o.active -eq 'Cat.cs') 'הקובץ של הסעיף (Cat.cs) הוא הפעיל' $o.active
     Check "$id-startup" ($o.startup -eq "Exercises\$name\$name.csproj") "פרויקט ההרצה הוא $name" $o.startup
     # הקובץ שייך לפרויקט (ולא Miscellaneous Files), וב-Solution Explorer רואים את כל המחלקות
-    $kind = ''
-    for ($t = 0; $t -lt 10 -and -not $kind; $t++) { try { $kind = [string]$o.dte.Solution.FindProjectItem((Join-Path $dir 'Animal.cs')).ContainingProject.Kind } catch { Start-Sleep 2 } }
-    Check "$id-project" ($kind -and $kind -ne '{66A2671D-8FB5-11D2-AA7E-00C04F688DDE}') 'Animal.cs הוא חלק מהפרויקט' $kind
+    # (מאפיינים של פרויקט C# ריקים ב-PowerShell בקריאה רגילה — קוראים דרך IDispatch, כמו ב-VsDte)
+    $owner = ''
+    for ($t = 0; $t -lt 10 -and -not $owner; $t++) { try { $pr = $o.dte.Solution.FindProjectItem((Join-Path $dir 'Animal.cs')).ContainingProject; $owner = [string][System.__ComObject].InvokeMember('UniqueName', [Reflection.BindingFlags]::GetProperty, $null, $pr, $null) } catch { $err = "$_" }; if (-not $owner) { Start-Sleep 2 } }
+    Check "$id-project" ($owner -eq "Exercises\$name\$name.csproj") 'Animal.cs הוא חלק מהפרויקט (לא Miscellaneous Files)' "'$owner' $err"
     $tree = @()
     for ($t = 0; $t -lt 8; $t++) { $tree = @(VsElements $o.pid | Where-Object { (ElType $_) -match 'TreeItem' } | ForEach-Object { ElName $_ }); if (@($want | Where-Object { $w = $_; -not ($tree -match [regex]::Escape($w)) }).Count -eq 0) { break }; Start-Sleep 3 }
     Check "$id-tree" (@($want | Where-Object { $w = $_; -not ($tree -match [regex]::Escape($w)) }).Count -eq 0) 'ב-Solution Explorer רואים את כל קובצי התרגיל' (($tree | Select-Object -First 40) -join ' ; ')
@@ -139,6 +140,15 @@ if ($Scenario -eq 'none') {
         $null = Tool 'open' $vsP.Id
         $o = Good 'empty' $dir
         Check 'empty-same-window' ($o -and $o.pid -eq $vsP.Id) 'חלון ריק של Visual Studio: התרגיל נפתח בו'
+        # הפתרון פתוח אבל הפרויקט לא נטען (ה-csproj נמחק לפני ש-Visual Studio עלה) — הפרויקט חוזר ונטען
+        CloseAll
+        Remove-Item (Join-Path $dir "$(Split-Path $dir -Leaf).csproj")
+        $vsP = OpenVs $sln 'DataStructures-CS'
+        Shot 'unloaded-before'
+        $null = Tool 'open' $vsP.Id
+        $o = Good 'unloaded' $dir
+        Check 'unloaded-same-window' ($o -and $o.pid -eq $vsP.Id) 'באותו חלון'
+        Build 'unloaded' $dir
     }
 }
 Log "== סיכום ($Scenario): $script:fails כישלונות"

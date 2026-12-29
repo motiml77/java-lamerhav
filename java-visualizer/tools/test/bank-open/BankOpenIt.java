@@ -133,6 +133,8 @@ public final class BankOpenIt {
         check("restore-sln", s.contains("\"" + r.folderName + "\"") && s.contains("\"StackExamples\"") && s.split("= \"" + r.folderName + "\"").length == 2, "הפתרון שנמחק חזר, והתרגיל רשום בו פעם אחת", s.length());
         check("restore-root", CsSolution.check(root) == null, "הספרייה ו-Directory.Build.props חזרו", CsSolution.check(root));
         check("restore-open", op.contains("RESTORED Animal.cs") && op.contains("FILE Animal.cs") && op.contains("FILE Dog.cs") && op.matches("(?s).*FILE Cat\\.cs:[1-9]\\d*.*"), "ונפתחו כל הקבצים", op);
+        final int at = Integer.parseInt(op.replaceAll("(?s).*FILE Cat\\.cs:(\\d+).*", "$1"));
+        check("open-line", text(dir.resolve("Cat.cs")).split("\n")[at - 2].contains("כאן עונים"), "\"פתח את התרגיל\": הסמן בשורה שמתחת ל\"כאן עונים\"", at);
         check("restore-say", seen[0], "הודעה: אילו קבצים הושלמו", "");
 
         // הפתרון קיים אבל התרגיל לא רשום בו — נרשם; בלי תבנית של ההתקנה ובלי פתרון — פתרון חדש
