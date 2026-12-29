@@ -40,12 +40,21 @@ function MouseEl($el, [int]$down = 2, [int]$up = 4, [int]$times = 1) {
 }
 # עץ: המלבן של השורה עצמה (בלי הילדים שלה, שנכללים במלבן של פרויקט פתוח)
 function RowRect($el) { $r = RectOf $el; if ($r -and $r.h -gt 30) { $r.h = 22 }; if ($r -and $r.w -gt 260) { $r.w = 260 }; return $r }
+# בלי הדף "What's new" (לשונית מסמך) ובלי החלון Chat מעל Solution Explorer
+function CleanStart() {
+    for ($i = 0; $i -lt 3; $i++) {
+        $w = @(Elements $vsP.Id "^What.s new" 'TabItem')[0]; if (-not $w) { break }
+        try { $w.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { MouseEl $w }; Start-Sleep 1
+        try { (GetDte).ExecuteCommand('Window.CloseDocumentWindow') } catch { Info "What's new: $_" }; Start-Sleep 2
+    }
+    try { (GetDte).ExecuteCommand('View.SolutionExplorer') } catch { }; Start-Sleep 2
+}
 function HideFloat() { Get-Process javaw, java -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match 'השאלה' } | ForEach-Object { [Screen2]::ShowWindow($_.MainWindowHandle, 6) | Out-Null }; Start-Sleep 1 }
 
 Log '== א. תרגיל מהמאגר: כל הקבצים'
 $vsP = Start-Process $devenv -PassThru
 for ($i = 0; $i -lt 100; $i++) { Start-Sleep 3; SkipFirstRun $vsP.Id | Out-Null; $vsP.Refresh(); if ($vsP.MainWindowTitle -like '*Microsoft Visual Studio*' -and (ToolbarButton $vsP.Id $bankNames)) { break } }
-[Screen2]::ShowWindow($vsP.MainWindowHandle, 3) | Out-Null; Front; Start-Sleep 8; TutClean
+[Screen2]::ShowWindow($vsP.MainWindowHandle, 3) | Out-Null; Front; Start-Sleep 8; TutClean; CleanStart
 $bankBtn = ToolbarButton $vsP.Id $bankNames
 Check 'bank-button' ($null -ne $bankBtn) 'הכפתור "מאגר שאלות" בסרגל — גם בלי פתרון פתוח'
 TutShot 'tut-01-bank-button' $bankBtn 'click'
@@ -111,9 +120,11 @@ function AddClass([string]$file, [string]$pre) {
     try { $d = GetDte; $d.ExecuteCommand('View.SolutionExplorer') } catch { }; Start-Sleep 2
     $node = @(Tree '^Lesson$' | Select-Object -Last 1)[0]; if (-not $node) { $node = @(Tree 'Lesson' | Select-Object -Last 1)[0] }
     if ($node) {
-        MouseEl $node; Start-Sleep 1
+        # קליק ימני בלבד: קליק שמאלי על שורה שכבר נבחרה פותח שינוי שם
+        [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
         if ($pre) { TutShot "$pre-1-node" $null 'click' (RowRect $node) }
         MouseEl $node 8 16; Start-Sleep 3
+        Info "תפריט: $((@(Elements $vsP.Id '.' 'MenuItem' | Where-Object { -not $_.Current.IsOffscreen } | ForEach-Object { ElName $_ }) | Select-Object -Last 40) -join ' | ')"
         $add = @(Elements $vsP.Id '^Add$' 'MenuItem' | Where-Object { -not $_.Current.IsOffscreen })[0]
         if ($add) { if ($pre) { TutShot "$pre-2-add" $add 'click' }; try { $add.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch { MouseEl $add }; Start-Sleep 2
             $c = @(Elements $vsP.Id '^Class' 'MenuItem' | Where-Object { -not $_.Current.IsOffscreen })[0]
@@ -140,13 +151,13 @@ AddClass 'Animal.cs' 'tut-30'
 Code 'Animal.cs' "public class Animal`r`n{`r`n    private string name;`r`n`r`n    public Animal(string name)`r`n    {`r`n        this.name = name;`r`n    }`r`n`r`n    public virtual string Say()`r`n    {`r`n        return name + `": ...`";`r`n    }`r`n}`r`n" 'tut-31-animal-code'
 AddClass 'Dog.cs' ''
 Code 'Dog.cs' "public class Dog : Animal`r`n{`r`n    public Dog(string name) : base(name)`r`n    {`r`n    }`r`n`r`n    public override string Say()`r`n    {`r`n        return `"Hav!`";`r`n    }`r`n}`r`n" 'tut-32-dog-code'
-Code 'Program.cs' "Queue<Animal> q = new Queue<Animal>();`r`nq.Insert(new Animal(`"Bubu`"));`r`nq.Insert(new Dog(`"Rex`"));`r`nwhile (!q.IsEmpty())`r`n{`r`n    Animal a = q.Remove();`r`n    Console.WriteLine(a.Say());`r`n}`r`n" 'tut-33-program-code'
+Code 'Program.cs' "Animal[] zoo = { new Animal(`"Bubu`"), new Dog(`"Rex`") };`r`n`r`nfor (int i = 0; i < zoo.Length; i++)`r`n{`r`n    Animal a = zoo[i];`r`n    Console.WriteLine(a.Say());`r`n}`r`n" 'tut-33-program-code'
 Front; $items = @(Tree '^(Animal|Dog|Program)\.cs')
 Check 'lesson-tree' ($items.Count -ge 3) 'שלושת הקבצים בפרויקט אחד' (($items | ForEach-Object { ElName $_ }) -join ';')
 TutShot 'tut-34-three-files' $null 'look' (UnionRect $items)
 $runBtn = ToolbarButton $vsP.Id @('הרצה ויזואלית')
 TutShot 'tut-35-run' $runBtn 'click'
-$v = @('waitwin הרצה ויזואלית', 'wait 3500', 'target הבא', 'mark v00'); for ($k = 1; $k -le 6; $k++) { $v += @('click הבא', 'wait 1500', 'target הבא', ('mark v{0:D2}' -f $k)) }; $v += 'mark v-end'
+$v = @('waitwin הרצה ויזואלית', 'wait 3500', 'target הבא', 'mark v00'); for ($k = 1; $k -le 14; $k++) { $v += @('click הבא', 'wait 1500', 'target הבא', ('mark v{0:D2}' -f $k)) }; $v += 'mark v-end'
 $st = RunStage 'viewer' 'tut-36' $v { if ($runBtn) { ClickEl $runBtn } else { 'אין כפתור' } } 200
 Check 'run' ($st -eq 'done') '"הרצה ויזואלית": כל הקבצים רצים יחד' $st
 KillDsviz; Start-Sleep 2; Front
