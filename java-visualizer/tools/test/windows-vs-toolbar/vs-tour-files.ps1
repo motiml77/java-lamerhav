@@ -1,7 +1,7 @@
-﻿# (UTF-8 עם BOM) צילומים אמיתיים לסרטון "תרגיל עם כמה מחלקות" ב-Visual Studio (help/vs/g.mp4) — שתי השאלות של מורה (12/2026):
+﻿# (UTF-8 עם BOM) צילומים אמיתיים לסרטון "תרגיל עם כמה מחלקות" ב-Visual Studio (help/teacher/b.mp4) — שתי השאלות של מורה (12/2026):
 #   א. תרגיל מהמאגר עם מחלקת בסיס ויורשות — איך רואים את כל הקבצים (לשוניות, Solution Explorer), גם בתרגיל שכבר נוצר
 #   ב. דוגמה משלי על הלוח: פרויקט חדש, Add -> Class, כמה קבצים שרצים יחד
-# הפונקציות (לחיצות, TutShot, RunStage...) — מ-toolbar-e2e.ps1 עצמו. הפלט: tutorial\tut-*.png ו-steps.json, ואז: node tutorials/screens.js <תיקייה> vs/g
+# הפונקציות (לחיצות, TutShot, RunStage...) — מ-toolbar-e2e.ps1 עצמו. הפלט: tutorial\tut-*.png ו-steps.json, ואז: node tutorials/screens.js <תיקייה> teacher/b
 param([Parameter(Mandatory = $true)][string]$Setup, [Parameter(Mandatory = $true)][string]$Out, [Parameter(Mandatory = $true)][string]$Harness, [Parameter(Mandatory = $true)][string]$BankJar)
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $OutputEncoding = [Text.Encoding]::UTF8
