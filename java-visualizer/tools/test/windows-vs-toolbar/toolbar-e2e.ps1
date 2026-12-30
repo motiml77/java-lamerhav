@@ -505,7 +505,14 @@ $script:shotPrefix = '12-submit'
 $reload = ClickReload $vsP.Id 8
 Check 'submit-no-reload' (-not $reload) 'Visual Studio לא שאל Reload / File Modification Detected (הפרויקט נוסף דרכו)' "$reload"
 Check 'submit-card-no-reload' ($card -notmatch 'Reload') "בכרטיס 'התרגיל נוצר' אין 'Reload' (הפרויקט נוסף ל-Visual Studio הפתוח)"
-Check 'submit-card-added' ($card -match 'נוסף לפתרון שפתוח') "הכרטיס אומר שהפרויקט נוסף לפתרון שפתוח ב-Visual Studio" ((JsonTexts $card) -join ' | ')
+Check 'submit-card-added' ($card -match 'בפתרון שפתוח ב-Visual Studio') "הכרטיס אומר שהפרויקט בפתרון שפתוח ב-Visual Studio" ((JsonTexts $card) -join ' | ')
+# מה ש-VsDte עשה מול Visual Studio (הוספת הפרויקט, פתיחת הקבצים) — ליומן ולתוצרים
+foreach ($dteLog in @((Join-Path $env:TEMP 'dsviz-vs-dte.txt'), (Join-Path ([IO.Path]::GetTempPath()) 'dsviz-vs-dte.txt')) | Select-Object -Unique) {
+    if (Test-Path -LiteralPath $dteLog) {
+        Copy-Item -LiteralPath $dteLog (Join-Path $Out 'dsviz-vs-dte.txt') -Force
+        Info ("dsviz-vs-dte.txt:`r`n" + ((Get-Content -LiteralPath $dteLog -Tail 40 -Encoding utf8) -join "`r`n"))
+    } else { Info "אין $dteLog" }
+}
 Start-Sleep 5
 Shot '13-submit-after-vs'
 $after = @(Get-ChildItem $exDir -Directory -ErrorAction SilentlyContinue | ForEach-Object Name)
