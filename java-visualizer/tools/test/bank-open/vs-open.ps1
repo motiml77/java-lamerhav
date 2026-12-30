@@ -41,6 +41,7 @@ function Tool([string]$mode, [int]$fromPid = 0) {
     for ($i = 0; $i -lt 280 -and -not $j.HasExited; $i++) { Start-Sleep 2; if ($i % 3 -eq 0) { SkipAll } }
     if (-not $j.HasExited) { Stop-Process -Id $j.Id -Force }
     $r = if (Test-Path $res) { @(Get-Content $res -Encoding utf8) } else { @('', '', '') }
+    $script:lastTool = $r
     Info "הכלי ($mode): $($r -join ' · ')"
     if (Test-Path "$res.out") { Get-Content "$res.out" -Encoding utf8 | Select-Object -Last 5 | ForEach-Object { Info "   $_" } }
     if (Test-Path "$res.err") { Get-Content "$res.err" -Encoding utf8 | Select-Object -Last 8 | ForEach-Object { Info "   $_" } }
@@ -119,6 +120,23 @@ if ($Scenario -eq 'none') {
         $null = Good 'again' $dir
         Check 'again-restored' ((Test-Path (Join-Path $dir 'Animal.cs')) -and (Get-Content (Join-Path $dir 'Animal.cs') -Raw) -eq $before) 'מחלקת הבסיס שנמחקה חזרה בדיוק כמו שהייתה'
         Build 'again' $dir
+        # תרגיל של קובץ אחד (רוב המאגר, וכל "שליחת תרגיל" קצרה): אין קבצים נוספים לפתוח — הקובץ נפתח בתוך הפתרון, פעיל, עם הסמן,
+        # והפרויקט שלו הוא פרויקט ההרצה (12/2026: רשימת קבצים ריקה הפילה את הפתיחה, והקובץ לא נפתח)
+        $q = 'stack-sum-size'
+        $dir1 = Tool 'create' $vsP.Id
+        Start-Sleep 5; Shot 'single'
+        $name1 = if ($dir1) { Split-Path $dir1 -Leaf } else { '?' }
+        $cs1 = @(Get-ChildItem $dir1 -Filter '*.cs' -ErrorAction SilentlyContinue | ForEach-Object Name)
+        Info "תרגיל של קובץ אחד: $name1 · $($cs1 -join ',')"
+        Check 'single-dte' ("$($script:lastTool[1])" -match 'DTE 0') 'תרגיל של קובץ אחד: הפתיחה ב-Visual Studio הצליחה (בלי נפילה לפתיחה של קובץ בודד)' "$($script:lastTool[1])"
+        $s1 = @(State | Where-Object { $_.sln -eq $sln })
+        Check 'single-solution' ($s1.Count -eq 1 -and $s1[0].pid -eq $vsP.Id) 'באותו חלון, בתוך הפתרון' "$($s1.Count)"
+        if ($s1.Count -ge 1) {
+            Check 'single-active' ($cs1 -contains $s1[0].active) 'הקובץ של התרגיל הוא הפעיל' $s1[0].active
+            Check 'single-startup' ($s1[0].startup -eq "Exercises\$name1\$name1.csproj") "פרויקט ההרצה הוא $name1" $s1[0].startup
+            $line1 = 0; try { $line1 = [int]$s1[0].dte.ActiveDocument.Selection.CurrentLine } catch { Info "שורה: $_" }
+            Check 'single-cursor' ($line1 -gt 1) 'הסמן בשורה של הסעיף (לא בראש הקובץ)' "$line1"
+        }
     }
 } elseif ($Scenario -eq 'other') {
     Push-Location $mine; & dotnet new console -n MyLesson --no-restore 2>&1 | Out-Null; & dotnet new sln -n MyLesson --format sln 2>&1 | Out-Null

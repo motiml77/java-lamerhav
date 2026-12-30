@@ -147,7 +147,8 @@ public final class VsDte {
             + "if(-not $in -and $state -eq 'OURS'){ Write-Output 'RELOAD'; try { SaveDocs $d; Rt 5 { $d.Solution.Close($true) }; Rt 5 { $d.Solution.Open($sln) }; Rt 40 { if((SlnOf $d) -ne $sln){ throw 'loading' } }; $in=Loaded 60 } "
             + "catch { Write-Output ('RELOAD-FAILED ' + $_) } }; Write-Output ('LOADED ' + $in); "
             // הקבצים: קודם כל המחלקות, ובסוף הקובץ של הסעיף — הוא הפעיל
-            + "$n=0; foreach($f in $env:DSVIZ_FILES.Split('|')){ if($f){ try { Rt 5 { $null=$d.ItemOperations.OpenFile($f) }; $n++ } catch {} } }; "
+            // תרגיל של קובץ אחד: אין קבצים נוספים, ומשתנה סביבה ריק לא קיים ב-Windows ($null) — לכן [string]
+            + "$n=0; foreach($f in ([string]$env:DSVIZ_FILES).Split('|')){ if($f){ try { Rt 5 { $null=$d.ItemOperations.OpenFile($f) }; $n++ } catch {} } }; "
             + "$focus={ $null=$d.ItemOperations.OpenFile($env:DSVIZ_FILE); if([int]$env:DSVIZ_LINE -gt 0){ $d.ActiveDocument.Selection.GotoLine([int]$env:DSVIZ_LINE, $true) } }; "
             + "try { Rt 20 $focus } catch { exit 4 }; Write-Output ('FILES ' + ($n + 1)); "
             + "for($j=0; $j -lt 20; $j++){ try { try { $d.Solution.SolutionBuild.StartupProjects=$rel } catch {}; "
