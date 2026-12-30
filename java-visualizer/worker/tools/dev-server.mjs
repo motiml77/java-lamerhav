@@ -21,7 +21,9 @@ const env = {
   ACCESS: 'on', FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || 'demo-dsviz', FIREBASE_API_KEY: 'fake-api-key',
   FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8181',
   FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099',
-  ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@test.dev', PASS_KEY: pem, PAY_PROVIDER: 'demo',
+  ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@test.dev', PASS_KEY: pem,
+  // שירות הבדיקות (דף "תשלום" מדומה). PAY_PROVIDER= (ריק) — בלי: אז שירות התשלום הוא דף התשלום שמוגדר במסוף ההנהלה
+  PAY_PROVIDER: process.env.PAY_PROVIDER === undefined ? 'demo' : process.env.PAY_PROVIDER,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || 'dev', MODELS: process.env.MODELS || 'gemini-flash-latest',
 };
 // KV בזיכרון (כמו STATS ב-Cloudflare) — לקישורי ההורדה של סרטון ההרצה

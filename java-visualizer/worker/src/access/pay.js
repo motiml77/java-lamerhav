@@ -1,4 +1,5 @@
 // שירות התשלום — שכבה אחת שכל ספק מתחבר אליה. הספק נבחר ב-PAY_PROVIDER: "paypal" (למטה), או "demo" לבדיקות במחשב.
+// בלי PAY_PROVIDER: "page" — דף תשלום של חברת סליקה, שמוגדר כולו ממסוף ההנהלה (למטה) — בלי לגעת בהגדרות של השרת.
 //
 // ספק = { id, create(env, payment, origin) → {url, ref, order?}, verify(env, request, store) → {id, status, amount, ref, payer: {name, email, phone}} | null,
 //         routes?(request, env, url, helpers) → Response | null, ack?() → גוף התשובה לספק }
@@ -7,6 +8,7 @@
 // demo — רק לבדיקות במחשב (עובד רק מול אמולטור של Firestore): דף "תשלום" מדומה עם כפתור.
 
 import { firestoreEmulator } from './google.js';
+import { sha256Hex, sameText } from './crypto.js';
 
 export const PAY_PROVIDERS = [];   // הספקים האמיתיים (מוצגים בהגדרות של מסוף ההנהלה)
 
@@ -187,10 +189,124 @@ const PAYPAL = {
 
 PAY_PROVIDERS.push('paypal');
 
-export function payProvider(env) {
+// ------------------------------------------------------------------ דף תשלום של חברת סליקה ("page")
+//
+// לכל חברת סליקה שנותנת (1) דף תשלום בכתובת שאפשר לצרף לה סכום ומזהה, ו-(2) הודעה מהשרת שלה לשרת שלנו כשהתשלום בוצע
+// ("Notify URL" / "Callback" / "IPN" / "Webhook"). הכול מוגדר במסוף ההנהלה (הגדרות ← "שירות התשלום"):
+//   payPageUrl      — הכתובת של דף התשלום, עם מקומות למילוי: {amount} (60), {amount2} (60.00), {agorot} (6000), {id} (המזהה שלנו),
+//                     {email}, {name}, {title}, {return} (לאן חוזרים אחרי התשלום). חייבת להיות https ולכלול {id} וסכום.
+//   payNotifyHash   — SHA-256 של המפתח שבכתובת לאישורי התשלום (‎/v1/pay/notify/page?key=...‎). המפתח עצמו מוצג פעם אחת, כשיוצרים אותו.
+//   payFieldId / payFieldAmount / payFieldStatus — שמות השדות בהודעה (אפשר נתיב עם נקודות: data.sum). ריק — מזהים לבד.
+//   payOkValues / payRefundValues — אילו ערכים בשדה הסטטוס אומרים "שולם" / "הוחזר" (מופרדים בפסיק). בלי שדה סטטוס — כל הודעה = שולם.
+//   payAmountUnit   — "ils" (שקלים) או "agorot": באיזו יחידה הסכום מגיע בהודעה.
+// האבטחה: (1) רק מי שיודע את המפתח יכול לשלוח הודעה; (2) המזהה הוא של תשלום שהשרת יצר (אקראי, לא ניתן לניחוש);
+// (3) נפתח רק אם שולם בדיוק הסכום שהשרת קבע (settlePayment) — מי ששינה את הסכום בכתובת לא מקבל כלום.
+
+const flat = (o, pre, out, depth) => {
+  if (o && typeof o === 'object' && depth < 5) for (const [k, v] of Object.entries(o).slice(0, 80)) flat(v, pre ? pre + '.' + k : k, out, depth + 1);
+  else if (pre && (typeof o === 'string' || typeof o === 'number' || typeof o === 'boolean')) out[pre] = String(o).slice(0, 300);
+  return out;
+};
+/** הערך של שדה: השם המדויק / נתיב עם נקודות, ואחרת — שדה שהשם האחרון בנתיב שלו הוא השם הזה (בלי הבדל בין אותיות גדולות לקטנות) */
+function field(f, name) {
+  if (!name) return undefined;
+  if (f[name] !== undefined) return f[name];
+  const want = String(name).toLowerCase();
+  for (const [k, v] of Object.entries(f)) if (k.toLowerCase() === want || k.toLowerCase().endsWith('.' + want)) return v;
+  return undefined;
+}
+const firstOf = (f, names) => { for (const n of names) { const v = field(f, n); if (v !== undefined && v !== '') return v; } return undefined; };
+const listOf = v => String(v || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const AMOUNT_NAMES = ['sum', 'amount', 'total', 'price', 'paymentSum', 'transactionSum', 'TranzilaSum'];
+const fill = (tpl, map) => String(tpl).replace(/\{(amount2|amount|agorot|id|email|name|title|return)\}/g, (m, k) => encodeURIComponent(map[k]));
+
+/** הכתובת של דף התשלום תקינה? '' — כן; אחרת מה חסר (מוצג במסוף ההנהלה) */
+export function pageUrlProblem(tpl) {
+  const t = String(tpl || '').trim();
+  if (!t) return '';
+  if (t.length > 800) return 'הכתובת ארוכה מדי.';
+  let u;
+  try { u = new URL(fill(t, { amount: 1, amount2: '1.00', agorot: 100, id: 'x', email: 'a@b.c', name: 'n', title: 't', return: 'https://x/y' })); } catch (e) { return 'זו לא כתובת תקינה.'; }
+  if (u.protocol !== 'https:') return 'הכתובת חייבת להתחיל ב-https://';
+  if (!/\{id\}/.test(t)) return 'חסר {id} — המזהה של התשלום, שחברת הסליקה מחזירה בהודעת האישור.';
+  if (!/\{(amount|amount2|agorot)\}/.test(t)) return 'חסר הסכום: {amount}, {amount2} או {agorot}.';
+  return '';
+}
+export const pageReady = s => !!(s && s.payPageUrl && !pageUrlProblem(s.payPageUrl) && s.payNotifyHash);
+
+/** קורא את ההודעה של חברת הסליקה (כתובת, טופס או JSON) לשדות שטוחים: { 'data.sum': '60', ... } — בלי המפתח */
+async function notifyFields(request) {
+  const url = new URL(request.url), f = {};
+  for (const [k, v] of url.searchParams) if (k !== 'key') f[k] = String(v).slice(0, 300);
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const raw = await request.text();
+    if (raw.length > 100000) throw new Error('page notify: too large');
+    const type = String(request.headers.get('content-type') || '').toLowerCase();
+    let json = null;
+    if (type.includes('json') || /^\s*[{[]/.test(raw)) { try { json = JSON.parse(raw); } catch (e) { json = null; } }
+    if (json) flat(json, '', f, 0);
+    else for (const [k, v] of new URLSearchParams(raw)) f[k] = String(v).slice(0, 300);
+  }
+  return f;
+}
+
+function pageProvider(s) {
+  return {
+    id: 'page',
+    async create(env, pay, origin) {
+      const amount = Math.round(+pay.amount * 100) / 100;
+      const url = fill(s.payPageUrl, { amount: Number.isInteger(amount) ? String(amount) : money(amount), amount2: money(amount), agorot: Math.round(amount * 100), id: pay.id,
+        email: pay.email || '', name: pay.name || '', title: pay.title || 'DSViz', return: origin + '/pay/page/return?p=' + pay.id });
+      if (!/^https:\/\//.test(url)) throw new Error('page create: bad url');
+      return { url, ref: pay.id };
+    },
+    async verify(env, request, store) {
+      const key = new URL(request.url).searchParams.get('key') || request.headers.get('x-dsviz-pay-key') || '';
+      if (!s.payNotifyHash || key.length < 20 || !sameText(await sha256Hex(key), s.payNotifyHash)) throw new Error('page notify: bad key');
+      const f = await notifyFields(request);
+      // המזהה שלנו: השדה שהוגדר, ואחרת — כל ערך בהודעה שנראה כמו מזהה ושיש תשלום כזה (עד 12 בדיקות)
+      let pid = '', p = null;
+      const named = field(f, s.payFieldId);
+      const candidates = named !== undefined ? [named] : Object.values(f).filter(v => OUR_ID.test(v) && v.length >= 16 && v.length <= 24).slice(0, 12);
+      for (const c of candidates) {
+        if (!OUR_ID.test(c)) continue;
+        const doc = await store.get('payments/' + c);
+        if (doc && doc.provider === 'page') { pid = c; p = doc; break; }
+      }
+      if (!p) { const e = new Error('page notify: no payment'); e.fields = Object.keys(f).slice(0, 30); throw e; }
+      const st = String(field(f, s.payFieldStatus) === undefined ? '' : field(f, s.payFieldStatus)).trim().toLowerCase();
+      let status = 'paid';
+      if (s.payFieldStatus) status = listOf(s.payRefundValues).includes(st) ? 'refunded' : listOf(s.payOkValues).includes(st) ? 'paid' : 'failed';
+      const rawAmount = s.payFieldAmount ? field(f, s.payFieldAmount) : firstOf(f, AMOUNT_NAMES);
+      const num = rawAmount === undefined ? NaN : +String(rawAmount).replace(/[^0-9.]/g, '');
+      const amount = Number.isFinite(num) ? (s.payAmountUnit === 'agorot' ? num / 100 : num) : undefined;
+      const ref = firstOf(f, ['transactionId', 'transaction_id', 'asmachta', 'ConfirmationCode', 'confirmation', 'index', 'uid', 'transaction.uid', 'payment_id']);
+      const payer = { name: firstOf(f, ['fullName', 'payerName', 'contact', 'customer_name', 'name', 'cardName']) || '', email: firstOf(f, ['payerEmail', 'email', 'customer_email']) || '',
+        phone: firstOf(f, ['payerPhone', 'phone', 'customer_phone', 'cell']) || '' };
+      return { id: pid, status, amount, ref: String(ref || pid).slice(0, 120), payer, fields: Object.keys(f).slice(0, 30) };
+    },
+    ack() { return { ok: true, received: true }; },
+  };
+}
+
+/** חזרה מדף התשלום של חברת הסליקה: הדף שלנו מחכה לאישור (שמגיע בהודעה מהשרת שלה) */
+export async function pageReturn(request, url, store) {
+  if (request.method !== 'GET' || (url.pathname !== '/pay/page/return' && url.pathname !== '/pay/page/cancel')) return null;
+  const pid = String(url.searchParams.get('p') || '');
+  const p = OUR_ID.test(pid) ? await store.get('payments/' + pid) : null;
+  const cancel = url.pathname === '/pay/page/cancel';
+  const to = !p ? '/welcome?r=error' : p.kind === 'test' ? '/admin#settings' : p.kind === 'seats' ? (cancel ? '/account' : '/account?r=paid') : cancel ? '/welcome?r=pay' : '/welcome?r=paid';
+  return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+}
+
+PAY_PROVIDERS.push('page');
+
+/** s — ההגדרות (config/settings): בלי PAY_PROVIDER בשרת, שירות התשלום הוא דף התשלום שהוגדר במסוף ההנהלה */
+export function payProvider(env, s) {
   const id = String(env.PAY_PROVIDER || '').toLowerCase().trim();
   if (id === 'demo') return firestoreEmulator(env) ? DEMO : null;
   if (id === 'paypal') return env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET ? PAYPAL : null;
+  if (!id || id === 'page') return pageReady(s) ? pageProvider(s) : null;
   return null;
 }
 

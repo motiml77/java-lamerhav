@@ -109,7 +109,8 @@ async function pay() {
       h('div', { class: 'row', style: { gap: '4px', alignItems: 'baseline' } }, h('span', { class: 'display', id: 'pay-price', style: { fontWeight: 700, fontSize: '32px' } }, String(pm.price)), h('span', { style: { fontSize: '18px', fontWeight: 600 } }, '₪'))),
     h('ul', { class: 'gets' }, PAY_GETS[pm.role].map(x => h('li', null, icon(ICONS.check, 18, '#1F7A44', 2.6), h('span', null, x)))),
     go,
-    h('div', { class: 'stack', style: { gap: '8px', width: '100%', textAlign: 'right' } }, h('span', { class: 'small', style: { fontWeight: 700 } }, 'אפשר לשלם ב:'),
+    // אמצעי התשלום: רק מה שידוע — בדף של חברת סליקה (page) הם מופיעים בדף שלה
+    me.payBy === 'page' ? null : h('div', { class: 'stack', style: { gap: '8px', width: '100%', textAlign: 'right' } }, h('span', { class: 'small', style: { fontWeight: 700 } }, 'אפשר לשלם ב:'),
       h('div', { class: 'chips' }, (paypal ? ['PayPal', 'כרטיס אשראי (דרך PayPal)'] : ['ביט', 'כרטיס אשראי', 'Apple Pay', 'Google Pay']).map(x => h('span', { class: 'chip' }, x)))),
     h('p', { class: 'small muted', style: { textAlign: 'right' } }, paypal
       ? 'התשלום נעשה בדף המאובטח של PayPal — אנחנו לא רואים את פרטי הכרטיס או החשבון. אישור התשלום נשלח מ-PayPal למייל.'

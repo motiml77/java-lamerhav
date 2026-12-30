@@ -120,7 +120,8 @@ async function partData(env) {
   }
   // 8. לא חובה: מייל התראות, תשלום
   out.push(mailReady(env) ? ok('mail', 'התראות במייל') : warn('mail', 'התראות במייל', 'לא מוגדר (RESEND_API_KEY) — ההתראות מופיעות רק בפעמון שבמסוף. לא חובה.'));
-  out.push(payProvider(env) ? ok('pay', 'שירות תשלום') : warn('pay', 'שירות תשלום', 'לא מוגדר — בסדר כל עוד כל מתגי התשלום כבויים ואין מכירת חבילות עמדות.'));
+  const paySet = await settings(env, true).catch(() => null);
+  out.push(payProvider(env, paySet) ? ok('pay', 'שירות תשלום', payProvider(env, paySet).id === 'page' ? 'דף תשלום של חברת סליקה (הוגדר במסוף)' : payProvider(env, paySet).id) : warn('pay', 'שירות תשלום', 'לא מוגדר — בסדר כל עוד כל מתגי התשלום כבויים ואין מכירת חבילות עמדות.'));
   // מתג תשלום דולק בלי אפשרות לשלם = חשבונות נעולים בלי דרך לפתוח (חוץ מהענקה ידנית)
   try {
     const s = await settings(env, true);
@@ -129,7 +130,7 @@ async function partData(env) {
     const miss = [];
     if (stOn && !(s.price > 0)) miss.push('תלמידים: לא נקבע מחיר');
     if (tOn && !(s.teacherPrice > 0)) miss.push('מורים: לא נקבע מחיר');
-    if ((stOn || tOn) && !payProvider(env)) miss.push('אין שירות תשלום');
+    if ((stOn || tOn) && !payProvider(env, s)) miss.push('אין שירות תשלום');
     if ((stOn || tOn) && !until) miss.push('התאריך "תשלום פותח עד" כבר עבר');
     out.push(!stOn && !tOn ? ok('pay-mode', 'מצב תשלום', 'כבוי — הכול בחינם')
       : miss.length ? fail('pay-mode', 'מצב תשלום', 'דולק, אבל אי אפשר לשלם: ' + miss.join(' · ') + '. חשבונות נסגרים בלי דרך להיפתח (רק הענקה ידנית).')

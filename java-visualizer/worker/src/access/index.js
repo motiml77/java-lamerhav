@@ -18,7 +18,7 @@ import { Fail, reply } from '../http.js';
 import { db, timeId } from './firestore.js';
 import { verifyIdToken, AuthError, projectId, firestoreEmulator, deleteAuthUser } from './google.js';
 import { sha256, sha256Hex, randomToken, teacherCode, normalizeCode, showCode, sameText, b64url, b64urlJson, importRsaPrivate, signRs256, publicSpki } from './crypto.js';
-import { payProvider, PAY_PROVIDERS } from './pay.js';
+import { payProvider, PAY_PROVIDERS, pageUrlProblem, pageReturn } from './pay.js';
 import { servePage } from './pages.js';
 import { alert, alertTo, mailReady, listAlerts, markSeen, WAIT } from './alerts.js';
 import { CLASSROOM_ROUTES, studentState, isRegistered, adminAssign } from './classroom.js';
@@ -55,7 +55,19 @@ export const DEFAULTS = {
   teachersPayNewFrom: '',
   teacherPrice: 0,              // ₪ — דמי חשבון מורה (0 = עוד לא נקבע: אי אפשר לשלם)
   payNote: '',                  // שורה בדף התשלום ובחלון בתוכנה (תנאי ביטול, פרטי העסק) — לא חובה
+  // שירות התשלום "דף תשלום של חברת סליקה" (pay.js, "page") — מוגדר כולו ממסוף ההנהלה; פעיל כשאין PAY_PROVIDER בשרת
+  payPageUrl: '',               // הכתובת של דף התשלום, עם {amount} / {amount2} / {agorot}, {id}, {email}, {name}, {title}, {return}
+  payNotifyHash: '',            // SHA-256 של המפתח שבכתובת לאישורי התשלום (המפתח עצמו לא נשמר; לא נשלח לדפדפן)
+  payNotifyKeyAt: '',           // מתי נוצרה הכתובת לאישורי התשלום
+  payFieldId: '',               // שמות השדות בהודעת האישור (ריק — מזהים לבד)
+  payFieldAmount: '',
+  payFieldStatus: '',
+  payOkValues: '',              // ערכי "שולם" בשדה הסטטוס, מופרדים בפסיק
+  payRefundValues: '',          // ערכי "הוחזר"
+  payAmountUnit: 'ils',         // הסכום בהודעה: ils — שקלים; agorot — אגורות
 };
+/** הגדרות שלא נשלחות לדפדפן */
+const SETTINGS_PRIVATE = ['payNotifyHash'];
 const SETTING_LIMITS = {
   price: [0, 5000], offlineDays: [0, 365], studentDevices: [1, 20], teacherDevices: [1, 50], defaultSeats: [0, 2000],
   monthlyPerSeat: [0, 1000], monthlyStudent: [0, 5000], teacherReleases: [0, 100], stationSubmitDays: [1, 30],
@@ -207,7 +219,7 @@ export const teacherUnpaid = (s, t) => (paidUntil(t) ? '' : payReason(s, 'teache
 
 /** המחיר לסוג החשבון, והאם אפשר לשלם עכשיו: יש מחיר, יש שירות תשלום, והתאריך שהתשלום פותח עדיו עוד לא עבר */
 const payPrice = (s, role) => (role === 'teacher' ? s.teacherPrice : role === 'student' ? s.price : 0) || 0;
-const canPayNow = (env, s, role) => payPrice(s, role) > 0 && !!payProvider(env) && String(s.accessUntil || '') >= today();
+const canPayNow = (env, s, role) => payPrice(s, role) > 0 && !!payProvider(env, s) && String(s.accessUntil || '') >= today();
 
 // ------------------------------------------------------------------ אישור חתום (pass)
 
@@ -714,12 +726,12 @@ async function me(request, env) {
     })),
     devices: sessions.filter(x => !x.revoked).map(x => ({ id: x._id, name: x.machineName || '', role: x.role, lastSeen: x.lastSeen || x.createdAt })),
     payments: payments.filter(p => p.status !== 'pending').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(p => ({ kind: p.kind || 'student', seats: p.seats || 0, amount: p.amount, status: p.status, createdAt: p.createdAt, paidAt: p.paidAt || '' })),
-    price: s.price, accessUntil: s.accessUntil, canPay: s.price > 0 && !!payProvider(env), payBy: payProvider(env) ? payProvider(env).id : '', offlineDays: s.offlineDays,
+    price: s.price, accessUntil: s.accessUntil, canPay: s.price > 0 && !!payProvider(env, s), payBy: payProvider(env, s) ? payProvider(env, s).id : '', offlineDays: s.offlineDays,
     // required — החשבון הזה צריך תשלום (why: all / new); open — פתוח עכשיו (בחינם, שולם או הענקה); until — עד מתי תשלום פותח
     pay: { role: payRole, required: !!payWhy, why: payWhy, open: !payWhy || !!payPaid, paidUntil: payPaid, price: payPrice(s, payRole),
       until: s.accessUntil, canPay: canPayNow(env, s, payRole), note: s.payNote || '',
       source: (payRole === 'teacher' ? t && t.paySource : st && st.source) || '' },
-    packages: t && payProvider(env) ? (s.packages || []).map((p, i) => ({ index: i, seats: p.seats, price: p.price })).filter(p => p.price > 0) : [],
+    packages: t && payProvider(env, s) ? (s.packages || []).map((p, i) => ({ index: i, seats: p.seats, price: p.price })).filter(p => p.price > 0) : [],
   };
 }
 
@@ -783,13 +795,18 @@ async function payStart(request, env) {
   const u = await webUser(request, env);
   const b = await readJson(request);
   const s = await settings(env);
-  const provider = payProvider(env);
+  const provider = payProvider(env, s);
   if (!provider) throw new Fail(503, 'pay_off', 'התשלום עוד לא פתוח. נסו שוב בקרוב.');
   const store = db(env);
   const pid = timeId() + randomToken(4).replace(/[-_]/g, 'x');
   let pay;
   const t = await store.get('teachers/' + u.email);
-  if (b.kind === 'seats') {
+  if (b.kind === 'test') {
+    // תשלום ניסיון של ההנהלה (מסוף ההנהלה ← "שירות התשלום"): בודק את החיבור מקצה לקצה — לא פותח שום דבר לאף אחד
+    if (!admins(env).includes(u.email)) throw new Fail(403, 'admin', 'תשלום ניסיון — רק להנהלה.');
+    if (!intIn(b.amount, 1, 20000)) throw new Fail(400, 'format', 'סכום הניסיון: מספר שלם בין 1 ל-20000.');
+    pay = { kind: 'test', amount: +b.amount, title: 'DSViz — תשלום ניסיון' };
+  } else if (b.kind === 'seats') {
     if (!t || !t.active) throw new Fail(403, 'teacher', 'רק מורה פעיל יכול לקנות עמדות.');
     const pk = (s.packages || [])[+b.package];
     if (!pk || !(pk.price > 0)) throw new Fail(400, 'package', 'החבילה הזו לא נמכרת כרגע.');
@@ -826,7 +843,7 @@ async function payStart(request, env) {
 }
 
 async function payNotify(request, env, providerId) {
-  const provider = payProvider(env);
+  const provider = payProvider(env, await settings(env));
   if (!provider || provider.id !== providerId) throw new Fail(404, 'not_found', 'כתובת לא מוכרת');
   const store = db(env);
   let n;
@@ -835,11 +852,28 @@ async function payNotify(request, env, providerId) {
   } catch (e) {
     // הודעה שלא אומתה (חתימה שגויה / לא מוגדר): נדחית, ושירות התשלום ינסה שוב
     console.error('pay notify', e && e.message);
+    await noteNotify(store, providerId, { ok: false, why: /bad key/.test(String(e && e.message)) ? 'key' : /no payment/.test(String(e && e.message)) ? 'payment' : 'error', fields: e && e.fields });
     throw new Fail(400, 'notify', 'ההודעה לא אומתה.');
   }
   if (!n || !n.id) return { ok: true, ignored: true };
-  await settlePayment(env, n);
+  const res = await settlePayment(env, n);
+  await noteNotify(store, providerId, { ok: true, id: n.id, status: n.status, amount: n.amount === undefined ? null : n.amount, result: res.done || res.skip || '', fields: n.fields });
   return provider.ack ? provider.ack() : { ok: true };
+}
+
+let lastBadNotify = 0;
+/**
+ * ההודעה האחרונה משירות התשלום (config/payNotify) — מוצגת במסוף ההנהלה, כדי לראות שהחיבור עובד ומה חברת הסליקה שולחת
+ * (רק שמות השדות, בלי הערכים). הודעות בלי המפתח הנכון נרשמות לכל היותר פעם ב-10 שניות (כדי שאי אפשר יהיה להציף).
+ */
+async function noteNotify(store, providerId, n) {
+  if (providerId !== 'page') return;
+  if (!n.ok && n.why === 'key') {   // בלי המפתח — כל אחד יכול לשלוח
+    if (Date.now() - lastBadNotify < 10000) return;
+    lastBadNotify = Date.now();
+  }
+  const doc = Object.assign({ at: nowIso() }, n, { fields: (n.fields || []).map(x => clip(x, 60)).slice(0, 30) });
+  await store.set('config/payNotify', doc).catch(() => {});
 }
 
 /** תשלום שאושר / הוחזר — פעם אחת לכל עסקה (גם אם ההודעה מגיעה כמה פעמים) */
@@ -873,6 +907,15 @@ export async function settlePayment(env, n) {
       if (n.status === 'refunded' && p.status === 'paid') {
         t.update('payments/' + n.id, { status: 'refunded', refundedAt: at });
         if (teacher) t.update('teachers/' + p.email, { seats: Math.max(0, (teacher.seats || 0) - p.seats), updatedAt: at });
+        return { done: 'refunded', p };
+      }
+    } else if (p.kind === 'test') {   // תשלום ניסיון של ההנהלה: רק הרישום — לא פותח שום דבר
+      if (n.status === 'paid' && (p.status === 'pending' || p.status === 'failed')) {
+        t.update('payments/' + n.id, Object.assign({ status: 'paid', paidAt: at, providerRef: clip(n.ref || p.providerRef, 120) }, payer));
+        return { done: 'paid', p };
+      }
+      if (n.status === 'refunded' && p.status === 'paid') {
+        t.update('payments/' + n.id, { status: 'refunded', refundedAt: at });
         return { done: 'refunded', p };
       }
     } else if (p.kind === 'teacher') {
@@ -910,9 +953,9 @@ export async function settlePayment(env, n) {
     return { skip: 'state', p };
   });
   if (result.done) {
-    const what = result.done === 'seats' ? `חבילת ${result.p.seats} עמדות · ${result.before} ← ${result.before + result.p.seats}` : result.p.kind === 'teacher' ? 'חשבון מורה' : '';
+    const what = result.done === 'seats' ? `חבילת ${result.p.seats} עמדות · ${result.before} ← ${result.before + result.p.seats}` : result.p.kind === 'teacher' ? 'חשבון מורה' : result.p.kind === 'test' ? 'תשלום ניסיון' : '';
     await log(store, 'תשלום', 'payment.' + result.done, result.p.email, [`${result.p.amount} ₪`, what].filter(Boolean).join(' · '));
-    if (result.done === 'paid' || result.done === 'seats') {
+    if ((result.done === 'paid' || result.done === 'seats') && result.p.kind !== 'test') {
       const s = await settings(env);
       await alert(env, store, { kind: result.done === 'seats' ? 'payment.seats' : 'payment.paid', email: result.p.email, name: result.p.name,
         detail: [`${result.p.amount} ₪`, what].filter(Boolean).join(' · ') }, { email: s.alertEmail !== false });
@@ -978,7 +1021,7 @@ async function adminOverview(env) {
       studentsWithTeacher: everyone.filter(s => !!s.teacher).length,
       // תלמידים שלא משויכים למורה — אלה ב"תלמידים ותשלומים"; המשויכים נמצאים ב"עמדות ותלמידי מורים"
       studentsSolo: everyone.filter(s => !s.teacher).length, studentsSoloRegistered: everyone.filter(s => !s.teacher && isRegistered(s)).length,
-      paymentsMonth: payments.filter(p => p.status === 'paid' || p.status === 'refunded').length, refundsMonth: payments.filter(p => p.status === 'refunded').length,
+      paymentsMonth: payments.filter(p => p.kind !== 'test' && (p.status === 'paid' || p.status === 'refunded')).length, refundsMonth: payments.filter(p => p.kind !== 'test' && p.status === 'refunded').length,
       openRequests: requests.length, alertsUnseen: unseen.length,
       // תשלום: אילו מצבים דולקים, וכמה חשבונות סגורים עכשיו כי עוד לא שילמו
       pay: { studentsAll: !free, studentsNew: !!cfg.studentsPayNew, teachersAll: !!cfg.teachersPayAll, teachersNew: !!cfg.teachersPayNew,
@@ -1442,6 +1485,28 @@ async function adminSettings(env, u, b) {
         changes.push('חשבונות בדיקה למרכז הבקרה: ' + (list.length ? list.join(', ') : 'אין'));
       }
     }
+    // שירות התשלום "דף תשלום של חברת סליקה": הכתובת של הדף, ואיך קוראים את הודעת האישור
+    if (b.payPageUrl !== undefined && String(b.payPageUrl).trim() !== (cur.payPageUrl || '')) {
+      const bad = pageUrlProblem(b.payPageUrl);
+      if (bad) throw new Fail(400, 'format', 'כתובת דף התשלום: ' + bad);
+      upd.payPageUrl = String(b.payPageUrl).trim();
+      changes.push(upd.payPageUrl ? 'שירות התשלום: כתובת דף התשלום עודכנה' : 'שירות התשלום: כתובת דף התשלום נמחקה');
+    }
+    for (const k of ['payFieldId', 'payFieldAmount', 'payFieldStatus', 'payOkValues', 'payRefundValues']) {
+      if (b[k] === undefined) continue;
+      const v = clip(b[k], 120);
+      if (!/^[\w .,:\-\[\]א-ת]*$/.test(v)) throw new Fail(400, 'format', 'שמות השדות והערכים: אותיות, ספרות, נקודה, פסיק ומקף.');
+      if (v !== (cur[k] || '')) { upd[k] = v; changes.push(`שירות התשלום: ${k} = ${v || '(ריק)'}`); }
+    }
+    if (b.payFieldStatus !== undefined || b.payOkValues !== undefined) {
+      const fs = upd.payFieldStatus !== undefined ? upd.payFieldStatus : cur.payFieldStatus, okv = upd.payOkValues !== undefined ? upd.payOkValues : cur.payOkValues;
+      if (fs && !String(okv || '').trim()) throw new Fail(400, 'format', 'כשמגדירים שדה סטטוס צריך לכתוב גם איזה ערך אומר "שולם".');
+    }
+    if (b.payAmountUnit !== undefined && b.payAmountUnit !== (cur.payAmountUnit || 'ils')) {
+      if (b.payAmountUnit !== 'ils' && b.payAmountUnit !== 'agorot') throw new Fail(400, 'format', 'יחידת הסכום: ils או agorot.');
+      upd.payAmountUnit = b.payAmountUnit;
+      changes.push('שירות התשלום: הסכום בהודעה ב' + (b.payAmountUnit === 'agorot' ? 'אגורות' : 'שקלים'));
+    }
     if (b.alertEmail !== undefined && !!b.alertEmail !== (cur.alertEmail !== false)) {
       upd.alertEmail = !!b.alertEmail;
       changes.push(b.alertEmail ? 'התראות במייל: דולק' : 'התראות במייל: כבוי');
@@ -1460,10 +1525,39 @@ async function adminSettings(env, u, b) {
   const s = await settings(env, true);
   const key = await passKey(env);
   return {
-    ok: true, settings: Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, s[k]])),
-    admins: admins(env), provider: payProvider(env) ? payProvider(env).id : '', providers: PAY_PROVIDERS,
+    ok: true, settings: Object.fromEntries(Object.keys(DEFAULTS).filter(k => !SETTINGS_PRIVATE.includes(k)).map(k => [k, s[k]])),
+    admins: admins(env), provider: payProvider(env, s) ? payProvider(env, s).id : '', providers: PAY_PROVIDERS,
     passKey: !!key, signedIn: u.email, alertMail: { ready: mailReady(env), to: alertTo(env) },
   };
+}
+
+/**
+ * שירות התשלום, כמו שמסוף ההנהלה מציג: מי פעיל (ומאיפה — הגדרות השרת או דף התשלום שהוגדר כאן), מה חסר, הכתובות להדבקה
+ * אצל חברת הסליקה, וההודעה האחרונה שהתקבלה ממנה.
+ */
+async function adminPayService(env, url) {
+  const s = await settings(env, true);
+  const fixed = String(env.PAY_PROVIDER || '').toLowerCase().trim();
+  const active = payProvider(env, s);
+  const miss = [];
+  if (!fixed || fixed === 'page') {
+    if (!s.payPageUrl) miss.push('כתובת דף התשלום');
+    else if (pageUrlProblem(s.payPageUrl)) miss.push('כתובת דף התשלום לא תקינה');
+    if (!s.payNotifyHash) miss.push('כתובת לאישורי תשלום (יוצרים בכפתור)');
+  }
+  return { ok: true, active: active ? active.id : '', fixed: fixed && fixed !== 'page' ? fixed : '', missing: miss,
+    keySet: !!s.payNotifyHash, keyAt: s.payNotifyKeyAt || '', returnUrl: url.origin + '/pay/page/return',
+    last: await db(env).get('config/payNotify').catch(() => null) };
+}
+
+/** כתובת חדשה לאישורי תשלום: מפתח אקראי שמוצג עכשיו פעם אחת (נשמר רק ה-SHA-256 שלו). הכתובת הקודמת מפסיקה לעבוד */
+async function adminPayKey(env, u, url) {
+  const key = randomToken(32);
+  const store = db(env);
+  await store.merge('config/settings', { payNotifyHash: await sha256Hex(key), payNotifyKeyAt: nowIso() });
+  await settings(env, true);   // המטמון של ההגדרות
+  await log(store, u.email, 'settings.update', '', 'שירות התשלום: נוצרה כתובת חדשה לאישורי תשלום');
+  return { ok: true, url: url.origin + '/v1/pay/notify/page?key=' + key };
 }
 
 /**
@@ -1481,7 +1575,7 @@ async function adminPayImpact(env) {
     ok: true,
     teachers: { all: active.length, paid: active.length - unpaid.size, wouldLock: unpaid.size, stationsWouldLock: stations.filter(x => unpaid.has(x.teacher)).length },
     students: { all: students.filter(x => !x.blocked).length, paid: students.filter(x => paidUntil(x)).length, wouldLock: students.filter(x => !x.blocked && !paidUntil(x)).length },
-    ready: { provider: payProvider(env) ? payProvider(env).id : '', studentPrice: s.price, teacherPrice: s.teacherPrice, until: s.accessUntil, untilOk: String(s.accessUntil || '') >= today(),
+    ready: { provider: payProvider(env, s) ? payProvider(env, s).id : '', studentPrice: s.price, teacherPrice: s.teacherPrice, until: s.accessUntil, untilOk: String(s.accessUntil || '') >= today(),
       student: canPayNow(env, s, 'student'), teacher: canPayNow(env, s, 'teacher') },
   };
 }
@@ -1493,8 +1587,8 @@ const JSON_ROUTES = {
     const s = await settings(env);
     return {
       ok: true, enabled: true, requireLogin: !!s.requireLoginForGemini, price: s.price, accessUntil: s.accessUntil, offlineDays: s.offlineDays,
-      canPay: s.price > 0 && !!payProvider(env), studentsFree: s.studentsFree !== false, classroom: !!s.classroomOpen,
-      payBy: payProvider(env) ? payProvider(env).id : '',
+      canPay: s.price > 0 && !!payProvider(env, s), studentsFree: s.studentsFree !== false, classroom: !!s.classroomOpen,
+      payBy: payProvider(env, s) ? payProvider(env, s).id : '',
       firebase: { apiKey: env.FIREBASE_API_KEY || '', authDomain: env.FIREBASE_AUTH_DOMAIN || (projectId(env) + '.firebaseapp.com'), projectId: projectId(env) },
       emulator: firestoreEmulator(env) ? { auth: env.FIREBASE_AUTH_EMULATOR_HOST || '' } : undefined,
     };
@@ -1539,6 +1633,8 @@ const ADMIN_ROUTES = {
   },
   'GET /v1/admin/payments': (env, u, url) => adminPayments(env, url),
   'GET /v1/admin/pay/impact': env => adminPayImpact(env),
+  'GET /v1/admin/pay/service': (env, u, url) => adminPayService(env, url),
+  'POST /v1/admin/pay/key': (env, u, url) => adminPayKey(env, u, url),
   'GET /v1/admin/requests': (env, u, url) => adminRequests(env, url),
   'POST /v1/admin/request': (env, u, url, b) => adminDecide(env, u, b),
   'GET /v1/admin/log': (env, u, url) => adminLog(env, url),
@@ -1571,7 +1667,11 @@ export async function handleAccess(request, env, ctx, url) {
   }
   const notify = /^\/v1\/pay\/notify\/([a-z0-9-]{2,20})$/.exec(path);
   if (notify) return reply(200, await payNotify(request, env, notify[1]));
-  const provider = payProvider(env);
+  if (path.startsWith('/pay/page/')) {
+    const back = await pageReturn(request, url, db(env));
+    if (back) return back;
+  }
+  const provider = path.startsWith('/pay/') ? payProvider(env, await settings(env)) : null;
   if (provider && provider.routes) {
     const r = await provider.routes(request, env, url, { settlePayment: n => settlePayment(env, n), db: () => db(env) });
     if (r) return r;

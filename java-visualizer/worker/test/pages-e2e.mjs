@@ -755,6 +755,85 @@ await step('מורה במצב תשלום: "החשבון שלי" מציג כרט�
   await api('POST', '/v1/admin/settings', { studentsPayNew: false, payNote: '' }, admin);
 });
 
+await step('שירות התשלום במסוף: בשרת עם PAY_PROVIDER — רק מה מחובר; בלי — כתובת דף התשלום, כתובת לאישורים, תשלום ניסיון והודעה אחרונה', async () => {
+  const p = await newCtx().then(c => c.newPage());
+  p.on('pageerror', e => errors.push(String(e)));
+  await p.goto(BASE + '/admin');
+  await googlePopup(p, '.gbtn', 'motiml77@gmail.com', 'Moti');
+  await p.waitForSelector('.kpis');
+  await p.goto(BASE + '/admin#settings');
+  await p.waitForSelector('#paysvc-card');
+  // השרת של הבדיקות רץ עם שירות הבדיקות (PAY_PROVIDER=demo): הכרטיס רק אומר מה מחובר
+  assert.match(await p.textContent('#paysvc-card'), /נקבע בהגדרות השרת/);
+  assert.match(await p.textContent('#ps-state'), /מחובר · שירות בדיקות/);
+  assert.equal(await p.$('#ps-url'), null);
+  // שרת שני על אותם נתונים, בלי PAY_PROVIDER — כמו השרת האמיתי לפני שחיברו שירות תשלום
+  const BASE2 = 'http://127.0.0.1:8788';
+  const server2 = spawn(process.execPath, [join(here, '../tools/dev-server.mjs')], { env: Object.assign({}, process.env, { PORT: '8788', ADMIN_EMAILS: 'motiml77@gmail.com', PAY_PROVIDER: '' }), stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    await new Promise(res => server2.stdout.on('data', d => { if (String(d).includes('dev server')) res(); }));
+    const q = await newCtx().then(c => c.newPage());
+    q.on('pageerror', e => errors.push(String(e)));
+    await q.goto(BASE2 + '/admin');
+    await googlePopup(q, '.gbtn', 'motiml77@gmail.com', 'Moti');
+    await q.waitForSelector('.kpis');
+    await q.goto(BASE2 + '/admin#settings');
+    await q.waitForSelector('#paysvc-card');
+    assert.match(await q.textContent('#ps-state'), /עוד לא מחובר/);
+    assert.match(await q.textContent('#ps-missing'), /כתובת דף התשלום/);
+    assert.equal(await q.isDisabled('#ps-test'), true);
+    assert.match(await q.textContent('#pay-provider'), /עוד לא מחובר/);
+    await q.locator('#paysvc-card').scrollIntoViewIfNeeded();
+    await shot(q, '34-admin-pay-service-empty');
+    await q.fill('#ps-url', 'http://not-secure.example/pay?sum={amount}&order={id}');
+    await q.click('button:has-text("שמירת השינויים")');
+    await q.waitForSelector('.toast:has-text("https")');
+    await q.fill('#ps-url', 'https://secure.clearing.example/pay?sum={amount}&order={id}&mail={email}&ret={return}');
+    await q.click('button:has-text("שמירת השינויים")');
+    await q.waitForSelector('.toast:has-text("נשמר")');
+    await q.waitForSelector('#ps-key');
+    await q.click('#ps-key');
+    await q.waitForSelector('#ps-key-url');
+    const notifyUrl = await q.inputValue('#ps-key-url');
+    assert.match(notifyUrl, /^http:\/\/127\.0\.0\.1:8788\/v1\/pay\/notify\/page\?key=[A-Za-z0-9_-]{30,}$/);
+    await shot(q, '35-admin-pay-key');
+    await q.click('dialog.modal[open] button:has-text("סיימתי")');
+    await q.waitForFunction(() => /מחובר · דף תשלום/.test((document.querySelector('#ps-state') || {}).textContent || ''));
+    assert.match(await q.textContent('#ps-last'), /עוד לא התקבלה אף הודעה/);
+    assert.equal(await q.isDisabled('#ps-test'), false);
+    // תשלום ניסיון: נפתח הדף של חברת הסליקה; ה"אישור" שלה מגיע לכתובת — והמסוף מראה אותו
+    await q.route('https://secure.clearing.example/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<h1>clearing page</h1>' }));
+    const [pop] = await Promise.all([q.waitForEvent('popup'), q.click('#ps-test')]);
+    await pop.close().catch(() => {});
+    const admin2 = await idToken('motiml77@gmail.com', 'Moti');
+    const tests = (await (await fetch(BASE2 + '/v1/admin/payments', { headers: { authorization: 'Bearer ' + admin2 } })).json()).payments.filter(x => x.kind === 'test');
+    assert.equal(tests.length, 1);
+    assert.deepEqual([tests[0].amount, tests[0].status, tests[0].provider], [1, 'pending', 'page']);
+    const res = await fetch(notifyUrl, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ order: tests[0].id, sum: '1', Response: '000' }) });
+    assert.equal(res.status, 200);
+    await q.reload();
+    await q.waitForSelector('#ps-last');
+    assert.match(await q.textContent('#ps-last'), /אושר תשלום של 1 ₪/);
+    assert.match(await q.textContent('#ps-last'), /fields: .*order/);
+    await q.locator('#paysvc-card').scrollIntoViewIfNeeded();
+    await shot(q, '36-admin-pay-service');
+    await q.goto(BASE2 + '/admin#students=payments');
+    await q.waitForSelector('table.t');
+    assert.match(await q.textContent('table.t'), /תשלום ניסיון/);
+    // תלמיד משלם דרך הדף של חברת הסליקה: הקישור עם 60 ₪, והאישור שלה פותח את המאגר
+    await fetch(BASE2 + '/v1/admin/settings', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + admin2 }, body: JSON.stringify({ studentsFree: false, price: 60 }) });
+    const ptok = await idToken('page.pupil@gmail.com', 'גיל');
+    const start = await (await fetch(BASE2 + '/v1/pay/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ptok }, body: '{}' })).json();
+    assert.equal(new URL(start.url).searchParams.get('sum'), '60');
+    await fetch(notifyUrl + '&' + new URLSearchParams({ order: start.id, sum: '60' }));
+    const me = await (await fetch(BASE2 + '/v1/me', { headers: { authorization: 'Bearer ' + ptok } })).json();
+    assert.equal(me.pay.open, true);
+  } finally {
+    server2.kill();
+    await api('POST', '/v1/admin/settings', { studentsFree: true, payPageUrl: '' }, admin);
+  }
+});
+
 await step('טלפון: מסוף ההנהלה ברוחב 390 — בלי גלילה לצד', async () => {
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'he-IL', ignoreHTTPSErrors: true, isMobile: true, hasTouch: true });
   const mp = await m.newPage();

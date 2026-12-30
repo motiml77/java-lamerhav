@@ -997,7 +997,7 @@ async function studentDialog(email) {
 
 async function payments() {
   const r = await api('GET', '/v1/admin/payments');
-  const paid = r.payments.filter(p => p.status === 'paid');
+  const paid = r.payments.filter(p => p.status === 'paid' && p.kind !== 'test');   // תשלומי ניסיון של ההנהלה — לא בסיכום
   const total = paid.reduce((n, p) => n + (+p.amount || 0), 0);
   const label = { paid: ['שולם', 'green'], refunded: ['הוחזר', 'gray'], pending: ['ממתין', 'orange'], failed: ['נכשל', 'gray'], mismatch: ['סכום לא תואם', 'orange'] };
   return h('div', { class: 'stack', style: { gap: '16px' } },
@@ -1008,7 +1008,8 @@ async function payments() {
       h('thead', null, h('tr', null, timeHeader('תאריך', 'payments.date', render), ['מה נקנה', 'חשבון', 'המשלם', 'טלפון', 'סכום', 'מצב', 'אסמכתה'].map(x => h('th', null, x)))),
       h('tbody', null, r.payments.length ? byTime(r.payments.map(p => ({ ...p, when: p.paidAt || p.createdAt })), 'when', orderOf('payments.date', 'none')).map(p => h('tr', null,
         h('td', null, fmtDate(p.paidAt || p.createdAt)),
-        h('td', null, p.kind === 'seats' ? h('span', { class: 'pill blue' }, `חבילת ${p.seats} עמדות`) : p.kind === 'teacher' ? h('span', { class: 'pill purple' }, 'חשבון מורה') : h('span', { class: 'pill gray' }, 'מאגר לתלמיד')),
+        h('td', null, p.kind === 'seats' ? h('span', { class: 'pill blue' }, `חבילת ${p.seats} עמדות`) : p.kind === 'teacher' ? h('span', { class: 'pill purple' }, 'חשבון מורה')
+          : p.kind === 'test' ? h('span', { class: 'pill orange' }, 'תשלום ניסיון') : h('span', { class: 'pill gray' }, 'מאגר לתלמיד')),
         h('td', null, h('div', { class: 'cellname' }, h('b', null, p.name || '—'), h('span', { class: 'ltr' }, p.email))),
         h('td', null, h('div', { class: 'cellname' }, h('b', null, p.payerName || '—'), p.payerEmail && p.payerEmail !== p.email ? h('span', { class: 'ltr' }, p.payerEmail) : null)),
         h('td', { class: 'ltr' }, p.payerPhone ? h('a', { href: 'tel:' + p.payerPhone.replace(/[^0-9+]/g, '') }, p.payerPhone) : '—'),
@@ -1128,10 +1129,99 @@ async function logView() {
 
 // ------------------------------------------------------------------ הגדרות
 
+const PAY_NAMES = { page: 'דף תשלום של חברת סליקה', paypal: 'PayPal', demo: 'שירות בדיקות' };
+
+/**
+ * הכרטיס "שירות התשלום": חיבור לחברת סליקה בלי לגעת בשרת — הכתובת של דף התשלום שלה, הכתובת שאליה היא שולחת אישור על כל תשלום,
+ * ההודעה האחרונה שהתקבלה ממנה, ותשלום ניסיון. fields — מה שנשמר עם "שמירת השינויים" (ריק כששירות התשלום נקבע בהגדרות השרת)
+ */
+function payServiceCard(s, svc) {
+  const fields = {};
+  const txt = (key, label, ph, hint) => {
+    const f = h('input', { class: 'field ltr', type: 'text', id: 'ps-' + key, value: s[key] || '', placeholder: ph || '', maxlength: '120', autocomplete: 'off', spellcheck: 'false', style: { textAlign: 'left' } });
+    fields[key] = () => f.value.trim();
+    return h('label', { class: 'lbl', for: 'ps-' + key }, label, f, hint ? h('span', { class: 'small muted', style: { fontWeight: 400 } }, hint) : null);
+  };
+  const state = svc.active ? h('span', { class: 'pill green', id: 'ps-state' }, 'מחובר · ' + (PAY_NAMES[svc.active] || svc.active)) : h('span', { class: 'pill orange', id: 'ps-state' }, 'עוד לא מחובר');
+  const head = h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline' } }, h('h2', null, 'שירות התשלום'), state);
+  if (svc.fixed) {
+    return { fields: {}, el: h('section', { class: 'card', id: 'paysvc-card' }, head,
+      h('p', { class: 'muted' }, `שירות התשלום נקבע בהגדרות השרת (${PAY_NAMES[svc.fixed] || svc.fixed}). כדי לחבר מכאן דף תשלום של חברת סליקה — מוחקים בשרת את PAY_PROVIDER.`),
+      svc.active ? null : h('div', { class: 'warn-box' }, 'השירות שנקבע בשרת עוד לא מוגדר עד הסוף — אי אפשר לשלם.')) };
+  }
+  // 1. דף התשלום
+  const url = h('input', { class: 'field ltr', type: 'url', id: 'ps-url', value: s.payPageUrl || '', maxlength: '800', autocomplete: 'off', spellcheck: 'false', style: { textAlign: 'left' },
+    placeholder: 'https://secure.example.co.il/pay?sum={amount}&order={id}&email={email}' });
+  fields.payPageUrl = () => url.value.trim();
+  const ph = [['{amount}', 'הסכום (60)'], ['{amount2}', 'הסכום עם אגורות (60.00)'], ['{agorot}', 'באגורות (6000)'], ['{id}', 'מזהה התשלום — חובה'], ['{email}', 'המייל של המשלם'], ['{name}', 'השם'], ['{title}', 'מה נקנה'], ['{return}', 'לאן חוזרים אחרי התשלום']];
+  // 2. הכתובת לאישורים
+  const keyBtn = h('button', { type: 'button', class: 'btn sm' + (svc.keySet ? '' : ' primary'), id: 'ps-key' }, svc.keySet ? 'כתובת חדשה (הישנה תפסיק לעבוד)' : 'יצירת כתובת לאישורי תשלום');
+  keyBtn.onclick = async () => {
+    if (svc.keySet && !await ask({ title: 'ליצור כתובת חדשה?', text: 'הכתובת הקודמת מפסיקה לעבוד מיד. עד שמעדכנים את החדשה אצל חברת הסליקה — תשלומים שיבוצעו לא יאושרו לבד.', ok: 'כתובת חדשה', danger: true })) return;
+    busy(keyBtn, async () => {
+      const k = await api('POST', '/v1/admin/pay/key', {});
+      const d = h('dialog', { class: 'modal', 'aria-labelledby': 'pk-t' });
+      const box = h('input', { class: 'field ltr', type: 'text', id: 'ps-key-url', readonly: true, value: k.url, style: { textAlign: 'left', fontSize: '13px' } });
+      const copy = h('button', { type: 'button', class: 'btn primary' }, 'העתקה');
+      copy.onclick = async () => { try { await navigator.clipboard.writeText(k.url); toast('הכתובת הועתקה'); } catch (e) { box.select(); toast('מסמנים ומעתיקים (Ctrl+C)'); } };
+      const done = h('button', { type: 'button', class: 'btn' }, 'סיימתי');
+      done.onclick = () => { d.close(); d.remove(); render(); };
+      d.append(h('div', { class: 'in' }, h('h2', { id: 'pk-t' }, 'הכתובת לאישורי תשלום'),
+        h('p', { class: 'muted', style: { lineHeight: '1.55' } }, 'מעתיקים ומדביקים אצל חברת הסליקה, בשדה שנקרא Notify URL / Callback URL / IPN / Webhook ("כתובת לעדכון שרת"). אליה היא שולחת הודעה על כל תשלום — וכך המאגר נפתח לבד.'),
+        box, h('div', { class: 'warn-box' }, 'הכתובת מוצגת עכשיו פעם אחת, והיא סודית: מי שמחזיק בה יכול לאשר תשלומים. לא שולחים אותה לאף אחד חוץ מחברת הסליקה.'),
+        h('div', { class: 'row', style: { justifyContent: 'flex-start' } }, copy, done)));
+      d.addEventListener('cancel', e => { e.preventDefault(); done.onclick(); });
+      document.body.append(d);
+      d.showModal();
+      box.select();
+    });
+  };
+  const ret = h('span', { class: 'ltr', id: 'ps-return', style: { fontSize: '13px', fontWeight: 600, overflowWrap: 'anywhere' } }, svc.returnUrl);
+  // 3. ההודעה האחרונה
+  const L = svc.last;
+  const lastText = !L ? 'עוד לא התקבלה אף הודעה מחברת הסליקה.'
+    : L.ok ? (({ paid: `אושר תשלום של ${L.amount} ₪`, seats: `אושר תשלום של ${L.amount} ₪ (עמדות)`, refunded: 'התקבל החזר כספי', failed: 'התקבלה הודעה על עסקה שנכשלה',
+      mismatch: `ההודעה התקבלה, אבל הסכום שבה (${L.amount === null ? 'אין סכום' : L.amount}) לא תואם — לא נפתח. בודקים את שם שדה הסכום ואת היחידה (שקלים / אגורות).`,
+      same: 'הודעה חוזרת על תשלום שכבר טופל', state: 'הודעה שלא שינתה כלום', unknown: 'הודעה על תשלום שלא נמצא' })[L.result] || 'התקבלה הודעה')
+      : L.why === 'key' ? 'נדחתה הודעה בלי המפתח הנכון — הכתובת אצל חברת הסליקה ישנה או חלקית.'
+        : L.why === 'payment' ? 'נדחתה הודעה: לא נמצא בה מזהה של תשלום שלנו. בודקים ש-{id} נמצא בכתובת דף התשלום, ואת שם שדה המזהה.' : 'נדחתה הודעה שלא הצלחנו לקרוא.';
+  const lastBox = h('div', { class: L && (!L.ok || L.result === 'mismatch') ? 'warn-box' : 'note', id: 'ps-last' }, h('b', null, 'הודעה אחרונה: '), L ? fmtWhen(L.at) + ' — ' : '', lastText,
+    L && L.fields && L.fields.length ? h('div', { class: 'small ltr', style: { marginTop: '6px', textAlign: 'left', overflowWrap: 'anywhere' } }, 'fields: ' + L.fields.join(', ')) : null);
+  // 4. תשלום ניסיון
+  const tAmount = h('input', { class: 'field', type: 'number', id: 'ps-test-amount', min: '1', max: '20000', value: '1', style: { width: '110px' }, 'aria-label': 'סכום הניסיון (₪)' });
+  const tBtn = h('button', { type: 'button', class: 'btn sm', id: 'ps-test', disabled: !svc.active }, 'תשלום ניסיון');
+  tBtn.onclick = () => busy(tBtn, async () => {
+    const r = await api('POST', '/v1/pay/start', { kind: 'test', amount: +tAmount.value });
+    window.open(r.url, '_blank', 'noopener');
+    toast('דף התשלום נפתח בלשונית חדשה. אחרי התשלום חוזרים לכאן — "הודעה אחרונה" מתעדכנת.');
+  });
+  const unit = h('select', { class: 'field', id: 'ps-unit', 'aria-label': 'הסכום בהודעה' }, h('option', { value: 'ils', selected: s.payAmountUnit !== 'agorot' }, 'שקלים (60)'), h('option', { value: 'agorot', selected: s.payAmountUnit === 'agorot' }, 'אגורות (6000)'));
+  fields.payAmountUnit = () => unit.value;
+  const step = (n, title, ...kids) => h('div', { class: 'stack', style: { gap: '8px' } }, h('div', { class: 'row', style: { gap: '10px' } }, h('span', { class: 'pill blue' }, String(n)), h('h3', null, title)), ...kids);
+  const el = h('section', { class: 'card', id: 'paysvc-card' }, head,
+    h('p', { class: 'muted', style: { lineHeight: '1.55' } }, 'מתחברים לכל חברת סליקה שנותנת דף תשלום ושולחת אישור על כל תשלום (Tranzila, Cardcom, PayPlus, Grow ועוד). הסכום נקבע כאן למעלה; חברת הסליקה גובה, ומודיעה לנו — והמאגר נפתח לבד. פרטי הכרטיס לא עוברים דרכנו.'),
+    svc.missing.length ? h('div', { class: 'note', id: 'ps-missing' }, 'כדי שאפשר יהיה לשלם חסר: ' + svc.missing.join(' · ') + '.') : null,
+    step(1, 'הכתובת של דף התשלום', h('label', { class: 'lbl', for: 'ps-url' }, h('span', { class: 'sr' }, 'כתובת דף התשלום'), url),
+      h('span', { class: 'small muted' }, 'מקבלים אותה מחברת הסליקה, וכותבים בתוכה איפה נכנסים הסכום והמזהה:'),
+      h('div', { class: 'chips' }, ph.map(([k, t]) => h('span', { class: 'chip', title: t }, h('span', { class: 'ltr', style: { fontWeight: 700 } }, k), ' ', t)))),
+    step(2, 'הכתובת שאליה חברת הסליקה שולחת את האישור', h('div', { class: 'row wrap', style: { gap: '10px' } }, keyBtn,
+        svc.keySet ? h('span', { class: 'small muted' }, 'נוצרה ' + fmtWhen(svc.keyAt) + ' — הכתובת עצמה לא נשמרת אצלנו; אם אבדה, יוצרים חדשה.') : h('span', { class: 'small muted' }, 'נוצרת בלחיצה, ומוצגת פעם אחת.')),
+      h('div', { class: 'small muted' }, 'כתובת החזרה אחרי תשלום (אם מבקשים "Success URL"): ', ret)),
+    step(3, 'האם זה עובד', lastBox, h('div', { class: 'row wrap', style: { gap: '10px' } }, tAmount, h('span', { class: 'small muted' }, '₪'), tBtn,
+      h('span', { class: 'small muted' }, svc.active ? 'משלמים סכום קטן באמת, ורואים כאן שהאישור הגיע. לא פותח שום דבר לאף אחד.' : 'אפשרי אחרי ששני הצעדים הראשונים מוכנים ונשמרו.'))),
+    h('details', { id: 'ps-advanced', open: !!(s.payFieldId || s.payFieldAmount || s.payFieldStatus || s.payAmountUnit === 'agorot') }, h('summary', { style: { cursor: 'pointer', fontWeight: 600 } }, 'מתקדם: שמות השדות בהודעת האישור'),
+      h('p', { class: 'small muted' }, 'בדרך כלל לא צריך: המזהה והסכום מזוהים לבד. ממלאים רק אם "הודעה אחרונה" אומרת שמשהו לא נמצא — לפי שמות השדות שמופיעים שם (אפשר נתיב עם נקודות: data.sum).'),
+      h('div', { class: 'form3' }, txt('payFieldId', 'שדה המזהה שלנו', 'order'), txt('payFieldAmount', 'שדה הסכום', 'sum'), h('label', { class: 'lbl', for: 'ps-unit' }, 'הסכום מגיע ב', unit)),
+      h('div', { class: 'form3' }, txt('payFieldStatus', 'שדה הסטטוס (לא חובה)', 'Response', 'בלי שדה סטטוס — כל הודעה נחשבת "שולם".'), txt('payOkValues', 'הערכים שאומרים "שולם"', '000, approved', 'מופרדים בפסיק.'),
+        txt('payRefundValues', 'הערכים שאומרים "הוחזר" (לא חובה)', 'refund'))));
+  return { fields, el };
+}
+
 async function settingsView() {
-  const r = await api('GET', '/v1/admin/settings');
+  const [r, svc] = await Promise.all([api('GET', '/v1/admin/settings'), api('GET', '/v1/admin/pay/service')]);
   settingsCache = r.settings;
   const s = r.settings;
+  const paySvc = payServiceCard(s, svc);
   const num = (id, label, v, min, max) => {
     const f = h('input', { class: 'field', type: 'number', id: 's-' + id, value: String(v), min: String(min), max: String(max) });
     f.dataset.key = id;
@@ -1193,7 +1283,7 @@ async function settingsView() {
         h('p', { class: 'muted', style: { lineHeight: '1.55' } }, 'שני מצבים, לתלמידים ולמורים בנפרד. ', h('b', null, 'תשלום בהרשמה'), ' — רק מי שנרשם אחרי שהמתג הודלק משלם; מי שכבר רשום ממשיך בחינם. ',
           h('b', null, 'מצב תשלום לכולם'), ' — גם חשבונות קיימים: בפתיחה הבאה של המאגר קופץ מסך התשלום, ואחרי התשלום הכול נפתח שוב. מי ששילם או קיבל הענקה — פתוח תמיד.')),
       h('div', { class: 'paygrid' },
-        h('span', { class: 'hd' }, ''), h('span', { class: 'hd' }, 'מחיר (₪)'), h('span', { class: 'hd' }, 'תשלום בהרשמה (רק חדשים)'), h('span', { class: 'hd' }, 'מצב תשלום לכולם'),
+        h('span', { class: 'hd' }, ''), h('span', { class: 'hd' }, 'סכום התשלום (₪)'), h('span', { class: 'hd' }, 'תשלום בהרשמה (רק חדשים)'), h('span', { class: 'hd' }, 'מצב תשלום לכולם'),
         h('span', { class: 'who row' }, icon(ICONS.user, 18), 'תלמידים'), num('price', h('span', { class: 'sr' }, 'מחיר לתלמיד (₪)'), s.price, 0, 5000),
         h('div', { class: 'cell' }, stNew.el, since(s.studentsPayNew, s.studentsPayNewFrom)), h('div', { class: 'cell' }, stAll.el),
         h('span', { class: 'who row' }, icon(ICONS.cap, 18), 'מורים'), num('teacherPrice', h('span', { class: 'sr' }, 'מחיר למורה (₪)'), s.teacherPrice || 0, 0, 20000),
@@ -1201,10 +1291,11 @@ async function settingsView() {
       payHintBox,
       h('div', { class: 'form3' },
         h('label', { class: 'lbl', for: 's-until' }, 'תשלום פותח עד', until),
-        h('div', { class: 'lbl' }, 'שירות התשלום', h('span', { class: 'field', id: 'pay-provider', style: { display: 'flex', alignItems: 'center', background: 'var(--bg)', borderColor: 'var(--bg)', fontWeight: 600, color: 'var(--muted)' } }, r.provider || 'עוד לא מוגדר')),
+        h('div', { class: 'lbl' }, 'שירות התשלום', h('span', { class: 'field', id: 'pay-provider', style: { display: 'flex', alignItems: 'center', background: 'var(--bg)', borderColor: 'var(--bg)', fontWeight: 600, color: 'var(--muted)' } }, PAY_NAMES[r.provider] || r.provider || 'עוד לא מחובר')),
         h('p', { class: 'small muted', style: { alignSelf: 'end' } }, 'מורה שלא שילם: גם מחשבי המעבדה שלו ועמדת הניהול סגורים. הענקה ידנית (פטור) — בדף של המורה / ברשימת התלמידים.')),
       h('label', { class: 'lbl', for: 's-pay-note' }, 'שורה בדף התשלום ובחלון בתוכנה (תנאי ביטול, פרטי העסק) — לא חובה', payNote),
-      r.provider ? null : h('div', { class: 'warn-box' }, 'שירות התשלום עוד לא מוגדר בשרת — עד אז אף אחד לא יוכל לשלם (אפשר רק הענקה ידנית). לא מדליקים מצב תשלום לפני שמגדירים.')),
+      r.provider ? null : h('div', { class: 'warn-box' }, 'שירות התשלום עוד לא מחובר (הכרטיס הבא: "שירות התשלום") — עד אז אף אחד לא יוכל לשלם, רק הענקה ידנית. לא מדליקים מצב תשלום לפני שמחברים.')),
+    paySvc.el,
     h('section', { class: 'card', id: 'classroom-card' },
       h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '16px' } },
         h('div', { class: 'grow stack', style: { gap: '6px' } }, h('h2', null, 'מרכז הבקרה — עמדת הניהול, תלמידים, הגשות וציונים'),
@@ -1235,6 +1326,7 @@ async function settingsView() {
       classroomOpen: ccOn.checked, classroomTesters: testers.value };
     if (ccOn.checked && !s.classroomOpen && !await ask({ title: 'לפתוח את מרכז הבקרה לכולם?', text: 'מעכשיו כל המורים רואים את עמדת הניהול החדשה, ותלמיד שנכנס עם Google — גם מגרסה רגילה — ממלא שם מלא וטלפון ונכנס בחינם.', ok: 'פתיחה לכולם' })) return;
     for (const f of form.querySelectorAll('input[data-key]')) body[f.dataset.key] = +f.value;
+    for (const [k, get] of Object.entries(paySvc.fields)) body[k] = get();   // שירות התשלום: כתובת הדף ושמות השדות
     // מדליקים מתג תשלום: קודם רואים כמה חשבונות ייסגרו ומה חסר כדי שאפשר יהיה לשלם — ורק אז מאשרים
     const turnOn = { stAll: stAll.box.checked && s.studentsFree !== false, stNew: stNew.box.checked && !s.studentsPayNew, tAll: tAll.box.checked && !s.teachersPayAll, tNew: tNew.box.checked && !s.teachersPayNew };
     if (Object.values(turnOn).some(Boolean)) {
@@ -1245,7 +1337,7 @@ async function settingsView() {
       if (turnOn.tAll) what.push(`מורים — לכולם: ${im.teachers.wouldLock} מורים ו-${im.teachers.stationsWouldLock} מחשבי מעבדה שלהם ייסגרו עד התשלום (${im.teachers.paid} כבר שילמו / קיבלו הענקה).`);
       if (turnOn.tNew) what.push('מורים — בהרשמה: רק מורים שיוגדרו מעכשיו. אף מורה קיים לא נסגר.');
       const stWants = turnOn.stAll || turnOn.stNew, tWants = turnOn.tAll || turnOn.tNew;
-      if (!im.ready.provider) miss.push('שירות התשלום לא מוגדר בשרת');
+      if (!im.ready.provider) miss.push('שירות התשלום לא מחובר');
       if (stWants && !(+body.price > 0)) miss.push('לא נקבע מחיר לתלמידים');
       if (tWants && !(+body.teacherPrice > 0)) miss.push('לא נקבע מחיר למורים');
       if (!(body.accessUntil >= new Date().toISOString().slice(0, 10))) miss.push('התאריך "תשלום פותח עד" כבר עבר');
