@@ -341,6 +341,79 @@ await test('בדיקת מערכת: מתג תשלום דולק בלי אפשרו�
   assert.match(bad.detail, /אין שירות תשלום/);
 });
 
+await test('מורה משלם → נפתחים כל מחשבי המעבדה שברשימה שלו, ועד מספר העמדות שלו; מחשב מעבר למכסה — "אין עוד היתרים"', async () => {
+  await set({ studentsFree: false, teachersPayAll: true, teacherPrice: 300, price: 60, accessUntil: '2027-08-31' });
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { create: true, email: 'lab-teacher@test.dev', name: 'דנה לוי', seats: 3 } });
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { email: 'lab-teacher@test.dev', until: '2027-08-31' } });   // כדי לחבר את המחשבים
+  const labCode = (await call('GET', '/v1/admin/teacher?email=lab-teacher@test.dev', { token: admin })).body.teacher.code;
+  const labs = [];
+  for (let i = 1; i <= 3; i++) {
+    const m = machine();
+    const c = await call('POST', '/v1/station/claim', { body: { code: labCode, name: 'מעבדה · ' + i, machine: m } });
+    assert.equal(c.body.status, 'ok', JSON.stringify(c.body));
+    labs.push({ token: c.body.token, machine: m });
+  }
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { email: 'lab-teacher@test.dev', until: '' } });   // עוד לא שילם
+  for (const l of labs) assert.equal(await status(l), 'pay', 'כל המחשבים שברשימה סגורים עד התשלום');
+  const row0 = (await call('GET', '/v1/admin/teacher?email=lab-teacher@test.dev', { token: admin })).body;
+  assert.equal(row0.stations.length, 3, 'המחשבים נשארים ברשימה של המורה גם כשהם סגורים');
+  await payFor('lab-teacher@test.dev', 300, 'teacher');
+  for (const l of labs) {
+    const r = await check(l);
+    assert.equal(r.status, 'ok', 'אחרי התשלום — כל מחשב שברשימה נפתח, עם אותו כרטיס');
+    assert.equal(readPass(r.pass).until, '2027-08-31');
+  }
+  // מספר המחשבים הוא מספר העמדות של המורה: מחשב רביעי לא נכנס (גם אחרי התשלום) עד שמוסיפים עמדות
+  const extra = await call('POST', '/v1/station/claim', { body: { code: labCode, name: 'מעבדה · 4', machine: machine() } });
+  assert.equal(extra.body.status, 'full');
+  await call('POST', '/v1/admin/teacher', { token: admin, body: { email: 'lab-teacher@test.dev', seats: 4 } });
+  const m4 = machine();
+  const c4 = await call('POST', '/v1/station/claim', { body: { code: labCode, name: 'מעבדה · 4', machine: m4 } });
+  assert.equal(c4.body.status, 'ok', 'עמדה נוספת ברשימה — נפתחת גם היא, בלי תשלום נוסף על החשבון');
+  assert.equal(await status({ token: c4.body.token, machine: m4 }), 'ok');
+});
+
+await test('כל תלמיד משלם בעצמו — גם מי שמקושר למורה ששילם; תלמיד עצמאי יכול להתקשר למורה אחר כך, והתשלום שלו נשאר', async () => {
+  const labCode = (await call('GET', '/v1/admin/teacher?email=lab-teacher@test.dev', { token: admin })).body.teacher.code;
+  // תלמיד שנרשם עם קוד המורה (מקושר מההתחלה): המורה שילם — התלמיד עדיין צריך לשלם בעצמו
+  const linked = await signIn('linked-pupil@test.dev', 'student');
+  const lt = await idToken('linked-pupil@test.dev');
+  await call('POST', '/v1/student/register', { token: lt, body: { fullName: 'יעל מקושרת', phone: '050-1111111' } });
+  const j1 = await call('POST', '/v1/student/join', { token: lt, body: { code: labCode } });
+  assert.equal(j1.body.status, 'ok', JSON.stringify(j1.body));
+  const l1 = await check(linked);
+  assert.deepEqual([l1.status, l1.payRole, l1.price], ['pay', 'student', 60], 'מקושר למורה ששילם — עדיין משלם על עצמו');
+  assert.equal(l1.student.teacher.name, 'דנה לוי', 'הקישור למורה קיים גם לפני התשלום');
+  await payFor('linked-pupil@test.dev', 60, 'student');
+  const l2 = await check(linked);
+  assert.deepEqual([l2.status, l2.student.mode, l2.student.teacher.name], ['ok', 'teacher', 'דנה לוי']);
+  // תלמיד שנרשם עצמאי (בלי מורה) ושילם: אחר כך מתקשר למורה עם הקוד — מהתוכנה, עם הכרטיס שלו — והתשלום נשאר
+  const solo = await signIn('solo-pupil@test.dev', 'student');
+  const stok = await idToken('solo-pupil@test.dev');
+  await call('POST', '/v1/student/register', { token: stok, body: { fullName: 'עומר עצמאי', phone: '050-2222222' } });
+  await call('POST', '/v1/student/mode', { token: stok, body: { mode: 'independent' } });
+  assert.deepEqual([(await check(solo)).status, (await check(solo)).student.mode], ['pay', 'independent']);
+  await payFor('solo-pupil@test.dev', 60, 'student');
+  assert.equal(await status(solo), 'ok');
+  const app = { 'x-dsviz-access': solo.token, 'x-dsviz-machine': solo.machine };
+  const j2 = await call('POST', '/v1/student/join', { headers: app, body: { code: labCode } });
+  assert.equal(j2.body.status, 'ok', JSON.stringify(j2.body));
+  const s2 = await check(solo);
+  assert.deepEqual([s2.status, s2.student.mode, s2.student.teacher.name, readPass(s2.pass).until], ['ok', 'teacher', 'דנה לוי', '2027-08-31'], 'התקשר למורה — ונשאר פתוח, בלי תשלום נוסף');
+  // תלמיד עצמאי שעוד לא שילם יכול להתקשר למורה כבר עכשיו (מהתוכנה או מהדף) — הקישור לא פותח את המאגר, רק התשלום
+  const later = await signIn('later-pupil@test.dev', 'student');
+  await call('POST', '/v1/student/register', { token: await idToken('later-pupil@test.dev'), body: { fullName: 'נועה אחר-כך', phone: '050-3333333' } });
+  await call('POST', '/v1/student/mode', { token: await idToken('later-pupil@test.dev'), body: { mode: 'independent' } });
+  const j3 = await call('POST', '/v1/student/join', { headers: { 'x-dsviz-access': later.token, 'x-dsviz-machine': later.machine }, body: { code: labCode } });
+  assert.equal(j3.body.status, 'ok', JSON.stringify(j3.body));
+  const s3 = await check(later);
+  assert.deepEqual([s3.status, s3.student.mode, s3.student.teacher.name], ['pay', 'teacher', 'דנה לוי']);
+  // המורה רואה את שלושתם ברשימה שלו
+  const mine = (await call('GET', '/v1/admin/students', { token: admin })).body.students.filter(x => x.teacher === 'lab-teacher@test.dev').map(x => x.email).sort();
+  assert.deepEqual(mine, ['later-pupil@test.dev', 'linked-pupil@test.dev', 'solo-pupil@test.dev']);
+  await set({ studentsFree: false, teachersPayAll: true });
+});
+
 await test('מכבים הכול → כולם פתוחים שוב בלי תשלום (גם מי שלא שילם), בלי להתחבר מחדש', async () => {
   await set({ studentsFree: true, teachersPayAll: false, studentsPayNew: false, teachersPayNew: false });
   for (const who of [oldTeacher, oldStation, newTeacher, newTeacher.station, oldStudent, newStudent]) assert.equal(await status(who), 'ok');
