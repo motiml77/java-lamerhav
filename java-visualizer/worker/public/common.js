@@ -182,7 +182,7 @@ export function ask({ title, text, ok = 'אישור', danger = false, cancel = '
     const done = v => { d.close(); d.remove(); resolve(v); };
     d.append(h('div', { class: 'in' },
       h('h2', { id: 'ask-t' }, title),
-      text ? h('p', { class: 'muted', style: { lineHeight: '1.55' } }, text) : null,
+      text ? h('p', { class: 'muted', style: { lineHeight: '1.55', whiteSpace: 'pre-line' } }, text) : null,
       h('div', { class: 'row', style: { justifyContent: 'flex-start', marginTop: '6px' } },
         h('button', { type: 'button', class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => done(true) }, ok),
         h('button', { type: 'button', class: 'btn', onclick: () => done(false) }, cancel))));

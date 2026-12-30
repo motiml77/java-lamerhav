@@ -193,7 +193,10 @@ export function payReason(s, kind, doc) {
     return s.teachersPayNew && s.teachersPayNewFrom && doc && String(doc.createdAt || '') >= s.teachersPayNewFrom ? 'new' : '';
   }
   if (s.studentsFree === false) return 'all';
-  return s.studentsPayNew && s.studentsPayNewFrom && doc && String(doc.firstSignIn || '') >= s.studentsPayNewFrom ? 'new' : '';
+  if (!s.studentsPayNew || !s.studentsPayNewFrom) return '';
+  // מי שעוד לא נכנס מהתוכנה אף פעם (רק נרשם בדפדפן, או חשבון חדש לגמרי) — חדש: הכניסה הראשונה שלו עוד לפניו
+  const never = !doc || (!doc.firstSignIn && !doc.lastSignIn);
+  return never || String(doc.firstSignIn || '') >= s.studentsPayNewFrom ? 'new' : '';
 }
 
 /** עד מתי החשבון פתוח בתשלום / בהענקה (accessUntil שעוד לא עבר), או '' */

@@ -27,7 +27,7 @@
       this.ctl = A.controller(client, {
         change: (a) => { this.renderChip(a); if (a) this.setKnown(); },
         gained: (a) => this.gained(a),
-        lost: () => this.lost(),
+        lost: (before, now) => this.lost(before, now),
       });
       this.ctl.start();
       if (this.ctl.mode === 'unavailable') this.setKnown();
@@ -77,13 +77,15 @@
       const app = this.app;
       if (!this.restored) { this.restored = true; if (!app.viewOnly) app.bankFloat.restore(); }     // תרגיל שהיה פתוח לפני טעינה מחדש
       const g = this.gate;
-      if (g && !g.busy && g.view !== 'success') this.show(g.view === 'pay' ? A.paid() : { view: 'success', title: 'נכנסת בהצלחה', text: 'המאגר פתוח.', tone: 'ok' });
+      if (g && !g.busy && g.view !== 'success') this.show(g.view === 'pay' ? A.paid(g.before) : { view: 'success', title: 'נכנסת בהצלחה', text: 'המאגר פתוח.', tone: 'ok' });
     },
     /** התנתקות (כאן, או ב-Eclipse / Visual Studio): המאגר והתרגיל נסגרים, העבודה נשמרת */
-    lost() {
+    lost(before, now) {
       const app = this.app, was = app.bank.isOpen() || app.bankFloat.isOpen();
       app.bank.close();
       app.bankFloat.detach();
+      // התוכנה עברה לתשלום בזמן שהמאגר פתוח: במקום "התנתקת" קופץ מסך התשלום, ואחרי התשלום המאגר נפתח שוב
+      if (was && now && now.pay && !now.signing && !this.signingOut) { this.openGate(() => app.bank.show()); return; }
       if (was && !this.signingOut) app.toast('התנתקת במחשב הזה. המאגר נסגר.');
     },
 
@@ -110,13 +112,14 @@
       this.el.classList.add('fresh');
       setTimeout(() => this.el.classList.remove('fresh'), 400);
       if (a && a.state === 'pending' && a.signing) this.show({ view: 'wait' });
-      else if (a && a.state === 'pending') this.show(A.payment());
+      else if (a && a.state === 'pending') this.show(A.payment(a));
       else this.show({ view: 'choose' });
     },
     closeGate() {
       if (!this.gate) return;
       if (this.gate.view === 'wait') this.ctl.cancel();
       clearTimeout(this.gate.timer);
+      clearTimeout(this.gate.poll);
       this.gate = null;
       this.el.remove();
     },
@@ -126,6 +129,8 @@
       const g = this.gate;
       if (!g) return;
       g.view = v.view;
+      clearTimeout(g.poll);
+      if (v.view === 'pay') { g.before = this.ctl.access; this.pollPay(g, v.role === 'station'); }
       const T = A.T, I18 = (n) => I.get(n, 18);
       let body;
       if (v.view === 'choose') {
@@ -138,6 +143,18 @@
           '<p class="ac-error" role="alert"></p><div class="ac-row"><button type="button" class="btn primary" data-ac-go="claim">' + T.connect + '</button><button type="button" class="btn secondary" data-ac-go="choose">' + T.back + '</button></div>';
       } else if (v.view === 'wait') {
         body = '<h2 id="ac-t">' + T.waitTitle + '</h2><p class="ac-sub big">' + rtl(T.waitText) + '</p><div class="ac-spin" aria-hidden="true"></div><div class="ac-row"><button type="button" class="btn secondary" data-ac-go="cancel">' + T.cancel + '</button></div>';
+      } else if (v.view === 'pay' && v.role) {
+        // מסך התשלום: מה נפתח, המחיר, וכפתור אחד לדף התשלום המאובטח. מחשב מעבדה של מורה שעוד לא שילם: בלי כפתור תשלום
+        const station = v.role === 'station';
+        body = '<div class="ac-payhead"><span class="ac-paybadge' + (station ? ' wait' : '') + '">' + I.get('lock', 26) + '</span><div><h2 id="ac-t">' + rtl(v.title) + '</h2><p class="ac-sub">' + rtl(v.text) + '</p></div></div>' +
+          (v.gets ? '<div class="ac-paycard"><div class="ac-gets"><b>מה נפתח בתשלום</b><ul>' + v.gets.map((x) => '<li>' + I.get('check', 14) + '<span>' + rtl(x) + '</span></li>').join('') + '</ul></div>' +
+            '<div class="ac-price"><small>' + rtl(v.what) + '</small><strong>' + esc(String(v.price)) + ' ₪</strong><b>תשלום אחד</b>' + (v.until ? '<span>פתוח עד ' + esc(v.until) + '</span>' : '') + '</div></div>' : '') +
+          '<div class="ac-row">' + (v.canPay ? '<button type="button" class="btn ' + (v.pageOpen ? 'secondary' : 'primary') + '" data-ac-go="pay">' + I.get('lock', 16) + '<span>' + (v.pageOpen ? 'פתיחת דף התשלום שוב' : 'לתשלום מאובטח') + '</span></button>'
+            : '<button type="button" class="btn primary" data-ac-go="paycheck">בדיקה שוב</button>') +
+          '<button type="button" class="btn secondary" data-ac-go="choose">' + (station ? 'כניסה עם חשבון Google' : 'כניסה אחרת') + '</button></div>' +
+          '<p class="ac-payhint" role="status">' + rtl(v.hint || '') + '</p>' +
+          (v.email ? '<p class="ac-paywho">החשבון: <span dir="ltr">' + esc(v.email) + '</span>' + (v.role === 'teacher' ? ' (מורה)' : '') + '</p>' : '') +
+          (v.note ? '<p class="ac-paynote">' + rtl(v.note) + '</p>' : '');
       } else {
         body = '<div class="ac-box ' + (v.tone || 'warn') + '" role="status"><h2 id="ac-t">' + rtl(v.title) + '</h2><p>' + rtl(v.text) + '</p></div>' +
           (v.view === 'success' ? '' : '<div class="ac-row"><button type="button" class="btn secondary" data-ac-go="choose">' + T.back + '</button></div>');
@@ -171,7 +188,30 @@
       else if (k === 'choose') this.show({ view: 'choose' });
       else if (k === 'cancel') { this.ctl.cancel(); this.show({ view: 'choose' }); }
       else if (k === 'claim') this.claim();
+      else if (k === 'pay') {
+        const r = await this.ctl.pay(), hint = this.gate === g && this.el.querySelector('.ac-payhint');
+        if (hint) hint.innerHTML = rtl(r.ok ? 'דף התשלום נפתח בדפדפן. אחרי התשלום החלון הזה מתעדכן לבד.' : r.message);
+      } else if (k === 'paycheck') {
+        const hint = this.el.querySelector('.ac-payhint');
+        if (hint) hint.textContent = 'בודק…';
+        await this.ctl.payCheck();
+        if (this.gate === g && g.view === 'pay' && hint && hint.isConnected) hint.innerHTML = rtl('עוד לא. בודקים שוב בעוד כמה רגעים.');
+      }
     },
+    /** כל עוד מסך התשלום פתוח: בודקים מול השרת כל 5 שניות בחמש הדקות הראשונות, ואחר כך כל 20 שניות (מחשב מעבדה: כל 20 שניות) */
+    pollPay(g, slow) {
+      let n = 0;
+      const tick = async () => {
+        if (this.gate !== g || g.view !== 'pay') return;
+        await this.ctl.payCheck();
+        if (this.gate !== g || g.view !== 'pay') return;
+        const a = this.ctl.access;
+        if (a && !a.pay && !A.allowed(a) && !a.signing) { this.show({ view: 'choose' }); return; }   // התנתק / שוחרר ממקום אחר
+        g.poll = setTimeout(tick, slow || ++n > 60 ? 4 * this.payPollMs : this.payPollMs);
+      };
+      g.poll = setTimeout(tick, slow ? 4 * this.payPollMs : this.payPollMs);
+    },
+    payPollMs: 5000,
     async claim() {
       const g = this.gate;
       if (!g || g.view !== 'station' || g.busy) return;

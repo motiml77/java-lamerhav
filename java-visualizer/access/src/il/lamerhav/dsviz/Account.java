@@ -1364,6 +1364,12 @@ public final class Account {
             d.put("payPrice", r.body.get("price"));
             d.put("payUntil", Json.str(r.body.get("accessUntil")));
             d.put("payOpen", Boolean.TRUE.equals(r.body.get("canPay")));
+            // מי משלם (student / teacher; station — מחשב מעבדה של מורה שעוד לא שילם), למה (all — התוכנה עברה לתשלום; new — הרשמה
+            // חדשה), השורה של ההנהלה (תנאי ביטול), ובמחשב מעבדה — של איזה מורה. שרת ישן לא שולח: תלמיד, כמו קודם
+            d.put("payRole", Json.str(r.body.get("payRole")));
+            d.put("payWhy", Json.str(r.body.get("payWhy")));
+            d.put("payNote", Json.str(r.body.get("payNote")));
+            d.put("payTeacher", Json.str(t.get("name")));
         }
         save(f, d);
         syncTeacherFlag();
@@ -1541,6 +1547,43 @@ public final class Account {
         m.put("until", Json.str(u.get("payUntil")));
         m.put("canPay", Boolean.TRUE.equals(u.get("payOpen")));
         return m;
+    }
+
+    /**
+     * מי שמחובר במחשב הזה וצריך תשלום כדי שהמאגר ייפתח — כמו שהשרת ענה בבדיקה האחרונה (או null: אין כזה). role: student /
+     * teacher (משלמים בדפדפן) / station (מחשב מעבדה של מורה שעוד לא שילם — מכאן לא משלמים); why: all — התוכנה עברה לתשלום
+     * (גם חשבון שהיה פתוח), new — הרשמה חדשה; price, until (עד מתי התשלום פותח), canPay, note (שורה של ההנהלה), email, name, teacher.
+     * קודם החשבון שנכנס עם Google, ואחריו עמדת המחשב. כשיש במחשב כניסה אחרת שפתוחה (למשל עמדה של מורה ששילם) — current() לא null,
+     * והמאגר נפתח בלי המסך הזה.
+     */
+    public static Map<String, Object> payInfo() {
+        Map<String, Object> u = load(userFile());
+        boolean user = u != null && !Json.str(u.get("token")).isEmpty() && "pay".equals(Json.str(u.get("status")));
+        Map<String, Object> d = user ? u : load(stationFile());
+        if (!user && (d == null || Json.str(d.get("token")).isEmpty() || !"pay".equals(Json.str(d.get("status"))))) return null;
+        String role = Json.str(d.get("payRole"));
+        if (!user) role = "station";
+        else if (!role.equals("teacher") && !role.equals("student")) role = "teacher".equals(Json.str(d.get("role"))) ? "teacher" : "student";
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("role", role);
+        m.put("why", "new".equals(Json.str(d.get("payWhy"))) ? "new" : "all");
+        m.put("price", d.get("payPrice"));
+        m.put("until", Json.str(d.get("payUntil")));
+        m.put("canPay", !"station".equals(role) && Boolean.TRUE.equals(d.get("payOpen")));
+        m.put("note", Json.str(d.get("payNote")));
+        m.put("email", Json.str(d.get("email")));
+        m.put("name", Json.str(d.get("name")));
+        m.put("teacher", Json.str(d.get("payTeacher")));
+        return m;
+    }
+
+    /** דף התשלום בדפדפן של מי שמחובר כאן (מורה / תלמיד) — עם הסימן של החשבון שלו; "" — אין מי שמשלם מהמחשב הזה */
+    public static String payPageUrl() {
+        String base = serverUrl();
+        Map<String, Object> p = payInfo();
+        if (base.isEmpty() || p == null || "station".equals(Json.str(p.get("role")))) return "";
+        String mark = emailMark(Json.str(p.get("email")));
+        return base + "/welcome?r=pay&role=" + enc(Json.str(p.get("role"))) + (mark.isEmpty() ? "" : "&u=" + mark);
     }
 
     /** 10 התווים הראשונים של SHA-256 של המייל (באותיות קטנות) — כמו emailMark בדפים: מזהה את החשבון בלי לחשוף את המייל */

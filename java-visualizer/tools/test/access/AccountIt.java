@@ -234,7 +234,8 @@ public final class AccountIt {
                     opened.add(url);
                     if (path.equals("/welcome") && "register".equals(q.get("r"))) register(idToken(browserEmail));
                     if (path.equals("/welcome") && "pay".equals(q.get("r")) && payInBrowser) {
-                        api("POST", "/v1/admin/student", idToken("motiml77@gmail.com"), "{\"email\":\"" + browserEmail + "\",\"until\":\"2027-08-31\"}");
+                        // "משלם": מורה — דמי חשבון מורה; תלמיד — המאגר (כאן: הענקה מההנהלה, אותה תוצאה כמו תשלום שאושר)
+                        api("POST", "teacher".equals(q.get("role")) ? "/v1/admin/teacher" : "/v1/admin/student", idToken("motiml77@gmail.com"), "{\"email\":\"" + browserEmail + "\",\"until\":\"2027-08-31\"}");
                     }
                     return;
                 }

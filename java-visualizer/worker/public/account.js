@@ -186,6 +186,32 @@ function workCard() {
       : h('p', { class: 'muted' }, 'עוד לא הגשת תרגילים. בתוכנה, בחלון השאלה: "הגשה למורה".'));
 }
 
+/** מורה שצריך לשלם ועוד לא שילם: במקום עמדת הניהול (שסגורה עד התשלום) — מה קורה ולאן הולכים */
+function teacherPayCard() {
+  const pm = me.pay;
+  return h('section', { class: 'paybar', id: 'teacher-pay' },
+    h('div', { class: 'badge-icon blue', style: { width: '52px', height: '52px', background: '#fff', flexShrink: '0' } }, icon(ICONS.lock, 26, '#1E4FB8')),
+    h('div', { class: 'grow' }, h('h2', null, pm.why === 'new' ? 'נשאר צעד אחד: תשלום על חשבון המורה' : 'חשבון המורה עבר לתשלום שנתי'),
+      h('span', null, pm.canPay ? `תשלום אחד של ${pm.price} ₪ פותח את המאגר, את עמדת הניהול ואת מחשבי המעבדה שלך עד ${fmtDate(pm.until)}.`
+        : 'התשלום עוד לא פתוח — עוד מעט אפשר יהיה לשלם כאן. בינתיים אפשר לפנות להנהלה.'),
+      h('span', { class: 'small muted' }, 'עד התשלום: המאגר, עמדת הניהול ומחשבי המעבדה סגורים. התלמידים, הכיתות וההגשות נשמרים.')),
+    pm.canPay ? h('a', { class: 'btn primary lg', href: '/welcome?r=pay&role=teacher' }, 'לתשלום') : null);
+}
+
+/** מורה שהחשבון שלו פתוח בתשלום / בהענקה: עד מתי */
+function teacherPaidNote() {
+  const pm = me.pay;
+  if (!pm || pm.role !== 'teacher' || !pm.required || !pm.open) return null;
+  return h('div', { class: 'note', id: 'teacher-paid' }, `חשבון המורה פתוח עד ${fmtDate(pm.paidUntil)}${pm.source === 'manual' ? ' · הענקה מההנהלה' : ' · שולם'}.`);
+}
+
+const payLine = p => (p.kind === 'seats' ? `חבילת ${p.seats} עמדות · ` : p.kind === 'teacher' ? 'חשבון מורה · ' : '') + `${p.amount} ₪ · ${fmtDate(p.paidAt || p.createdAt)}`;
+function paymentsList() {
+  return me.payments.length ? h('div', { class: 'list' }, me.payments.map(p => h('div', { class: 'item' },
+    h('div', { class: 'grow' }, payLine(p)),
+    h('span', { class: 'pill ' + (p.status === 'paid' ? 'green' : 'gray') }, p.status === 'paid' ? 'שולם' : p.status === 'refunded' ? 'הוחזר' : 'לא הושלם')))) : null;
+}
+
 function studentCard() {
   const s = me.student;
   if (s.free) {
@@ -196,11 +222,9 @@ function studentCard() {
   return h('section', { class: 'card' }, h('h2', null, 'מאגר התרגילים'),
     s.sends && s.open ? h('div', { class: 'small', style: { marginBottom: '8px' } }, 'שליחות תרגיל החודש: ', h('b', null, String(s.sends.n)), ` מתוך ${s.sends.limit}`) : null,
     s.open ? h('div', { class: 'row' }, h('span', { class: 'pill green' }, 'פתוח'), h('span', null, `עד ${fmtDate(s.until)}${s.source === 'manual' ? ' · הענקה מההנהלה' : ''}`))
-      : h('div', { class: 'stack' }, h('div', { class: 'row' }, h('span', { class: 'pill gray' }, 'סגור'), h('span', { class: 'muted' }, me.canPay ? `תשלום אחד של ${me.price} ₪ פותח עד ${fmtDate(me.accessUntil)}` : 'התשלום עוד לא פתוח')),
-        me.canPay ? h('a', { class: 'btn primary', href: '/welcome?r=pay', style: { alignSelf: 'flex-start' } }, 'לתשלום') : null),
-    me.payments.length ? h('div', { class: 'list' }, me.payments.map(p => h('div', { class: 'item' },
-      h('div', { class: 'grow' }, `${p.kind === 'seats' ? `חבילת ${p.seats} עמדות · ` : ''}${p.amount} ₪ · ${fmtDate(p.paidAt || p.createdAt)}`),
-      h('span', { class: 'pill ' + (p.status === 'paid' ? 'green' : 'gray') }, p.status === 'paid' ? 'שולם' : p.status === 'refunded' ? 'הוחזר' : 'לא הושלם')))) : null);
+      : h('div', { class: 'stack' }, h('div', { class: 'row' }, h('span', { class: 'pill gray' }, 'סגור'), h('span', { class: 'muted' }, me.pay.canPay ? `תשלום אחד של ${me.pay.price} ₪ פותח עד ${fmtDate(me.pay.until)}` : 'התשלום עוד לא פתוח')),
+        me.pay.canPay ? h('a', { class: 'btn primary', href: '/welcome?r=pay', style: { alignSelf: 'flex-start' } }, 'לתשלום') : null),
+    paymentsList());
 }
 
 function devicesCard() {
@@ -279,16 +303,20 @@ async function load() {
   const head = h('div', { class: 'titlebar' }, h('h1', null, me.teacher ? (me.classroom ? 'עמדת הניהול' : 'הלוח של המורה') : 'החשבון שלי'),
     me.admin ? h('a', { class: 'btn dark', href: '/admin' }, icon(ICONS.shield, 18, '#fff'), 'מסוף ההנהלה') : null);
   const con = h('div', { id: 'console' }, h('div', { class: 'loading' }, 'רגע…'));
-  const body = !me.classroom   // מרכז הבקרה עוד לא פתוח לחשבון הזה — הדף כמו שהיה לפניו
+  // מורה שצריך לשלם ועוד לא שילם: עמדת הניהול סגורה בשרת — מציגים את התשלום, התשלומים הקודמים והמחשבים המחוברים
+  const owes = !!(me.teacher && me.teacher.active && me.pay && me.pay.role === 'teacher' && !me.pay.open);
+  const body = owes ? [teacherPayCard(), h('div', { class: 'grid2' }, h('section', { class: 'card' }, h('h2', null, 'התשלומים שלי'), paymentsList() || h('p', { class: 'muted' }, 'עוד אין תשלומים.')), devicesCard())]
+    : !me.classroom   // מרכז הבקרה עוד לא פתוח לחשבון הזה — הדף כמו שהיה לפניו
     ? (me.teacher ? [h('div', { class: 'grid2' }, ...teacherCards(me.teacher)), h('div', { class: 'grid2' }, requestsCard() || h('span'), devicesCard())]
       : [h('div', { class: 'grid2' }, studentCard(), devicesCard())])
     : me.teacher
       ? classroomTeacher(con)
       : missing(me).reg ? [h('div', { class: 'grid2' }, detailsCard()), h('div', { class: 'grid2' }, studentCard(), devicesCard())]
         : [h('div', { class: 'grid2' }, detailsCard(), teacherLinkCard()), workCard() ? h('div', { class: 'grid2' }, workCard()) : null, h('div', { class: 'grid2' }, studentCard(), devicesCard())];
+  if (!owes && teacherPaidNote()) body.unshift(teacherPaidNote());
   if (me.teacher && !me.teacher.active) body.unshift(h('div', { class: 'warn-box' }, 'החשבון שלך כמורה הושבת — העמדות שלך ננעלות בבדיקה הבאה. פונים להנהלה.'));
   app.replaceChildren(topBar(user, { badge, onLogout: async () => { await logoutWeb(); location.reload(); } }), h('main', { class: 'page' }, head, ...body));
-  if (me.classroom && me.teacher && me.teacher.active) {
+  if (me.classroom && me.teacher && me.teacher.active && !owes) {
     const dataChanged = d => {   // נקודה אדומה עם מספר ההגשות החדשות על הקטגוריה "עבודות התלמידים"
       const n = d.stations.reduce((k, s) => k + (s.unseen || 0), 0) + d.students.reduce((k, s) => k + (s.unseen || 0), 0);
       const dot = document.getElementById('acc-new');

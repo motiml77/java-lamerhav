@@ -28,6 +28,7 @@
     rewind: '<path d="M4.5 4.5v11M15.5 5.6v8.8L9 10z"/>',
     end: '<path d="M15.5 4.5v11M4.5 5.6v8.8L11 10z"/>',
     check: '<path d="M4.5 10.5l3.5 3.5 7.5-8"/>',
+    lock: '<rect x="4" y="9" width="12" height="8.5" rx="2.2"/><path d="M6.8 9V6.7a3.2 3.2 0 016.4 0V9"/>',
     x: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/>',
     warn: '<path d="M10 3.5l7 12.5H3z"/><path d="M10 8.5v3.2"/><circle cx="10" cy="13.9" r=".4" fill="currentColor"/>',
     info: '<circle cx="10" cy="10" r="7"/><path d="M10 9v4.5"/><circle cx="10" cy="6.6" r=".4" fill="currentColor"/>',

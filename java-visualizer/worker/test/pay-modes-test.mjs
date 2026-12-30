@@ -136,6 +136,9 @@ await test('תלמידים — "תשלום בהרשמה": מי שכבר רשום
   assert.deepEqual([newStudent.payRole, newStudent.payWhy, newStudent.price, newStudent.canPay, newStudent.accessUntil], ['student', 'new', 60, true, '2027-08-31']);
   assert.equal(newStudent.pass, undefined);
   assert.match(newStudent.token, /^u\./, 'יש כרטיס — החלון בתוכנה מחכה לתשלום');
+  // חשבון שעוד לא נכנס מהתוכנה (רק פתח את הדף בדפדפן): כבר שם רואים שצריך לשלם — ולא "בחינם"
+  const web = (await call('GET', '/v1/me', { token: await idToken('web-first@test.dev') })).body;
+  assert.deepEqual([web.pay.role, web.pay.required, web.pay.why, web.pay.open, web.student.free], ['student', true, 'new', false, false]);
   const me = (await call('GET', '/v1/me', { token: await idToken('new-student@test.dev') })).body;
   assert.deepEqual([me.pay.role, me.pay.required, me.pay.why, me.pay.open, me.pay.price, me.pay.canPay, me.student.free, me.student.open], ['student', true, 'new', false, 60, true, false, false]);
   const rows = (await call('GET', '/v1/admin/students', { token: admin })).body;
@@ -349,7 +352,11 @@ await test('מכבים הכול → כולם פתוחים שוב בלי תשלו
 await test('payReason / paidUntil: חשבון בלי תאריך הרשמה (נרשם לפני שהיכולת נבנתה) הוא תמיד "קיים"', async () => {
   const s = { studentsFree: true, studentsPayNew: true, studentsPayNewFrom: '2026-12-31T00:00:00.000Z', teachersPayNew: true, teachersPayNewFrom: '2026-12-31T00:00:00.000Z' };
   assert.equal(payReason(s, 'student', { lastSignIn: '2027-01-05T00:00:00Z' }), '');
-  assert.equal(payReason(s, 'student', null), '');
+  // מי שעוד לא נכנס מהתוכנה אף פעם (חשבון חדש לגמרי, או נרשם רק בדפדפן) — חדש: גם דף התשלום בדפדפן יודע את זה
+  assert.equal(payReason(s, 'student', null), 'new');
+  assert.equal(payReason(s, 'student', { fullName: 'נרשם בדפדפן', registeredAt: '2027-01-05T00:00:00.000Z' }), 'new');
+  assert.equal(payReason({ studentsFree: true }, 'student', null), '', 'כשהמתג כבוי — בחינם');
+  assert.equal(payReason({ studentsFree: true, studentsPayNew: true, studentsPayNewFrom: '' }, 'student', null), '');
   assert.equal(payReason(s, 'student', { firstSignIn: '2027-01-05T00:00:00.000Z' }), 'new');
   assert.equal(payReason(s, 'student', { firstSignIn: '2026-12-30T23:00:00.000Z' }), '');
   assert.equal(payReason(s, 'teacher', { createdAt: '2027-02-01T00:00:00.000Z' }), 'new');

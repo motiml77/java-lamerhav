@@ -27,7 +27,7 @@
       case 'teacher': return 'מורה: ' + who(a);
       case 'student': return 'תלמיד: ' + who(a);
       case 'station': return 'עמדה: ' + who(a);
-      case 'pending': return 'מחכה לכניסה';
+      case 'pending': return a.pay && !a.signing ? (a.pay.role === 'station' ? 'העמדה סגורה' : 'מחכה לתשלום') : 'מחכה לכניסה';
       case 'blocked': return 'הגישה הושבתה';
       case 'unavailable': return '';
       default: return 'לא מחובר';
@@ -55,15 +55,56 @@
 
   const msg = (title, text, tone) => ({ view: 'message', title, text, tone: tone || 'warn' });
   const success = (title, text) => ({ view: 'success', title, text, tone: 'ok' });
-  const payment = () => ({ view: 'pay', title: 'מחכים לתשלום', text: 'דף התשלום פתוח בדפדפן. אחרי שהתשלום עובר, החלון הזה מתעדכן לבד. לא צריך ללחוץ על כלום.', tone: 'info' });
-  const paid = () => success('התשלום התקבל', 'המאגר פתוח עד סוף שנת הלימודים, בכל המחשבים שלך.');
+  const GETS = {
+    student: ['כל מאגר השאלות, לפי נושאים ולפי רמות', 'בדיקה של כל סעיף והצעה לפתרון', 'הגשה למורה, ציונים ושיעורי בית', 'בכל המחשבים שלך, גם בלי אינטרנט'],
+    teacher: ['כל מאגר השאלות, ושליחת תרגיל משלך', 'עמדת הניהול: תלמידים, הגשות, ציונים ושיעורי בית', 'מחשבי המעבדה שלך נפתחים יחד עם החשבון', 'בכל המחשבים שלך, גם בלי אינטרנט'],
+  };
+  /** 2027-08-31 -> 31.8.2027 */
+  const dateHe = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? +m[3] + '.' + +m[2] + '.' + m[1] : String(iso || ''); };
+  /**
+   * מסך התשלום (AccessGate.payWall ב-Java). a: מי מחובר, עם a.pay = { role: student | teacher | station, why: all | new, price, until,
+   * canPay, note, teacher }. pageOpen: הדפדפן כבר בדף התשלום (מיד אחרי "כניסה עם Google").
+   * בלי a.pay (תוכנה ישנה): "מחכים לתשלום", כמו קודם.
+   */
+  function payment(a, pageOpen) {
+    const p = a && a.pay;
+    if (!p) return { view: 'pay', title: 'מחכים לתשלום', text: 'דף התשלום פתוח בדפדפן. אחרי שהתשלום עובר, החלון הזה מתעדכן לבד. לא צריך ללחוץ על כלום.', tone: 'info' };
+    const station = p.role === 'station', teacher = p.role === 'teacher', isNew = p.why === 'new', canPay = !station && !!p.canPay;
+    const v = { view: 'pay', tone: station ? 'warn' : 'info', role: p.role, canPay, pageOpen: !!pageOpen && canPay, note: station ? '' : clean(p.note), email: station ? '' : (a.email || '') };
+    if (station) {
+      v.title = 'המחשב הזה סגור כרגע';
+      v.text = 'המחשב מחובר כעמדה של ' + (p.teacher || 'המורה') + ', והחשבון של המורה מחכה לתשלום. כשהמורה משלים את התשלום המאגר נפתח כאן לבד. לא צריך לעשות כלום במחשב הזה.';
+      v.hint = 'בודקים כל כמה רגעים, והמאגר ייפתח לבד.';
+    } else if (!canPay) {
+      v.title = isNew ? 'נשאר צעד אחד: תשלום' : teacher ? 'חשבון המורה עבר לתשלום' : 'מאגר השאלות עבר לתשלום';
+      v.text = 'התשלום עוד לא פתוח. עוד מעט אפשר יהיה לשלם.' + (teacher ? ' בינתיים אפשר לפנות להנהלה.' : ' בינתיים, במחשב שהמורה חיבר בכיתה המאגר פתוח.');
+      v.hint = '';
+    } else {
+      v.title = isNew ? 'עוד צעד אחד, ואפשר להתחיל' : teacher ? 'חשבון המורה עובר לתשלום שנתי' : 'מאגר השאלות עובר לתשלום שנתי';
+      v.text = isNew ? 'תשלום אחד פותח את DSViz לכל שנת הלימודים, בלי מנוי מתחדש ובלי חיובים נוספים.'
+        : 'כדי להמשיך להשתמש ב-DSViz צריך תשלום אחד לשנת הלימודים, בלי מנוי מתחדש ובלי חיובים נוספים. מה שכבר עשית נשמר.';
+      v.gets = GETS[teacher ? 'teacher' : 'student'];
+      v.what = teacher ? 'DSViz למורה' : 'מאגר השאלות';
+      v.price = Math.round(+p.price || 0);
+      v.until = dateHe(p.until);
+      v.hint = v.pageOpen ? 'דף התשלום פתוח בדפדפן. אחרי התשלום החלון הזה מתעדכן לבד.' : 'התשלום בדף מאובטח בדפדפן. אחרי התשלום החלון הזה מתעדכן לבד, והמאגר נפתח.';
+    }
+    return v;
+  }
+  /** אחרי התשלום. before: המצב שהיה (a.pay), כדי לומר מה נפתח */
+  function paid(before) {
+    const p = before && before.pay, until = p && p.until ? ' עד ' + dateHe(p.until) : '';
+    if (p && p.role === 'station') return success('המחשב פתוח', 'המורה השלים את התשלום, והמאגר פתוח לכל מי שעובד על המחשב הזה.');
+    if (p && p.role === 'teacher') return success('התשלום התקבל, תודה!', 'חשבון המורה פתוח' + until + ': המאגר, עמדת הניהול ומחשבי המעבדה שלך.');
+    return success(p ? 'התשלום התקבל, תודה!' : 'התשלום התקבל', p ? 'המאגר פתוח' + until + ', בכל המחשבים שלך.' : 'המאגר פתוח עד סוף שנת הלימודים, בכל המחשבים שלך.');
+  }
 
   /** התוצאה של כניסה עם Google (afterSignIn ב-Java) */
   function signInView(role, r) {
     const m = clean(r && r.message);
     switch (r && r.status) {
       case 'ok': return success('נכנסת בהצלחה', role === 'teacher' ? 'המאגר פתוח. את קוד המורה ואת העמדות רואים בדף "החשבון שלי" בדפדפן.' : 'המאגר פתוח, גם בפעם הבאה, גם בלי אינטרנט.');
-      case 'pay': return payment();
+      case 'pay': return payment(r.access, true);
       case 'not-teacher': return msg('החשבון עוד לא מוגדר כמורה', 'בדפדפן אפשר לשלוח בקשה להנהלה. אחרי האישור לוחצים שוב "כניסה עם Google".');
       case 'blocked': return msg('הגישה של החשבון הושבתה', 'פונים להנהלה.');
       case 'devices': return msg('החשבון כבר מחובר בכל המחשבים המותרים', (m ? m + ' ' : '') + 'בדפדפן אפשר לנתק מחשב שכבר לא בשימוש, ואז לנסות שוב.');
@@ -86,6 +127,7 @@
       case 'bad-code': return { view: 'inline', text: 'הקוד לא נמצא. בודקים מול המורה ומקלידים שוב.' };
       case 'full': return msg('אין עוד היתרים', 'כל העמדות של ' + t + ' כבר בשימוש. אפשר לקנות עוד עמדות בלוח המורה, או לבקש מההנהלה לשחרר מחשב שהוחלף.');
       case 'blocked': return msg('הגישה של המורה הושבתה', 'פונים למורה או להנהלה.');
+      case 'pay': return msg('המחשב עוד לא חובר', 'החשבון של ' + t + ' מחכה לתשלום. אחרי שהמורה משלים את התשלום מקלידים כאן שוב את הקוד, והמחשב מתחבר.');
       default: return { view: 'inline', text: clean(r && r.message) || 'החיבור לא הצליח. נסו שוב.' };
     }
   }
@@ -129,8 +171,8 @@
         try { r = await client.signIn(role); } catch (e) { r = { ok: false, status: 'error', message: 'הכניסה לא הצליחה.' }; }
         // ביטול כשהכניסה כבר הסתיימה בדפדפן: נכנסנו, ומראים את התוצאה ולא "בוטל"
         if (c.cancelled && !(r && r.ok) && !(r && r.status === 'pay')) return { view: 'choose' };
-        if (r && r.ok) await c.refresh().catch(() => null);
-        return signInView(role, r || {});
+        if (r && (r.ok || r.status === 'pay')) await c.refresh().catch(() => null);
+        return signInView(role, Object.assign({}, r, { access: c.access }));
       },
       cancel() { c.cancelled = true; return client.cancelSignIn(); },
       async station(code, name) {
@@ -152,9 +194,24 @@
         return { ok: !!(r && r.ok), message: r && r.ok ? 'התנתקת. בפעם הבאה שפותחים את המאגר מופיע מסך הכניסה.' : clean(r && r.message) || 'ההתנתקות לא הצליחה.' };
       },
       openTeacherPanel() { return client.openTeacherPanel(); },
+      /** פותח את דף התשלום בדפדפן: { ok, message } */
+      async pay() {
+        if (typeof client.pay !== 'function') return { ok: false, message: 'צריך לעדכן את DSViz.' };
+        let r;
+        try { r = await client.pay(); } catch (e) { r = { ok: false }; }
+        return { ok: !!(r && r.ok), message: r && r.ok ? '' : clean(r && r.message) || 'הדפדפן לא נפתח.' };
+      },
+      /** התשלום עבר? בודק מול השרת (המצב החדש מגיע גם ב-change / gained) */
+      async payCheck() {
+        if (typeof client.payCheck !== 'function') return c.refresh().catch(() => null);
+        let a = null;
+        try { a = await client.payCheck(); } catch (e) { /* ננסה שוב */ }
+        if (a && a.state) c.update(a);
+        return a;
+      },
     };
     return c;
   }
 
-  return { SIGNED, allowed, label, canSignOut, clean, T, signInView, stationInput, stationView, signOutQuestion, payment, paid, controller };
+  return { SIGNED, allowed, label, canSignOut, clean, T, GETS, dateHe, signInView, stationInput, stationView, signOutQuestion, payment, paid, controller };
 });

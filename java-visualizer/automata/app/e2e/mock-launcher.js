@@ -66,6 +66,11 @@ function start(opts) {
             if (m.access.state === 'station') return json(res, 200, { ok: false, status: 'station', message: 'עמדת מחשב לא מתנתקת מכאן — המורה משחרר אותה מעמדת הניהול.' });
             m.set(SIGNED_OUT);
             return json(res, 200, { ok: true, status: 'ok', message: '' });
+          case 'POST /api/pay':   // פותח את דף התשלום בדפדפן (כאן: רק נרשם ב-calls)
+            return json(res, 200, m.access.pay && m.access.pay.role !== 'station' ? { ok: true, status: 'ok' } : { ok: false, status: 'none', message: 'אין כאן חשבון שמחכה לתשלום.' });
+          case 'POST /api/pay-check':   // בדיקה מול השרת: opts.payCheck(m) יכול לשנות את המצב (התשלום עבר)
+            if (opts.payCheck) opts.payCheck(m);
+            return json(res, 200, m.access);
           case 'GET /api/homework':   // שיעורי הבית (opts.homework), כמו AutomataLauncher.homework()
             return json(res, 200, { ok: true, mode: m.access.submit || '', teacher: m.access.submitTeacher || '', homework: m.homework || [] });
           case 'POST /api/submit': {   // "הגשה למורה": נשמר ב-m.submitted; השאלה מסומנת "הוגש" בשיעורי הבית

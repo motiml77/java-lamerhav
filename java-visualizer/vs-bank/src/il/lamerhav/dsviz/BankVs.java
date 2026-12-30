@@ -145,8 +145,8 @@ public final class BankVs {
         SwingUtilities.invokeAndWait(() -> {
             Theme.install();
             try { Theme.useRounded(); } catch (LinkageError oldLibrary) { /* הגופן הקודם */ }
-            if (AccessGate.isTeacher()) AccessGate.showTeacherPanel(null);
-            else AccessGate.tell(null, "עמדת ניהול", "עמדת הניהול פתוחה רק למורה שמחובר במחשב הזה.\nנכנסים דרך \"מאגר שאלות\" ← \"מורה\" ← \"כניסה עם Google\".");
+            if (AccessGate.openTeacherDesk(null)) return;
+            AccessGate.tell(null, "עמדת ניהול", "עמדת הניהול פתוחה רק למורה שמחובר במחשב הזה.\nנכנסים דרך \"מאגר שאלות\" ← \"מורה\" ← \"כניסה עם Google\".");
         });
     }
 

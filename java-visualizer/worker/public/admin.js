@@ -256,6 +256,7 @@ async function overview() {
         ? kpi('#students', 'תלמידים (בחינם)', h('b', { class: 'v' }, String(c.studentsAll)), `${c.studentsRegistered} נרשמו · ${c.studentsWithTeacher} משויכים למורה · ${c.studentsSolo} עצמאיים`)
         : kpi('#students', 'תלמידים עם גישה', h('b', { class: 'v' }, String(c.students)), `${c.studentsPaid} בתשלום · ${c.studentsManual} הענקה ידנית`),
       kpi('#students=payments', 'תשלומים החודש', h('b', { class: 'v' }, String(c.paymentsMonth)), c.refundsMonth ? `${c.refundsMonth} הוחזרו` : '')),
+    payStateLine(c.pay),
     h('div', { class: 'two' },
       h('section', { class: 'card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', null, 'דורש טיפול'), h('a', { href: '#requests', class: 'small', style: { fontWeight: 600 } }, 'כל הבקשות')),
         attention.length ? attention : h('div', { class: 'empty' }, 'אין כרגע שום דבר שמחכה לך.')),
@@ -359,6 +360,15 @@ async function requests(arg) {
   h('p', { class: 'small muted' }, 'כל אישור ודחייה נרשמים ביומן הפעולות, והמורה רואה את התשובה בלוח שלו.')];
 }
 
+/** בסקירה: אילו מצבי תשלום דולקים, וכמה חשבונות סגורים עכשיו עד שישלמו. כשהכול כבוי — שורה שקטה */
+function payStateLine(p) {
+  if (!p) return null;
+  const on = [p.studentsAll ? 'תלמידים — לכולם' : p.studentsNew ? 'תלמידים — בהרשמה' : '', p.teachersAll ? 'מורים — לכולם' : p.teachersNew ? 'מורים — בהרשמה' : ''].filter(Boolean);
+  if (!on.length) return h('div', { class: 'note', id: 'pay-state' }, 'תשלום: כבוי — הכול בחינם. ', h('a', { href: '#settings' }, 'הגדרות התשלום'));
+  return h('div', { class: 'warn-box', id: 'pay-state' }, h('b', null, 'מצב תשלום פעיל: '), on.join(' · '), '. ',
+    `מחכים לתשלום: ${p.teachersWaiting} מורים, ${p.studentsWaiting} תלמידים. `, h('a', { href: '#settings' }, 'הגדרות התשלום'));
+}
+
 // ------------------------------------------------------------------ מורים ועמדות
 
 let teacherFilter = 'all';
@@ -369,6 +379,8 @@ async function teachers(selected) {
   const all = cache.teachers;
   const full = t => t.active && t.seats > 0 && t.used >= t.seats;
   const groups = { all: ['הכול', () => true], active: ['פעילים', t => t.active], full: ['כל העמדות בשימוש', full], blocked: ['מושבתים', t => !t.active] };
+  if (all.some(t => t.pay)) groups.unpaid = ['מחכים לתשלום', t => t.active && t.pay && !t.open];   // רק כשמצב תשלום למורים דולק
+  if (!groups[teacherFilter]) teacherFilter = 'all';
   const shown = byTime(all.filter(groups[teacherFilter][1]), 'lastSignIn', orderOf('teachers.lastSignIn', 'none'));
   const filters = h('div', { class: 'filters' }, Object.entries(groups).map(([id, [label, fn]]) => h('button', { type: 'button', 'aria-pressed': String(teacherFilter === id), onclick: () => { teacherFilter = id; render(); } }, `${label} · ${all.filter(fn).length}`)));
   const table = h('div', { class: 'tablewrap' }, h('table', { class: 't cards' },
@@ -381,7 +393,8 @@ async function teachers(selected) {
         td('עמדות', null, h('div', { class: 'seats' }, h('span', null, h('b', null, String(t.used)), ` / ${t.seats}`), h('span', { class: 'bar' + (full(t) ? ' full' : '') }, h('span', { style: { width: pct + '%' } })))),
         td('שליחות החודש', null, t.sends ? h('span', { class: t.sends.n >= t.sends.limit ? 'pill orange' : '' }, h('b', null, String(t.sends.n)), ` / ${t.sends.limit}`) : '—'),
         td('כניסה אחרונה', { class: 'muted', title: fmtWhen(t.lastSignIn) }, t.lastSignIn ? ago(t.lastSignIn) : 'עוד לא נכנס/ה'),
-        td('מצב', null, t.active ? h('span', { class: 'pill green' }, 'פעיל') : h('span', { class: 'pill gray' }, 'מושבת')));
+        td('מצב', null, !t.active ? h('span', { class: 'pill gray' }, 'מושבת') : t.pay && !t.open ? h('span', { class: 'pill orange' }, 'מחכה לתשלום')
+          : t.pay ? h('span', { class: 'pill green' }, t.paySource === 'manual' ? 'פעיל · הענקה' : 'פעיל · שילם') : h('span', { class: 'pill green' }, 'פעיל')));
       return tr;
     }) : h('tr', null, h('td', { colspan: '6' }, h('div', { class: 'empty' }, all.length ? 'אין מורים בקבוצה הזו.' : 'עוד אין מורים — מוסיפים בכפתור "הוספת מורה".'))))));
   const main = h('div', { class: 'grow stack', style: { gap: '16px' } },
@@ -416,6 +429,36 @@ function quotaSection(t) {
   return h('section', { class: 'stack', style: { background: 'var(--bg)', borderRadius: '14px', padding: '16px', gap: '12px' } },
     h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline' } }, h('h3', null, 'שליחות תרגיל בחודש'), h('span', { class: 'small muted' }, 'המורה וכל העמדות שלו יחד')),
     val, note, h('div', { class: 'row' }, save, clear));
+}
+
+/**
+ * התשלום של מורה אחד: המצב (בחינם / מחכה לתשלום / שילם / הענקה), והענקה ידנית — "פתוח בלי תשלום עד" (או ביטול).
+ * ההענקה נשמרת גם כשכל מתגי התשלום כבויים, כך שאפשר לפטור מורים מראש, לפני שמדליקים.
+ */
+function teacherPaySection(t) {
+  const until = h('input', { class: 'field', type: 'date', id: 'tp-until', value: t.until || (settingsCache && settingsCache.accessUntil) || '', 'aria-label': 'פתוח בלי תשלום עד' });
+  const grant = h('button', { type: 'button', class: 'btn sm primary', id: 'tp-grant' }, t.until ? 'עדכון התאריך' : 'הענקה — פתוח בלי תשלום');
+  grant.onclick = () => busy(grant, async () => {
+    if (!until.value) return toast('בוחרים תאריך.', true);
+    await api('POST', '/v1/admin/teacher', { email: t.email, until: until.value });
+    cache.teachers = null; toast(`${t.name || t.email}: פתוח בלי תשלום עד ${fmtDate(until.value)}`); render();
+  });
+  const revoke = t.until ? h('button', { type: 'button', class: 'btn sm danger', id: 'tp-revoke' }, t.paySource === 'payment' ? 'ביטול הגישה ששולמה' : 'ביטול ההענקה') : null;
+  if (revoke) revoke.onclick = async () => {
+    if (!await ask({ title: 'לבטל?', text: t.pay ? 'המורה והמחשבים שלו ייסגרו בבדיקה הבאה, עד תשלום או הענקה חדשה.' : 'כרגע המורים בחינם, אז שום דבר לא ייסגר עכשיו — רק כשמצב התשלום למורים יודלק.', ok: 'ביטול הגישה', danger: true })) return;
+    busy(revoke, async () => { await api('POST', '/v1/admin/teacher', { email: t.email, until: '' }); cache.teachers = null; toast('בוטל'); render(); });
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const valid = !!t.until && t.until >= today;
+  const state = !t.pay ? h('span', { class: 'pill blue' }, 'בחינם')
+    : valid ? h('span', { class: 'pill green' }, (t.paySource === 'manual' ? 'הענקה' : 'שילם') + ' · עד ' + fmtDate(t.until))
+      : h('span', { class: 'pill orange' }, 'מחכה לתשלום');
+  const why = !t.pay ? (valid ? `מצב התשלום למורים כבוי. יש כבר גישה עד ${fmtDate(t.until)} — תישמר גם כשיודלק.` : 'מצב התשלום למורים כבוי — המורה והמחשבים שלו פתוחים.')
+    : t.pay === 'new' ? 'מורה חדש — הוגדר אחרי ש"תשלום בהרשמה" הודלק.' : 'מצב תשלום לכל המורים.';
+  return h('section', { class: 'stack', id: 'teacher-pay', style: { background: 'var(--bg)', borderRadius: '14px', padding: '16px', gap: '10px' } },
+    h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'baseline' } }, h('h3', null, 'תשלום'), state),
+    h('span', { class: 'small muted' }, why, t.pay && !valid ? ' עד התשלום — המאגר, עמדת הניהול והמחשבים שלו סגורים.' : ''),
+    h('div', { class: 'row wrap', style: { gap: '8px' } }, h('div', { style: { width: '170px' } }, until), grant, revoke));
 }
 
 async function teacherDrawer(email) {
@@ -510,6 +553,7 @@ async function teacherDrawer(email) {
       h('div', { class: 'row' }, [5, 10, 20].map(k => h('button', { type: 'button', class: 'btn sm grow', onclick: () => step(k) }, '‎+' + k))),
       preview, h('div', { class: 'row' }, save, reset)),
     quotaSection(t),
+    teacherPaySection(t),
     h('section', { class: 'row wrap' }, h('div', { class: 'grow stack', style: { gap: '2px' } }, h('span', { class: 'small muted', style: { fontWeight: 600 } }, 'קוד המורה'), h('span', { class: 'mono', style: { fontSize: '20px', textAlign: 'right' } }, t.code)), copy),
     h('section', { class: 'stack' }, h('h3', null, `עמדות ותלמידים של ${t.name || 'המורה'}`), tabsBox, paneBox),
     t.note ? h('div', { class: 'note' }, t.note) : null,
@@ -785,7 +829,7 @@ async function students(arg) {
   // בינתיים בחינם (r.free): כל מי שנכנס פתוח, והקבוצות לפי ההרשמה (שם מלא וטלפון); בתשלום — כמו קודם
   const who = { solo: ['עצמאיים', s => !s.teacher], attached: ['משויכים למורה', s => !!s.teacher] };
   const groups = r.free
-    ? { open: ['כולם', () => true], waiting: ['מחכים לאישור', s => !s.paid], ...who, registered: ['נרשמו', s => s.registered], unregistered: ['עוד לא נרשמו', s => !s.registered], paid: ['שילמו / הענקה', s => s.paid] }
+    ? { open: ['כולם', () => true], ...(r.payNew ? { mustpay: ['חדשים — מחכים לתשלום', s => !s.open] } : {}), waiting: ['מחכים לאישור', s => !s.paid], ...who, registered: ['נרשמו', s => s.registered], unregistered: ['עוד לא נרשמו', s => !s.registered], paid: ['שילמו / הענקה', s => s.paid] }
     : { open: ['עם גישה', s => s.open], unpaid: ['מחכים לאישור', s => !s.open], ...who, manual: ['הענקה ידנית', s => s.open && s.source === 'manual'], all: ['הכול', () => true] };
   if (!groups[studentFilter]) studentFilter = 'open';
   const shown = byTime(all.filter(groups[studentFilter][1]), 'lastSignIn', orderOf('students.lastSignIn', 'none')).slice(0, 400);
@@ -793,7 +837,8 @@ async function students(arg) {
   for (const e of [...picked]) if (!shown.some(x => x.email === e)) picked.delete(e);
   const pb = pickBar(shown, { canApprove: true });
   const sourcePill = s => s.paid ? (s.source === 'manual' ? h('span', { class: 'pill purple' }, 'הענקה ידנית') : h('span', { class: 'pill green' }, 'תשלום' + (s.paidAt ? ' · ' + fmtDate(s.paidAt) : '')))
-    : r.free ? h('span', { class: 'pill blue' }, 'בחינם')
+    : s.free ? h('span', { class: 'pill blue' }, 'בחינם')
+    : s.pay === 'new' && s.source !== 'refunded' && s.source !== 'revoked' ? h('span', { class: 'pill orange' }, 'חדש/ה — מחכה לתשלום')
     : s.source === 'refunded' ? h('span', { class: 'pill gray' }, 'הוחזר') : s.source === 'revoked' ? h('span', { class: 'pill gray' }, 'בוטל') : h('span', { class: 'pill gray' }, 'לא שילם/ה');
   const rowEl = s => {
     const box = pickBox(s.email, s.name, pb.draw);
@@ -808,7 +853,7 @@ async function students(arg) {
       td('מורה', { class: 'teachercell' }, s.teacher
         ? h('a', { class: 'tchip', href: roomsHash('students', s.teacher, '', s.email), title: 'משויך/ת למורה — פתיחת התלמידים של המורה' }, icon(ICONS.user, 14), h('span', null, s.teacherName || s.teacher))
         : s.mode === 'independent' ? 'עצמאי' : h('span', { class: 'muted' }, 'עוד לא בחר/ה')),
-      td('גישה עד', null, s.paid ? fmtDate(s.until) : r.free ? 'בחינם' : '—'), td('איך', null, sourcePill(s)),
+      td('גישה עד', null, s.paid ? fmtDate(s.until) : s.free ? 'בחינם' : '—'), td('איך', null, sourcePill(s)),
       td('שליחות החודש', null, s.sends ? h('span', { class: s.sends.n >= s.sends.limit ? 'pill orange' : '' }, h('b', null, String(s.sends.n)), ` / ${s.sends.limit}`) : '—'),
       td('כניסה אחרונה', { class: 'muted' + (s.lastSignIn ? '' : ' empty'), title: fmtWhen(s.lastSignIn) }, s.lastSignIn ? ago(s.lastSignIn) : '—'),
       td('', { class: 'actions' }, h('div', { class: 'row', style: { gap: '6px' } }, approve,
@@ -824,7 +869,8 @@ async function students(arg) {
     h('div', { class: 'grow stack', style: { gap: '16px' } },
       h('h1', null, 'תלמידים ותשלומים'),
       h('p', { class: 'small muted' }, 'כל התלמידים במקום אחד: עצמאיים ומשויכים למורה (במסגרת — שם המורה). מכאן מאשרים גישה ומשייכים למורה; לפי מורה וכיתה — ב', h('a', { href: roomsHash('students') }, 'עמדות ותלמידי מורים'), '.'),
-      r.free ? h('p', { class: 'small muted' }, 'התלמידים בחינם בינתיים (הגדרות ← "תלמידים בחינם"). כשמכבים — מי שלא שילם / לא קיבל הענקה נדרש לשלם, גם מי שכבר מחובר.') : null,
+      r.free ? h('p', { class: 'small muted' }, r.payNew ? 'תלמידים קיימים — בחינם; "תשלום בהרשמה" דולק: תלמיד שנרשם מאז צריך לשלם (או הענקה). הגדרות ← "תשלום".'
+        : 'התלמידים בחינם בינתיים (הגדרות ← "תשלום"). כשמדליקים "מצב תשלום לכולם" — מי שלא שילם / לא קיבל הענקה נדרש לשלם, גם מי שכבר מחובר.') : null,
       h('div', { class: 'tabs', role: 'tablist' }, h('button', { type: 'button', role: 'tab', 'aria-selected': 'true' }, `תלמידים · ${all.filter(s => s.open).length}`),
         h('button', { type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => { location.hash = '#students=payments'; } }, 'תשלומים')),
       h('div', { class: 'filters' }, Object.entries(groups).map(([id, [label, fn]]) => h('button', { type: 'button', 'aria-pressed': String(studentFilter === id), onclick: () => { studentFilter = id; render(); } }, `${label} · ${all.filter(fn).length}`))),
@@ -962,7 +1008,7 @@ async function payments() {
       h('thead', null, h('tr', null, timeHeader('תאריך', 'payments.date', render), ['מה נקנה', 'חשבון', 'המשלם', 'טלפון', 'סכום', 'מצב', 'אסמכתה'].map(x => h('th', null, x)))),
       h('tbody', null, r.payments.length ? byTime(r.payments.map(p => ({ ...p, when: p.paidAt || p.createdAt })), 'when', orderOf('payments.date', 'none')).map(p => h('tr', null,
         h('td', null, fmtDate(p.paidAt || p.createdAt)),
-        h('td', null, p.kind === 'seats' ? h('span', { class: 'pill blue' }, `חבילת ${p.seats} עמדות`) : h('span', { class: 'pill gray' }, 'מאגר לתלמיד')),
+        h('td', null, p.kind === 'seats' ? h('span', { class: 'pill blue' }, `חבילת ${p.seats} עמדות`) : p.kind === 'teacher' ? h('span', { class: 'pill purple' }, 'חשבון מורה') : h('span', { class: 'pill gray' }, 'מאגר לתלמיד')),
         h('td', null, h('div', { class: 'cellname' }, h('b', null, p.name || '—'), h('span', { class: 'ltr' }, p.email))),
         h('td', null, h('div', { class: 'cellname' }, h('b', null, p.payerName || '—'), p.payerEmail && p.payerEmail !== p.email ? h('span', { class: 'ltr' }, p.payerEmail) : null)),
         h('td', { class: 'ltr' }, p.payerPhone ? h('a', { href: 'tel:' + p.payerPhone.replace(/[^0-9+]/g, '') }, p.payerPhone) : '—'),
@@ -1098,9 +1144,28 @@ async function settingsView() {
   const mailOn = h('input', { type: 'checkbox', role: 'switch', id: 's-mail', checked: s.alertEmail !== false });
   const mailLabel = h('span', null, s.alertEmail !== false ? 'דולק' : 'כבוי');
   mailOn.addEventListener('change', () => { mailLabel.textContent = mailOn.checked ? 'דולק' : 'כבוי'; });
-  const freeOn = h('input', { type: 'checkbox', role: 'switch', id: 's-free', checked: s.studentsFree !== false });
-  const freeLabel = h('span', null, s.studentsFree !== false ? 'בחינם' : 'בתשלום');
-  freeOn.addEventListener('change', () => { freeLabel.textContent = freeOn.checked ? 'בחינם' : 'בתשלום'; });
+  // תשלום — ארבעה מתגים (כולם כבויים כברירת מחדל): תלמידים / מורים × "בהרשמה" (רק חדשים) / "לכולם" (גם חשבונות קיימים)
+  const sw = (id, on) => {
+    const box = h('input', { type: 'checkbox', role: 'switch', id, checked: !!on });
+    const label = h('span', null, on ? 'דולק' : 'כבוי');
+    box.addEventListener('change', () => { label.textContent = box.checked ? 'דולק' : 'כבוי'; payHint(); });
+    return { box, el: h('label', { class: 'switch', for: id }, h('span', { class: 'sr' }, id), box, h('span', { class: 'track', 'aria-hidden': 'true' }, h('span', { class: 'knob' })), label) };
+  };
+  const stNew = sw('s-pay-st-new', s.studentsPayNew), stAll = sw('s-pay-st-all', s.studentsFree === false);
+  const tNew = sw('s-pay-t-new', s.teachersPayNew), tAll = sw('s-pay-t-all', s.teachersPayAll);
+  const payNote = h('textarea', { class: 'field', id: 's-pay-note', rows: '2', maxlength: '300', placeholder: 'למשל: ביטול עסקה בתוך 14 יום — בפנייה למייל…', style: { height: 'auto', paddingTop: '8px' } });
+  payNote.value = s.payNote || '';
+  const payHintBox = h('div', { class: 'note', id: 'pay-hint' });
+  const since = (on, at) => (on && at ? h('span', { class: 'small muted' }, 'דולק מאז ' + fmtWhen(at)) : null);
+  function payHint() {
+    const lines = [];
+    if (stAll.box.checked) lines.push('תלמידים: כל תלמיד בלי תשלום / הענקה יקבל את מסך התשלום בבדיקה הבאה של המחשב שלו.');
+    else if (stNew.box.checked) lines.push('תלמידים: רק מי שנרשם מעכשיו משלם. מי שכבר רשום — ממשיך בחינם.');
+    if (tAll.box.checked) lines.push('מורים: כל מורה בלי תשלום / הענקה — והמחשבים שלו — נסגרים עד התשלום.');
+    else if (tNew.box.checked) lines.push('מורים: רק מורה שיוגדר מעכשיו משלם. מורים קיימים והמחשבים שלהם — ממשיכים בחינם.');
+    payHintBox.replaceChildren(lines.length ? lines.join(' ') : 'הכול כבוי: כל המורים, התלמידים ומחשבי המעבדה פתוחים בלי תשלום — כמו היום.');
+    payHintBox.className = lines.length ? 'warn-box' : 'note';
+  }
   const am = r.alertMail || {};
   // מרכז הבקרה: פתוח לכולם, או רק לגרסה עם מרכז הבקרה + חשבונות הבדיקה
   const ccOn = h('input', { type: 'checkbox', role: 'switch', id: 's-classroom', checked: !!s.classroomOpen });
@@ -1123,11 +1188,23 @@ async function settingsView() {
             'ובמייל', am.to ? [' ל-', h('span', { class: 'ltr', style: { fontWeight: 600 } }, am.to)] : '', '.')),
         h('label', { class: 'switch', for: 's-mail' }, h('span', { class: 'sr' }, 'התראות במייל'), mailOn, h('span', { class: 'track', 'aria-hidden': 'true' }, h('span', { class: 'knob' })), mailLabel)),
       am.ready ? null : h('div', { class: 'warn-box' }, 'שליחת המייל עוד לא מוגדרת בשרת (RESEND_API_KEY). עד אז ההתראות מופיעות רק בפעמון.')),
-    h('section', { class: 'card' },
-      h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '16px' } },
-        h('div', { class: 'grow stack', style: { gap: '6px' } }, h('h2', null, 'תלמידים — בחינם'),
-          h('p', { class: 'muted', style: { lineHeight: '1.55' } }, 'דולק: תלמיד שנכנס עם Google מקבל את המאגר בלי תשלום (תלמיד עצמאי או עם קוד מורה). כבוי: צריך לשלם (או הענקה ידנית) — המחיר והתאריך למטה.')),
-        h('label', { class: 'switch', for: 's-free' }, h('span', { class: 'sr' }, 'תלמידים בחינם'), freeOn, h('span', { class: 'track', 'aria-hidden': 'true' }, h('span', { class: 'knob' })), freeLabel))),
+    h('section', { class: 'card', id: 'pay-card' },
+      h('div', { class: 'stack', style: { gap: '6px' } }, h('h2', null, 'תשלום'),
+        h('p', { class: 'muted', style: { lineHeight: '1.55' } }, 'שני מצבים, לתלמידים ולמורים בנפרד. ', h('b', null, 'תשלום בהרשמה'), ' — רק מי שנרשם אחרי שהמתג הודלק משלם; מי שכבר רשום ממשיך בחינם. ',
+          h('b', null, 'מצב תשלום לכולם'), ' — גם חשבונות קיימים: בפתיחה הבאה של המאגר קופץ מסך התשלום, ואחרי התשלום הכול נפתח שוב. מי ששילם או קיבל הענקה — פתוח תמיד.')),
+      h('div', { class: 'paygrid' },
+        h('span', { class: 'hd' }, ''), h('span', { class: 'hd' }, 'מחיר (₪)'), h('span', { class: 'hd' }, 'תשלום בהרשמה (רק חדשים)'), h('span', { class: 'hd' }, 'מצב תשלום לכולם'),
+        h('span', { class: 'who row' }, icon(ICONS.user, 18), 'תלמידים'), num('price', h('span', { class: 'sr' }, 'מחיר לתלמיד (₪)'), s.price, 0, 5000),
+        h('div', { class: 'cell' }, stNew.el, since(s.studentsPayNew, s.studentsPayNewFrom)), h('div', { class: 'cell' }, stAll.el),
+        h('span', { class: 'who row' }, icon(ICONS.cap, 18), 'מורים'), num('teacherPrice', h('span', { class: 'sr' }, 'מחיר למורה (₪)'), s.teacherPrice || 0, 0, 20000),
+        h('div', { class: 'cell' }, tNew.el, since(s.teachersPayNew, s.teachersPayNewFrom)), h('div', { class: 'cell' }, tAll.el)),
+      payHintBox,
+      h('div', { class: 'form3' },
+        h('label', { class: 'lbl', for: 's-until' }, 'תשלום פותח עד', until),
+        h('div', { class: 'lbl' }, 'שירות התשלום', h('span', { class: 'field', id: 'pay-provider', style: { display: 'flex', alignItems: 'center', background: 'var(--bg)', borderColor: 'var(--bg)', fontWeight: 600, color: 'var(--muted)' } }, r.provider || 'עוד לא מוגדר')),
+        h('p', { class: 'small muted', style: { alignSelf: 'end' } }, 'מורה שלא שילם: גם מחשבי המעבדה שלו ועמדת הניהול סגורים. הענקה ידנית (פטור) — בדף של המורה / ברשימת התלמידים.')),
+      h('label', { class: 'lbl', for: 's-pay-note' }, 'שורה בדף התשלום ובחלון בתוכנה (תנאי ביטול, פרטי העסק) — לא חובה', payNote),
+      r.provider ? null : h('div', { class: 'warn-box' }, 'שירות התשלום עוד לא מוגדר בשרת — עד אז אף אחד לא יוכל לשלם (אפשר רק הענקה ידנית). לא מדליקים מצב תשלום לפני שמגדירים.')),
     h('section', { class: 'card', id: 'classroom-card' },
       h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '16px' } },
         h('div', { class: 'grow stack', style: { gap: '6px' } }, h('h2', null, 'מרכז הבקרה — עמדת הניהול, תלמידים, הגשות וציונים'),
@@ -1139,10 +1216,6 @@ async function settingsView() {
     h('section', { class: 'card' }, h('h2', null, 'עמדת הניהול של המורה'),
       h('div', { class: 'form2' }, num('teacherReleases', 'כמה עמדות המורה משחרר לבד בחודש (מעבר לזה — בקשה להנהלה)', s.teacherReleases, 0, 100),
         h('p', { class: 'small muted' }, 'הגשות מעמדת מחשב נשמרות רק לאותו יום ונמחקות לבד בחצות.'))),
-    h('section', { class: 'card' }, h('h2', null, 'תשלום תלמידים'),
-      h('div', { class: 'form3' }, num('price', 'מחיר (₪) — 0 = עוד לא פתוח', s.price, 0, 5000),
-        h('label', { class: 'lbl', for: 's-until' }, 'תשלום פותח את המאגר עד', until),
-        h('div', { class: 'lbl' }, 'שירות התשלום', h('span', { class: 'field', style: { display: 'flex', alignItems: 'center', background: 'var(--bg)', borderColor: 'var(--bg)', fontWeight: 600, color: 'var(--muted)' } }, r.provider || 'עוד לא נבחר')))),
     h('section', { class: 'card' }, h('h2', null, 'חבילות עמדות למורים'),
       h('p', { class: 'small muted' }, 'המורה קונה חבילה בלוח שלו, והעמדות מתווספות לו מיד אחרי שהתשלום מאושר. מחיר 0 — החבילה לא מוצגת.'),
       h('div', { class: 'form3' }, (s.packages || []).map((p, i) => h('div', { class: 'stack', style: { gap: '8px', background: 'var(--bg)', borderRadius: '12px', padding: '12px' } },
@@ -1157,17 +1230,35 @@ async function settingsView() {
       r.passKey ? null : h('div', { class: 'warn-box' }, 'חסר מפתח החתימה (PASS_KEY) בשרת — בלי זה המאגר לא נפתח בלי אינטרנט.')));
   const save = h('button', { type: 'button', class: 'btn primary lg' }, 'שמירת השינויים');
   save.onclick = () => busy(save, async () => {
-    const body = { requireLoginForGemini: gem.checked, accessUntil: until.value, alertEmail: mailOn.checked, studentsFree: freeOn.checked,
+    const body = { requireLoginForGemini: gem.checked, accessUntil: until.value, alertEmail: mailOn.checked, studentsFree: !stAll.box.checked,
+      studentsPayNew: stNew.box.checked, teachersPayAll: tAll.box.checked, teachersPayNew: tNew.box.checked, payNote: payNote.value,
       classroomOpen: ccOn.checked, classroomTesters: testers.value };
     if (ccOn.checked && !s.classroomOpen && !await ask({ title: 'לפתוח את מרכז הבקרה לכולם?', text: 'מעכשיו כל המורים רואים את עמדת הניהול החדשה, ותלמיד שנכנס עם Google — גם מגרסה רגילה — ממלא שם מלא וטלפון ונכנס בחינם.', ok: 'פתיחה לכולם' })) return;
-    if (!freeOn.checked && s.studentsFree !== false && !await ask({ title: 'להעביר את התלמידים לתשלום?', text: 'מעכשיו תלמיד בלי תשלום או הענקה יקבל "צריך לשלם" בבדיקה הבאה של המחשב שלו.', ok: 'מעבר לתשלום', danger: true })) return;
     for (const f of form.querySelectorAll('input[data-key]')) body[f.dataset.key] = +f.value;
+    // מדליקים מתג תשלום: קודם רואים כמה חשבונות ייסגרו ומה חסר כדי שאפשר יהיה לשלם — ורק אז מאשרים
+    const turnOn = { stAll: stAll.box.checked && s.studentsFree !== false, stNew: stNew.box.checked && !s.studentsPayNew, tAll: tAll.box.checked && !s.teachersPayAll, tNew: tNew.box.checked && !s.teachersPayNew };
+    if (Object.values(turnOn).some(Boolean)) {
+      const im = await api('GET', '/v1/admin/pay/impact');
+      const what = [], miss = [];
+      if (turnOn.stAll) what.push(`תלמידים — לכולם: ${im.students.wouldLock} תלמידים יקבלו את מסך התשלום (${im.students.paid} כבר שילמו / קיבלו הענקה ונשארים פתוחים).`);
+      if (turnOn.stNew) what.push('תלמידים — בהרשמה: רק תלמידים שיירשמו מעכשיו. אף תלמיד קיים לא נסגר.');
+      if (turnOn.tAll) what.push(`מורים — לכולם: ${im.teachers.wouldLock} מורים ו-${im.teachers.stationsWouldLock} מחשבי מעבדה שלהם ייסגרו עד התשלום (${im.teachers.paid} כבר שילמו / קיבלו הענקה).`);
+      if (turnOn.tNew) what.push('מורים — בהרשמה: רק מורים שיוגדרו מעכשיו. אף מורה קיים לא נסגר.');
+      const stWants = turnOn.stAll || turnOn.stNew, tWants = turnOn.tAll || turnOn.tNew;
+      if (!im.ready.provider) miss.push('שירות התשלום לא מוגדר בשרת');
+      if (stWants && !(+body.price > 0)) miss.push('לא נקבע מחיר לתלמידים');
+      if (tWants && !(+body.teacherPrice > 0)) miss.push('לא נקבע מחיר למורים');
+      if (!(body.accessUntil >= new Date().toISOString().slice(0, 10))) miss.push('התאריך "תשלום פותח עד" כבר עבר');
+      const text = what.join('\n') + (miss.length ? '\n\nשימו לב — כרגע אי אפשר לשלם: ' + miss.join(' · ') + '. מי שייסגר לא יוכל להיפתח (רק בהענקה ידנית).' : '\n\nההודעה מופיעה אצל כל אחד בפתיחה הבאה של המאגר כשהמחשב מחובר לאינטרנט.');
+      if (!await ask({ title: miss.length ? 'להדליק תשלום — בלי אפשרות לשלם?' : 'להדליק את התשלום?', text, ok: miss.length ? 'הדלקה בכל זאת' : 'הדלקה', danger: true })) return;
+    }
     body.packages = (s.packages || []).map((p, i) => ({ seats: +form.querySelector(`[data-pk="${i}"][data-f="seats"]`).value, price: +form.querySelector(`[data-pk="${i}"][data-f="price"]`).value }));
     if (gem.checked && !s.requireLoginForGemini && !await ask({ title: 'להדליק "רק למחוברים"?', text: 'מעכשיו מי שלא מחובר (או שהגרסה אצלו ישנה) לא יוכל לשלוח תרגיל ל-Gemini.', ok: 'הדלקה' })) return;
     await api('POST', '/v1/admin/settings', body);
     toast('נשמר — נכנס לתוקף תוך דקה');
     render();
   });
+  payHint();
   return [h('h1', null, 'הגדרות'), form, h('div', { class: 'row' }, save, h('span', { class: 'small muted' }, 'שינוי נכנס לתוקף תוך דקה.'))];
 }
 

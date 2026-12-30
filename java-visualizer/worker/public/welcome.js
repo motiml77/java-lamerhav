@@ -61,35 +61,61 @@ async function register(next) {
     parts.reg ? h('p', { class: 'small muted' }, 'את הפרטים אפשר לעדכן בכל זמן בדף "החשבון שלי".') : null);
 }
 
+/** אחרי תשלום של מורה: החשבון פתוח — הקוד, המחשבים ועמדת הניהול */
+function teacherOpen(me) {
+  done('חשבון המורה פתוח', `חוזרים ל-DSViz — החלון שם מתעדכן לבד, והמאגר נפתח. המחשבים של המעבדה נפתחים איתו.${me.pay.paidUntil ? ' פתוח עד ' + fmtDate(me.pay.paidUntil) + '.' : ''}`,
+    h('a', { class: 'btn', href: '/account' }, me.classroom ? 'לעמדת הניהול' : 'ללוח המורה — הקוד והעמדות'));
+}
+const paidScreen = me => (me.pay.role === 'teacher' ? teacherOpen(me) : openScreen(me));
+
+/** מה התשלום פותח — לפי סוג החשבון (רק מה שבאמת נפתח איתו) */
+const PAY_GETS = {
+  student: ['כל מאגר התרגילים — לפי נושאים ולפי רמות', 'הצעה לפתרון והפלט הרצוי לכל סעיף', 'הגשה למורה, ציונים ושיעורי בית', 'בכל המחשבים שלך, גם בלי אינטרנט'],
+  teacher: ['כל מאגר התרגילים, ושליחת תרגיל משלך', 'עמדת הניהול: תלמידים, הגשות, ציונים ושיעורי בית', 'מחשבי המעבדה שלך נפתחים יחד עם החשבון', 'בכל המחשבים שלך, גם בלי אינטרנט'],
+};
+
+/**
+ * דף התשלום — תלמיד או מורה (me.pay.role: מורה פעיל משלם תמיד כמורה). מגיעים אליו מהחלון בתוכנה ("לתשלום מאובטח"), או מ"החשבון שלי".
+ * why: all — התוכנה עברה לתשלום (גם לחשבון שכבר היה פתוח); new — הרשמה חדשה. הסכום והתאריך נקבעים בשרת.
+ */
 async function pay() {
   await needUser();
   const me = await api('GET', '/v1/me');
-  if (me.student.open) return openScreen(me);
-  if (!me.student.registered) return register(pay);   // קודם ההרשמה (שם מלא וטלפון), ואז התשלום
-  if (!me.canPay) {
+  const pm = me.pay;
+  if (pm.open) return paidScreen(me);
+  const teacher = pm.role === 'teacher';
+  if (!teacher && !me.student.registered) return register(pay);   // קודם ההרשמה (שם מלא וטלפון), ואז התשלום
+  if (!pm.canPay) {
     return show(h('div', { class: 'badge-icon orange' }, icon(ICONS.info, 30, '#9A3412')), h('h1', null, 'התשלום עוד לא פתוח'),
-      h('p', { class: 'muted' }, 'עוד מעט אפשר יהיה לשלם כאן. בינתיים, אם המורה פתח עמדה בכיתה — המאגר פתוח שם.'));
+      h('p', { class: 'muted' }, teacher ? 'עוד מעט אפשר יהיה לשלם כאן. בינתיים אפשר לפנות להנהלה.'
+        : 'עוד מעט אפשר יהיה לשלם כאן. בינתיים, אם המורה פתח עמדה בכיתה — המאגר פתוח שם.'));
   }
   const paypal = me.payBy === 'paypal';
-  const go = h('button', { type: 'button', class: 'btn primary lg wide' }, icon(ICONS.lock, 20, '#fff'), paypal ? 'מעבר לתשלום מאובטח ב-PayPal' : 'מעבר לתשלום מאובטח');
+  const go = h('button', { type: 'button', class: 'btn primary lg wide', id: 'pay-go' }, icon(ICONS.lock, 20, '#fff'), paypal ? 'מעבר לתשלום מאובטח ב-PayPal' : 'מעבר לתשלום מאובטח');
   go.onclick = () => busy(go, async () => {
     const s = await api('POST', '/v1/pay/start', {});
-    if (s.already) return openScreen(await api('GET', '/v1/me'));
+    if (s.already) return paidScreen(await api('GET', '/v1/me'));
     location.href = s.url;
   });
+  const title = pm.why === 'new' ? 'עוד צעד אחד — ואפשר להתחיל' : teacher ? 'חשבון המורה עובר לתשלום שנתי' : 'מאגר התרגילים עובר לתשלום שנתי';
+  const sub = pm.why === 'new' ? 'תשלום אחד פותח את DSViz לכל שנת הלימודים — בלי מנוי מתחדש ובלי חיובים נוספים.'
+    : 'כדי להמשיך להשתמש ב-DSViz צריך תשלום אחד לשנת הלימודים — בלי מנוי מתחדש ובלי חיובים נוספים. מה שכבר עשית נשמר.';
   show(
-    h('div', { class: 'stack', style: { gap: '6px', textAlign: 'right', width: '100%' } },
-      h('h1', null, 'פתיחת המאגר לשנת הלימודים'), h('p', { class: 'muted', style: { fontSize: '16px' } }, 'תשלום אחד — בלי מנוי מתחדש ובלי חיובים נוספים.')),
+    h('div', { class: 'badge-icon blue', style: { width: '60px', height: '60px' } }, icon(teacher ? ICONS.cap : ICONS.book, 30, '#1E4FB8')),
+    h('div', { class: 'stack', style: { gap: '6px', width: '100%' } }, h('h1', { id: 'pay-title' }, title), h('p', { class: 'muted', style: { fontSize: '16px', lineHeight: '1.55' } }, sub)),
     h('div', { class: 'price' },
-      h('div', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'display', style: { fontWeight: 600, fontSize: '18px' } }, 'מאגר התרגילים'),
-        h('span', { class: 'small muted' }, `פתוח עד ${fmtDate(me.accessUntil)} · בכל המחשבים שלך`)),
-      h('div', { class: 'row', style: { gap: '4px', alignItems: 'baseline' } }, h('span', { class: 'display', style: { fontWeight: 700, fontSize: '32px' } }, String(me.price)), h('span', { style: { fontSize: '18px', fontWeight: 600 } }, '₪'))),
+      h('div', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'display', style: { fontWeight: 600, fontSize: '18px' } }, teacher ? 'DSViz למורה' : 'מאגר התרגילים'),
+        h('span', { class: 'small muted' }, `פתוח עד ${fmtDate(pm.until)} · בכל המחשבים שלך`)),
+      h('div', { class: 'row', style: { gap: '4px', alignItems: 'baseline' } }, h('span', { class: 'display', id: 'pay-price', style: { fontWeight: 700, fontSize: '32px' } }, String(pm.price)), h('span', { style: { fontSize: '18px', fontWeight: 600 } }, '₪'))),
+    h('ul', { class: 'gets' }, PAY_GETS[pm.role].map(x => h('li', null, icon(ICONS.check, 18, '#1F7A44', 2.6), h('span', null, x)))),
+    go,
     h('div', { class: 'stack', style: { gap: '8px', width: '100%', textAlign: 'right' } }, h('span', { class: 'small', style: { fontWeight: 700 } }, 'אפשר לשלם ב:'),
       h('div', { class: 'chips' }, (paypal ? ['PayPal', 'כרטיס אשראי (דרך PayPal)'] : ['ביט', 'כרטיס אשראי', 'Apple Pay', 'Google Pay']).map(x => h('span', { class: 'chip' }, x)))),
-    go,
     h('p', { class: 'small muted', style: { textAlign: 'right' } }, paypal
       ? 'התשלום נעשה בדף המאובטח של PayPal — אנחנו לא רואים את פרטי הכרטיס או החשבון. אישור התשלום נשלח מ-PayPal למייל.'
-      : 'התשלום נעשה בדף המאובטח של חברת הסליקה — אנחנו לא רואים את פרטי הכרטיס. קבלה נשלחת אוטומטית למייל.'));
+      : 'התשלום נעשה בדף המאובטח של חברת הסליקה — אנחנו לא רואים את פרטי הכרטיס. קבלה נשלחת אוטומטית למייל.'),
+    pm.note ? h('p', { class: 'small muted', id: 'pay-note', style: { textAlign: 'right' } }, pm.note) : null,
+    h('p', { class: 'small muted', style: { textAlign: 'right' } }, 'החשבון: ', h('span', { class: 'ltr' }, me.email), ' · אחרי התשלום החלון ב-DSViz מתעדכן לבד.'));
 }
 
 async function waitPaid() {
@@ -98,7 +124,7 @@ async function waitPaid() {
     h('p', { class: 'muted', style: { lineHeight: '1.6' } }, 'זה לוקח בדרך כלל כמה שניות. גם החלון בתוכנה מתעדכן לבד — לא צריך ללחוץ על כלום.'));
   for (let i = 0; i < 60; i++) {
     const me = await api('GET', '/v1/me').catch(() => null);
-    if (me && me.student.open) return openScreen(me);
+    if (me && me.pay.open) return paidScreen(me);
     await new Promise(res => setTimeout(res, 3000));
   }
   show(h('h1', null, 'התשלום עוד לא אושר'), h('p', { class: 'muted' }, 'אם חויבת — האישור יגיע בדקות הקרובות, והמאגר ייפתח לבד. אפשר לסגור את הדף.'),

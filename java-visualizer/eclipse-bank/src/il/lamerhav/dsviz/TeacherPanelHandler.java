@@ -8,7 +8,7 @@ public class TeacherPanelHandler extends AbstractHandler {
     @Override
     public Object execute(ExecutionEvent event) {
         if (!Power.on()) return null;
-        if (AccessGate.isTeacher()) AccessGate.showTeacherPanel(null);
+        AccessGate.openTeacherDesk(null);   // מורה שהחשבון שלו מחכה לתשלום — מסך התשלום
         return null;
     }
 }

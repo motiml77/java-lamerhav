@@ -393,6 +393,27 @@ public final class AutomataLauncher {
                 json(out, 200, map("ok", true, "status", res.status, "message", res.message));
                 return;
             }
+            case "POST /api/pay": {   // פותח את דף התשלום המאובטח בדפדפן (הכתובת לא עוברת דרך הדף)
+                String url = Account.payPageUrl();
+                if (url.isEmpty()) {
+                    json(out, 200, map("ok", false, "status", "none", "message", "אין כאן חשבון שמחכה לתשלום."));
+                    return;
+                }
+                try {
+                    Account.browser.accept(url);
+                    json(out, 200, map("ok", true, "status", "ok"));
+                } catch (RuntimeException e) {
+                    json(out, 200, map("ok", false, "status", "browser", "message", "הדפדפן לא נפתח.", "url", url));
+                }
+                return;
+            }
+            case "POST /api/pay-check": {   // התשלום עבר? בדיקה מול השרת — והדף מקבל את המצב החדש (גם בזרם האירועים)
+                offline = "offline".equals(Account.refresh().status);
+                AccessWatch.checkNow();
+                broadcast();
+                json(out, 200, access());
+                return;
+            }
             case "POST /api/teacher-panel":
                 json(out, 200, teacherPanel());
                 return;
@@ -415,10 +436,19 @@ public final class AutomataLauncher {
         String state;
         if (a != null) state = a.kind;
         else if ("blocked".equals(userStatus)) state = "blocked";
-        else if (signing != null || "pay".equals(userStatus)) state = "pending";
+        else if (signing != null || "pay".equals(userStatus) || Account.payInfo() != null) state = "pending";
         else state = "signed-out";
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("state", state);
+        // צריך תשלום כדי שהמאגר ייפתח (תלמיד / מורה, או מחשב מעבדה של מורה שעוד לא שילם): הפרטים למסך התשלום — בלי המייל
+        // (כבר למעלה) ובלי שום כרטיס. null — אין
+        Map<String, Object> pay = a != null || signing != null ? null : Account.payInfo();
+        if (pay != null) {
+            pay = new LinkedHashMap<String, Object>(pay);
+            pay.remove("email");
+            pay.remove("name");
+        }
+        m.put("pay", pay);
         String name = a == null ? (u == null ? "" : Json.str(u.get("name"))) : a.name;
         if (a != null && a.isTeacher()) {
             Map<String, Object> t = Account.teacherInfo();

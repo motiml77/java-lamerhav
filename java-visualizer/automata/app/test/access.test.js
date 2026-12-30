@@ -146,3 +146,81 @@ test('הנוסחים בלי קו ארוך ובלי סימן קריאה', () => {
     + JSON.stringify(['ok', 'bad-code', 'full', 'blocked', 'error'].map((s) => A.stationView({ status: s }, 'x'))) + JSON.stringify(A.signOutQuestion(TEACHER)) + JSON.stringify(A.paid());
   assert.ok(!/[—!]/.test(all));
 });
+
+test('מסך התשלום: תלמיד / מורה / מחשב מעבדה, הרשמה חדשה / התוכנה עברה לתשלום', async () => {
+  const base = { state: 'pending', name: 'דנה', email: 'dana@example.org', role: 'student', signing: false };
+  const st = A.payment(Object.assign({}, base, { pay: { role: 'student', why: 'all', price: 60, until: '2027-08-31', canPay: true, note: 'ביטול עסקה בתוך 14 יום — במייל.', teacher: '' } }));
+  assert.equal(st.view, 'pay');
+  assert.equal(st.title, 'מאגר השאלות עובר לתשלום שנתי');
+  assert.equal(st.price, 60);
+  assert.equal(st.until, '31.8.2027');
+  assert.equal(st.canPay, true);
+  assert.equal(st.pageOpen, false);
+  assert.equal(st.gets.length, 4);
+  assert.match(st.text, /מה שכבר עשית נשמר/);
+  assert.equal(st.note, 'ביטול עסקה בתוך 14 יום, במייל.');
+  assert.equal(st.email, 'dana@example.org');
+  const fresh = A.payment(Object.assign({}, base, { pay: { role: 'student', why: 'new', price: 60, until: '2027-08-31', canPay: true } }), true);
+  assert.equal(fresh.title, 'עוד צעד אחד, ואפשר להתחיל');
+  assert.equal(fresh.pageOpen, true);
+  assert.doesNotMatch(fresh.text, /להמשיך/);
+  const tc = A.payment(Object.assign({}, base, { role: 'teacher', pay: { role: 'teacher', why: 'all', price: 300, until: '2027-08-31', canPay: true } }));
+  assert.equal(tc.title, 'חשבון המורה עובר לתשלום שנתי');
+  assert.equal(tc.what, 'DSViz למורה');
+  assert.ok(tc.gets.some((g) => /עמדת הניהול/.test(g)) && tc.gets.some((g) => /מחשבי המעבדה/.test(g)));
+  const lab = A.payment({ state: 'pending', name: '', email: '', pay: { role: 'station', why: 'all', price: 0, canPay: false, teacher: 'דנה לוי', note: 'x' } });
+  assert.equal(lab.title, 'המחשב הזה סגור כרגע');
+  assert.match(lab.text, /דנה לוי/);
+  assert.equal(lab.canPay, false);
+  assert.equal(lab.gets, undefined);
+  assert.equal(lab.note, '');
+  const closed = A.payment(Object.assign({}, base, { pay: { role: 'student', why: 'all', price: 0, canPay: false } }));
+  assert.equal(closed.canPay, false);
+  assert.match(closed.text, /עוד לא פתוח/);
+  // תוכנה ישנה (בלי pay): כמו קודם
+  assert.equal(A.payment().title, 'מחכים לתשלום');
+  assert.equal(A.payment(base).title, 'מחכים לתשלום');
+  // אחרי התשלום
+  assert.match(A.paid({ pay: { role: 'teacher', until: '2027-08-31' } }).text, /עמדת הניהול ומחשבי המעבדה/);
+  assert.equal(A.paid({ pay: { role: 'station' } }).title, 'המחשב פתוח');
+  assert.match(A.paid({ pay: { role: 'student', until: '2027-08-31' } }).text, /עד 31\.8\.2027/);
+  assert.equal(A.paid().title, 'התשלום התקבל');
+  assert.equal(A.label(Object.assign({}, base, { pay: { role: 'student' } })), 'מחכה לתשלום');
+  assert.equal(A.label({ state: 'pending', pay: { role: 'station' } }), 'העמדה סגורה');
+  assert.equal(A.label({ state: 'pending', signing: true }), 'מחכה לכניסה');
+  assert.equal(A.stationView({ status: 'pay' }, 'דנה לוי').title, 'המחשב עוד לא חובר');
+});
+
+test('תשלום: הבקר פותח את דף התשלום, ובדיקה מול השרת מעדכנת — אחרי התשלום gained', async () => {
+  const waiting = { state: 'pending', name: 'דנה', email: 'dana@example.org', role: 'teacher', pay: { role: 'teacher', why: 'all', price: 300, until: '2027-08-31', canPay: true } };
+  let paidNow = false;
+  const f = fake(waiting, {
+    async pay() { f.calls.push(['pay']); return { ok: true, status: 'ok' }; },
+    async payCheck() { f.calls.push(['payCheck']); if (paidNow) f.emit(Object.assign({}, TEACHER)); return f.access; },
+  });
+  const seen = [];
+  const c = A.controller(f, { gained: (a) => seen.push(['gained', a.state]), lost: (b, n) => seen.push(['lost', n.state]) });
+  c.start();
+  assert.equal(c.allowed(), false);
+  assert.equal(A.payment(c.access).title, 'חשבון המורה עובר לתשלום שנתי');
+  assert.deepEqual(await c.pay(), { ok: true, message: '' });
+  await c.payCheck();
+  assert.equal(c.allowed(), false);
+  paidNow = true;
+  await c.payCheck();
+  assert.equal(c.allowed(), true);
+  assert.deepEqual(seen, [['gained', 'teacher']]);
+  assert.deepEqual(f.calls.map((x) => x[0]), ['pay', 'payCheck', 'payCheck']);
+  // כניסה שנגמרת ב"צריך לשלם": מסך התשלום עם הפרטים, והדפדפן כבר בדף התשלום
+  const g = fake(OUT, { async signIn(role) { g.emit(waiting); return { ok: false, status: 'pay', message: '' }; } });
+  const c2 = A.controller(g, {});
+  c2.start();
+  const v = await c2.signIn('teacher');
+  assert.equal(v.view, 'pay');
+  assert.equal(v.pageOpen, true);
+  assert.equal(v.price, 300);
+  // תוכנה ישנה בלי pay(): הודעה, בלי קריסה
+  const old = A.controller(fake(waiting), {});
+  old.start();
+  assert.equal((await old.pay()).ok, false);
+});

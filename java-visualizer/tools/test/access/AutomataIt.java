@@ -188,6 +188,25 @@ public final class AutomataIt {
         saved = saved + "|" + Json.str(Account.load(new File(System.getProperty("dsviz.machineDir"), "station.json")) == null ? ""
                 : Account.load(new File(System.getProperty("dsviz.machineDir"), "station.json")).get("token"));
 
+        // ---- מצב תשלום למורים: המחשב (עמדה של המורה) נסגר עם הסבר, בלי כפתור תשלום; כשהמורה משלם — נפתח לבד
+        Map<String, Object> free = Json.obj(Json.parse(api("POST", "/api/pay-check", "{}").body));
+        check("כשהתשלום כבוי: ‎/api/pay-check‎ → עמדה, בלי pay", "station".equals(free.get("state")) && free.get("pay") == null);
+        AccountIt.api("POST", "/v1/admin/settings", admin, "{\"teachersPayAll\":true,\"teacherPrice\":300,\"payNote\":\"ביטול בתוך 14 יום.\"}");
+        Resp pc = api("POST", "/api/pay-check", "{}");
+        all.add(pc.body);
+        Map<String, Object> owe = Json.obj(Json.parse(pc.body));
+        Map<String, Object> pay = owe.get("pay") == null ? new java.util.LinkedHashMap<String, Object>() : Json.obj(owe.get("pay"));
+        check("מצב תשלום למורים: העמדה 'pending' עם pay.role=station ושם המורה (" + pc.body + ")", "pending".equals(owe.get("state")) && "station".equals(pay.get("role"))
+                && "מורה מודלים".equals(pay.get("teacher")) && Boolean.FALSE.equals(pay.get("canPay")) && !pay.containsKey("email"));
+        check("כאן (DSViz): המאגר סגור, והעמדה נשארת של המורה", Account.current() == null && Account.hasSavedToken());
+        Resp go = api("POST", "/api/pay", "{}");
+        check("ממחשב מעבדה לא משלמים: ‎/api/pay‎ → none (" + go.body + ")", go.body.contains("\"ok\":false") && go.body.contains("\"status\":\"none\""));
+        AccountIt.api("POST", "/v1/admin/teacher", admin, "{\"email\":\"" + email + "\",\"until\":\"2027-08-31\"}");
+        Map<String, Object> back = Json.obj(Json.parse(api("POST", "/api/pay-check", "{}").body));
+        check("המורה שילם: ‎/api/pay-check‎ → עמדה פתוחה, בלי pay", "station".equals(back.get("state")) && back.get("pay") == null && Account.current() != null && Account.current().isStation());
+        AccountIt.api("POST", "/v1/admin/settings", admin, "{\"teachersPayAll\":false,\"payNote\":\"\"}");
+        AccountIt.api("POST", "/v1/admin/teacher", admin, "{\"email\":\"" + email + "\",\"until\":\"\"}");
+
         // ---- אף תשובה בלי כרטיס / אישור
         boolean clean = true;
         for (String b : all) {

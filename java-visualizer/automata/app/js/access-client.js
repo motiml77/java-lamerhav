@@ -141,6 +141,18 @@ export const DSVizAccess = {
     return call('POST', '/api/signout', {});
   },
 
+  /** פותח בדפדפן את דף התשלום המאובטח של החשבון שמחובר כאן: { ok, status } */
+  async pay() {
+    return call('POST', '/api/pay', {});
+  },
+
+  /** התשלום עבר? בודק מול השרת ומחזיר את המצב העדכני (כמו get) */
+  async payCheck() {
+    const a = await call('POST', '/api/pay-check', {});
+    if (a && a.state) { emit(a); return a; }
+    return last || UNAVAILABLE;
+  },
+
   /** פותח את עמדת הניהול של המורה (החלון של DSViz) */
   async openTeacherPanel() {
     return call('POST', '/api/teacher-panel', {});

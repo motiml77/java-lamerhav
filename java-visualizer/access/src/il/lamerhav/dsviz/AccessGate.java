@@ -90,7 +90,7 @@ public final class AccessGate {
                 if (need && Account.hasSavedToken()) {
                     Account.refresh();
                     if (Account.current() != null) need = false;
-                    else step = studentNeeds();   // תלמיד מחובר שנשאר לו להשלים הרשמה / לשלם — ישר למסך הזה, בלי כניסה מחדש
+                    else step = accountNeeds();   // מחובר, ונשאר להשלים הרשמה / לשלם (תלמיד, מורה, מחשב מעבדה) — ישר למסך הזה, בלי כניסה מחדש
                 }
             } catch (Throwable ignored) { /* מסך הכניסה */ }
             final boolean show = need;
@@ -140,7 +140,7 @@ public final class AccessGate {
             Account.Result r;
             try { r = Account.refresh(); } catch (Throwable e) { r = new Account.Result("error", "", null); }
             final boolean gone = !"offline".equals(r.status) && !"error".equals(r.status) && Account.current() == null;
-            final String needs = gone ? studentNeeds() : "";
+            final String needs = gone ? accountNeeds() : "";
             SwingUtilities.invokeLater(() -> {
                 wait.stop();
                 if (done[0]) return;          // כבר נפתח (התשובה איחרה) — הפעם הבאה תראה את מסך הכניסה
@@ -173,6 +173,15 @@ public final class AccessGate {
         Map<String, Object> st = Account.studentInfo();
         String s = st == null ? "" : Json.str(st.get("status"));
         return "register".equals(s) || "pay".equals(s) ? s : "";
+    }
+
+    /**
+     * מי שמחובר במחשב הזה, והשרת ענה שנשאר לו צעד לפני שהמאגר נפתח: "register" — תלמיד שעוד לא השלים הרשמה; "pay" — צריך תשלום
+     * (תלמיד / מורה, או מחשב מעבדה של מורה שעוד לא שילם — Account.payInfo). אחרת ""
+     */
+    static String accountNeeds() {
+        if ("register".equals(studentNeeds())) return "register";
+        return Account.payInfo() != null ? "pay" : "";
     }
 
     /**
@@ -399,6 +408,8 @@ public final class AccessGate {
                         show("אין עוד היתרים", (r.teacherInt("seats") == 1 ? "העמדה היחידה" : "כל " + r.teacherInt("seats") + " העמדות") + " של " + teacherName(r) + " כבר בשימוש. אפשר לקנות עוד עמדות בלוח המורה, או לבקש מההנהלה לשחרר מחשב שהוחלף.", WARN, WARN_SOFT, true);
                     } else if ("blocked".equals(r.status)) {
                         show("הגישה של המורה הושבתה", "פונים למורה או להנהלה.", WARN, WARN_SOFT, true);
+                    } else if ("pay".equals(r.status)) {   // המורה עוד לא שילם: המחשב לא חובר (ולא נלקח מקום) — אחרי התשלום מקלידים את הקוד שוב
+                        show("המחשב עוד לא חובר", "החשבון של " + teacherName(r) + " מחכה לתשלום. אחרי שהמורה משלים את התשלום (בחלון של DSViz אצלו, או בדף \"החשבון שלי\") — מקלידים כאן שוב את הקוד, והמחשב מתחבר.", WARN, WARN_SOFT, true);
                     } else {
                         longError(r.message.isEmpty() ? "החיבור לא הצליח. נסו שוב." : r.message);
                     }
@@ -479,7 +490,7 @@ public final class AccessGate {
                 case "pay":
                 case "register":
                     changed();
-                    studentStep(r.status, true);   // הדפדפן כבר בדף התשלום / ההרשמה (signIn הפנה אותו לשם)
+                    studentStep(r.status, true);   // הדפדפן כבר בדף התשלום / ההרשמה (signIn הפנה אותו לשם); "pay" — מסך התשלום
                     break;
                 case "not-teacher":
                     show("החשבון עוד לא מוגדר כמורה", "בדפדפן אפשר לשלוח בקשה להנהלה. אחרי האישור לוחצים שוב \"כניסה עם Google\".", WARN, WARN_SOFT, true);
@@ -512,6 +523,10 @@ public final class AccessGate {
          */
         void studentStep(final String what, boolean pageOpen) {
             if (payPoll != null) payPoll.stop();
+            if ("pay".equals(what) && Account.payInfo() != null) {
+                payWall(pageOpen);
+                return;
+            }
             final boolean pay = "pay".equals(what);
             Map<String, Object> st = Account.studentInfo();
             Object price = st == null ? null : st.get("price");
@@ -589,7 +604,7 @@ public final class AccessGate {
                         success(pay ? "התשלום התקבל" : "ההרשמה הושלמה", pay ? "המאגר פתוח עד סוף שנת הלימודים, בכל המחשבים שלך." : "המאגר פתוח — גם בפעם הבאה, גם בלי אינטרנט.");
                         return;
                     }
-                    String now = studentNeeds();
+                    String now = accountNeeds();
                     if (!now.isEmpty() && !now.equals(what)) studentStep(now, false);   // נרשם, והמאגר בתשלום — עוברים למסך התשלום
                     else if (now.isEmpty() && Account.userState() == null) { poll.stop(); showCard("choose"); }   // התנתק ממקום אחר
                 }
@@ -599,6 +614,200 @@ public final class AccessGate {
 
         /** כל כמה זמן בודקים מול השרת אם ההרשמה / התשלום הושלמו (לבדיקות — קצר יותר) */
         static int POLL_MS = 5000;
+
+        /** מה התשלום פותח — אותן שורות כמו בדף התשלום (welcome.js): רק מה שבאמת נפתח איתו */
+        private static final String[] GETS_STUDENT = { "כל מאגר התרגילים — לפי נושאים ולפי רמות", "הצעה לפתרון והפלט הרצוי לכל סעיף",
+            "הגשה למורה, ציונים ושיעורי בית", "בכל המחשבים שלך, גם בלי אינטרנט" };
+        private static final String[] GETS_TEACHER = { "כל מאגר התרגילים, ושליחת תרגיל משלך", "עמדת הניהול: תלמידים, הגשות, ציונים ושיעורי בית",
+            "מחשבי המעבדה שלך נפתחים יחד עם החשבון", "בכל המחשבים שלך, גם בלי אינטרנט" };
+
+        /**
+         * מסך התשלום (Account.payInfo): מי שמחובר כאן צריך תשלום כדי שהמאגר ייפתח — הרשמה חדשה, או שהתוכנה עברה לתשלום וגם חשבון שהיה
+         * פתוח נדרש לשלם. מה מקבלים, המחיר ועד מתי, וכפתור אחד שפותח את דף התשלום המאובטח בדפדפן. בודקים מול השרת כל כמה שניות:
+         * כשהתשלום עבר — "התשלום התקבל", והמאגר נפתח לבד. במחשב מעבדה של מורה שעוד לא שילם: בלי כפתור תשלום — מסבירים, והמחשב
+         * נפתח לבד כשהמורה משלם. pageOpen — הדפדפן כבר בדף התשלום (מיד אחרי "כניסה עם Google").
+         */
+        void payWall(boolean pageOpen) {
+            if (payPoll != null) payPoll.stop();
+            final Map<String, Object> pay = Account.payInfo();
+            if (pay == null) { showCard("choose"); return; }
+            final String role = Json.str(pay.get("role"));
+            final boolean station = "station".equals(role), teacher = "teacher".equals(role), isNew = "new".equals(Json.str(pay.get("why")));
+            final boolean canPay = Boolean.TRUE.equals(pay.get("canPay"));
+            Object price = pay.get("price");
+            int shekels = price instanceof Number ? (int) Math.round(((Number) price).doubleValue()) : 0;
+            String until = dateHe(Json.str(pay.get("until")));
+            String title, sub;
+            if (station) {
+                String t = Json.str(pay.get("teacher"));
+                title = "המחשב הזה סגור כרגע";
+                sub = "המחשב מחובר כעמדה של " + (t.isEmpty() ? "המורה" : t) + ", והחשבון של המורה מחכה לתשלום. כשהמורה משלים את התשלום המאגר נפתח כאן לבד — לא צריך לעשות כלום במחשב הזה.";
+            } else if (!canPay) {
+                title = isNew ? "נשאר צעד אחד: תשלום" : teacher ? "חשבון המורה עבר לתשלום" : "מאגר התרגילים עבר לתשלום";
+                sub = "התשלום עוד לא פתוח — עוד מעט אפשר יהיה לשלם." + (teacher ? " בינתיים אפשר לפנות להנהלה." : " בינתיים, במחשב שהמורה חיבר בכיתה המאגר פתוח.");
+            } else {
+                title = isNew ? "עוד צעד אחד — ואפשר להתחיל" : teacher ? "חשבון המורה עובר לתשלום שנתי" : "מאגר התרגילים עובר לתשלום שנתי";
+                sub = isNew ? "תשלום אחד פותח את DSViz לכל שנת הלימודים — בלי מנוי מתחדש ובלי חיובים נוספים."
+                        : "כדי להמשיך להשתמש ב-DSViz צריך תשלום אחד לשנת הלימודים — בלי מנוי מתחדש ובלי חיובים נוספים. מה שכבר עשית נשמר.";
+            }
+            JPanel p = message;
+            p.removeAll();
+            p.setBorder(BorderFactory.createEmptyBorder(22, 34, 18, 34));
+            JPanel head = new Snug(new BorderLayout(14, 0));
+            head.setOpaque(false);
+            head.setAlignmentX(Component.RIGHT_ALIGNMENT);
+            JLabel badge = new JLabel(new Badge(station));
+            badge.setVerticalAlignment(SwingConstants.TOP);
+            head.add(badge, BorderLayout.LINE_START);
+            JPanel words = column();
+            JLabel tl = text(title, 23, true, INK);
+            tl.putClientProperty("dsviz.id", "pay-title");
+            words.add(tl);
+            words.add(Box.createVerticalStrut(6));
+            words.add(wrap(sub, 15, MUTED, 450));   // רוחב ב-HTML של Swing: כל px הוא 1.3 פיקסלים
+            head.add(words, BorderLayout.CENTER);
+            p.add(head);
+            p.add(Box.createVerticalStrut(16));
+            if (!station && canPay) {
+                JPanel box = new Rounded(CARD, LINE, 16) {
+                    private static final long serialVersionUID = 1L;
+
+                    @Override
+                    public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+                };
+                box.setLayout(new BorderLayout(18, 0));
+                box.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+                box.setAlignmentX(Component.RIGHT_ALIGNMENT);
+                JPanel gets = column();
+                gets.add(text("מה נפתח בתשלום", 14, true, MUTED));
+                for (String g : teacher ? GETS_TEACHER : GETS_STUDENT) {
+                    gets.add(Box.createVerticalStrut(7));
+                    JLabel l = text(g, 15, false, INK);
+                    l.setIcon(new Check());
+                    l.setIconTextGap(9);
+                    gets.add(l);
+                }
+                box.add(gets, BorderLayout.CENTER);
+                JPanel tag = new Rounded(BLUE_SOFT, new Color(0xC5D6FA), 14);
+                tag.setLayout(new BoxLayout(tag, BoxLayout.Y_AXIS));
+                tag.setBorder(BorderFactory.createEmptyBorder(14, 22, 14, 22));
+                JLabel what = text(teacher ? "DSViz למורה" : "מאגר התרגילים", 14, true, new Color(0x1E4FB8));
+                JLabel sum = text(shekels + " \u20aa", 34, true, INK);
+                sum.putClientProperty("dsviz.id", "pay-price");
+                JLabel once = text("תשלום אחד", 14, true, INK);
+                JLabel upTo = text(until.isEmpty() ? " " : "פתוח עד " + until, 13, false, MUTED);
+                for (JLabel l : new JLabel[] { what, sum, once, upTo }) {
+                    l.setAlignmentX(Component.CENTER_ALIGNMENT);
+                    l.setHorizontalAlignment(SwingConstants.CENTER);
+                }
+                tag.add(what);
+                tag.add(Box.createVerticalStrut(4));
+                tag.add(sum);
+                tag.add(once);
+                tag.add(Box.createVerticalStrut(2));
+                tag.add(upTo);
+                JPanel side = new JPanel(new java.awt.GridBagLayout());   // התג במרכז הגובה, לא נמתח
+                side.setOpaque(false);
+                side.add(tag);
+                box.add(side, BorderLayout.LINE_END);
+                p.add(box);
+                p.add(Box.createVerticalStrut(16));
+            }
+            final JLabel hint = text(station ? "בודקים כל כמה רגעים — המאגר ייפתח לבד." : pageOpen ? "דף התשלום פתוח בדפדפן. אחרי התשלום החלון הזה מתעדכן לבד." : canPay ? "התשלום בדף מאובטח בדפדפן. אחרי התשלום החלון הזה מתעדכן לבד — והמאגר נפתח." : " ", 13, false, MUTED);
+            JPanel row = new Snug(new FlowLayout(FlowLayout.LEADING, 10, 0));
+            row.setOpaque(false);
+            row.setAlignmentX(Component.RIGHT_ALIGNMENT);
+            final Runnable[] checkNow = { null };
+            if (!station && canPay) {
+                final JButton go = pageOpen ? secondary("פתיחת דף התשלום שוב") : primary("לתשלום מאובטח");
+                go.putClientProperty("dsviz.id", "student-step");
+                go.setIcon(new Lock(pageOpen ? INK : Color.WHITE));
+                go.setIconTextGap(8);
+                go.addActionListener(e -> {
+                    String url = Account.payPageUrl();
+                    if (url.isEmpty()) return;
+                    try {
+                        Account.browser.accept(url);
+                        hint.setText(RLM + "דף התשלום נפתח בדפדפן. אחרי התשלום החלון הזה מתעדכן לבד.");
+                    } catch (RuntimeException x) {
+                        java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(url), null);
+                        hint.setText(RLM + "הדפדפן לא נפתח. הכתובת הועתקה — מדביקים אותה בדפדפן.");
+                    }
+                });
+                row.add(go);
+                getRootPane().setDefaultButton(go);
+            } else {
+                JButton again = primary("בדיקה שוב");
+                again.putClientProperty("dsviz.id", "pay-check");
+                again.addActionListener(e -> { hint.setText(RLM + "בודק…"); if (checkNow[0] != null) checkNow[0].run(); });
+                row.add(again);
+            }
+            JButton back = secondary(station ? "כניסה עם חשבון Google" : "כניסה אחרת");
+            back.addActionListener(e -> { if (payPoll != null) payPoll.stop(); showCard("choose"); });
+            row.add(back);
+            p.add(row);
+            p.add(Box.createVerticalStrut(10));
+            p.add(hint);
+            String who = Json.str(pay.get("email")), note = Json.str(pay.get("note"));
+            if (!station && !who.isEmpty()) {
+                p.add(Box.createVerticalStrut(4));
+                p.add(text("החשבון: " + who + (teacher ? " (מורה)" : ""), 13, false, MUTED));
+            }
+            if (!station && !note.isEmpty()) {
+                p.add(Box.createVerticalStrut(6));
+                JLabel n = wrap(note, 12, MUTED, 510);
+                n.putClientProperty("dsviz.id", "pay-note");
+                p.add(n);
+            }
+            p.add(Box.createVerticalGlue());
+            p.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            showCard("message");
+            if (!station && canPay && getHeight() < PAY_HEIGHT) {   // עם כרטיס המחיר המסך גבוה יותר משלוש האפשרויות — החלון גדל פעם אחת (ונשאר ממורכז)
+                java.awt.Point at = getLocation();
+                int grow = PAY_HEIGHT - getHeight();
+                setSize(getWidth(), PAY_HEIGHT);
+                setLocation(at.x, Math.max(0, at.y - grow / 2));
+            }
+            p.revalidate();
+            p.repaint();
+            // בודקים מול השרת: כל 5 שניות בחמש הדקות הראשונות, ואחר כך כל 20 שניות (כל עוד החלון פתוח). מחשב מעבדה — כל 20 שניות
+            final int[] ticks = { 0 };
+            final Timer poll = new Timer(station ? 4 * POLL_MS : POLL_MS, null);
+            payPoll = poll;
+            final Runnable check = () -> new SwingWorker<Account.Result, Void>() {
+                @Override
+                protected Account.Result doInBackground() { return Account.refresh(); }
+
+                @Override
+                protected void done() {
+                    if (payPoll != poll || !isDisplayable()) return;
+                    if (++ticks[0] == 60) poll.setDelay(4 * POLL_MS);
+                    try {
+                        get();
+                    } catch (Exception ignored) {
+                        return;   // ננסה שוב
+                    }
+                    if (Account.current() != null) {
+                        poll.stop();
+                        changed();
+                        success(station ? "המחשב פתוח" : "התשלום התקבל — תודה!", station ? "המורה השלים את התשלום — המאגר פתוח לכל מי שעובד על המחשב הזה."
+                                : teacher ? "חשבון המורה פתוח" + (until.isEmpty() ? "" : " עד " + until) + ": המאגר, עמדת הניהול ומחשבי המעבדה שלך."
+                                        : "המאגר פתוח" + (until.isEmpty() ? "" : " עד " + until) + ", בכל המחשבים שלך.");
+                        return;
+                    }
+                    String now = accountNeeds();
+                    if ("register".equals(now)) studentStep(now, false);
+                    else if (now.isEmpty()) { poll.stop(); showCard("choose"); }   // התנתק / שוחרר ממקום אחר
+                    else if (hint.getText().contains("בודק")) hint.setText(RLM + (station ? "עוד לא — בודקים שוב בעוד כמה רגעים." : "התשלום עוד לא התקבל. אחרי התשלום החלון מתעדכן לבד."));
+                }
+            }.execute();
+            checkNow[0] = check;
+            poll.addActionListener(e -> check.run());
+            poll.start();
+        }
+
+        /** הגובה של החלון כשמוצג מסך התשלום */
+        static final int PAY_HEIGHT = 510;
 
         private void showCard(String name) {
             showing = name;
@@ -852,6 +1061,21 @@ public final class AccessGate {
         } catch (RuntimeException ignored) {
             // לא מצליחים להקדים — החלון עדיין פתוח
         }
+    }
+
+    /**
+     * הכפתור "עמדת ניהול": מורה מחובר — החלון נפתח. מורה שהחשבון שלו מחכה לתשלום — מסך התשלום, ואחרי התשלום החלון נפתח לבד.
+     * false — אין כאן מורה מחובר (מי שקרא מסביר איך נכנסים).
+     */
+    public static boolean openTeacherDesk(final Component parent) {
+        if (isTeacher()) {
+            showTeacherPanel(parent);
+            return true;
+        }
+        Map<String, Object> pay = disabled() ? null : Account.payInfo();
+        if (pay == null || !"teacher".equals(Json.str(pay.get("role")))) return false;
+        require(parent, () -> { if (isTeacher()) showTeacherPanel(parent); });
+        return true;
     }
 
     public static void showTeacherPanel(final Component parent) {
@@ -1532,6 +1756,89 @@ public final class AccessGate {
             g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
             g.setColor(line);
             g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+            g.dispose();
+        }
+    }
+
+    /** פאנל שלא נמתח לגובה בתוך עמודה (BoxLayout): הגובה שלו הוא הגובה של התוכן */
+    static final class Snug extends JPanel {
+        private static final long serialVersionUID = 1L;
+
+        Snug(java.awt.LayoutManager l) { super(l); }
+
+        @Override
+        public Dimension getMaximumSize() { return new Dimension(Integer.MAX_VALUE, getPreferredSize().height); }
+    }
+
+    /** yyyy-mm-dd → d.m.yyyy (לתצוגה); כל דבר אחר — כמו שהוא */
+    static String dateHe(String iso) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{4})-(\\d{2})-(\\d{2})$").matcher(iso == null ? "" : iso);
+        return m.matches() ? Integer.parseInt(m.group(3)) + "." + Integer.parseInt(m.group(2)) + "." + m.group(1) : iso == null ? "" : iso;
+    }
+
+    /** העיגול בראש מסך התשלום: מנעול על רקע כחול בהיר (מחשב מעבדה שמחכה למורה — כתום בהיר) */
+    static final class Badge implements javax.swing.Icon {
+        private final boolean waiting;
+
+        Badge(boolean waiting) { this.waiting = waiting; }
+
+        public int getIconWidth() { return 56; }
+        public int getIconHeight() { return 56; }
+
+        public void paintIcon(Component c, Graphics g0, int x, int y) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(waiting ? new Color(0xFFEDD5) : BLUE_SOFT);
+            g.fillOval(x, y, 56, 56);
+            new Lock(waiting ? WARN : new Color(0x1E4FB8), 26).paintIcon(c, g, x + 15, y + 14);
+            g.dispose();
+        }
+    }
+
+    /** מנעול קטן (קו) — על הכפתור "לתשלום מאובטח" ובעיגול שבראש המסך */
+    static final class Lock implements javax.swing.Icon {
+        private final Color color;
+        private final int size;
+
+        Lock(Color color) { this(color, 16); }
+
+        Lock(Color color, int size) { this.color = color; this.size = size; }
+
+        public int getIconWidth() { return size; }
+        public int getIconHeight() { return size; }
+
+        public void paintIcon(Component c, Graphics g0, int x, int y) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            float u = size / 16f;
+            g.setColor(color);
+            g.setStroke(new java.awt.BasicStroke(Math.max(1.6f, 1.8f * u), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(new java.awt.geom.RoundRectangle2D.Float(x + 2.5f * u, y + 7 * u, 11 * u, 8 * u, 3 * u, 3 * u));
+            g.draw(new java.awt.geom.Arc2D.Float(x + 4.5f * u, y + 1.5f * u, 7 * u, 9 * u, 0, 180, java.awt.geom.Arc2D.OPEN));
+            g.dispose();
+        }
+    }
+
+    /** וי ירוק בעיגול ירוק בהיר — בשורות של "מה נפתח בתשלום" */
+    static final class Check implements javax.swing.Icon {
+        public int getIconWidth() { return 20; }
+        public int getIconHeight() { return 20; }
+
+        public void paintIcon(Component c, Graphics g0, int x, int y) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setColor(GREEN_SOFT);
+            g.fillOval(x, y, 20, 20);
+            g.setColor(GREEN);
+            g.setStroke(new java.awt.BasicStroke(2.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            java.awt.geom.Path2D.Float v = new java.awt.geom.Path2D.Float();
+            v.moveTo(x + 5.5f, y + 10.5f);
+            v.lineTo(x + 8.8f, y + 13.6f);
+            v.lineTo(x + 14.6f, y + 6.8f);
+            g.draw(v);
             g.dispose();
         }
     }

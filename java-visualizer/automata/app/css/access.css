@@ -57,7 +57,29 @@
 .ac-box.warn { background: #FFF3DC; } .ac-box.warn h2 { color: #935800; }
 .ac-box.info { background: var(--accent-soft); } .ac-box.info h2 { color: var(--accent-ink); }
 [data-theme=dark] .ac-box.warn { background: rgba(230, 170, 60, .14); } [data-theme=dark] .ac-box.warn h2 { color: var(--warn); }
-@media (max-width: 700px) { .ac-cards { grid-template-columns: 1fr; } .ac-card { min-height: 0; } }
+/* מסך התשלום */
+.ac-body.pay { padding: 26px 32px 22px; }
+.ac-payhead { display: flex; gap: 14px; align-items: flex-start; }
+.ac-paybadge { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); }
+.ac-paybadge.wait { background: #FFF3DC; color: #935800; }
+.ac-payhead h2 { font-size: 23px; }
+.ac-paycard { display: flex; gap: 18px; align-items: center; margin-top: 18px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.ac-gets { flex: 1; min-width: 0; }
+.ac-gets b { font-size: var(--fs-13); color: var(--muted); }
+.ac-gets ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; }
+.ac-gets li { display: flex; gap: 9px; align-items: center; font-size: 15px; color: var(--ink); }
+.ac-gets li .icon { flex: none; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); }
+.ac-price { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 22px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-soft-2); }
+.ac-price small { font-size: var(--fs-13); font-weight: 700; color: var(--accent-ink); }
+.ac-price strong { font-size: 34px; line-height: 1.15; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.ac-price b { font-size: 14px; color: var(--ink); }
+.ac-price span { font-size: var(--fs-13); color: var(--muted); }
+.ac-body.pay .ac-row .btn { gap: 8px; padding-inline: 18px; }
+.ac-payhint { min-height: 20px; margin: 12px 0 0; font-size: var(--fs-13); color: var(--muted); }
+.ac-paywho { margin: 4px 0 0; font-size: var(--fs-13); color: var(--muted); }
+.ac-paynote { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+[data-theme=dark] .ac-paybadge.wait { background: rgba(230, 170, 60, .14); color: var(--warn); }
+@media (max-width: 700px) { .ac-cards { grid-template-columns: 1fr; } .ac-card { min-height: 0; } .ac-paycard { flex-direction: column; align-items: stretch; } }
 
 /* הכפתור של החשבון לוקח מקום בסרגל העליון: הלשוניות לא נשברות לשתי שורות, ושם המכונה מתכווץ קודם */
 .type-tabs { flex: none; }
