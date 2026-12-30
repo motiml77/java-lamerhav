@@ -31,7 +31,7 @@ import { Fail } from '../http.js';
 import { db, timeId } from './firestore.js';
 import { ASSETS } from './assets.gen.js';
 import { sha256Hex, normalizeCode } from './crypto.js';
-import { webUser, readJson, log, settings, resolveToken, badCodeLimit, phoneNorm } from './index.js';
+import { webUser, readJson, log, settings, resolveToken, badCodeLimit, phoneNorm, teacherUnpaid } from './index.js';
 import { WAIT } from './alerts.js';
 
 const nowIso = () => new Date().toISOString();
@@ -59,6 +59,8 @@ async function teacherUser(request, env) {
   const t = await db(env).get('teachers/' + u.email);
   if (!t) throw new Fail(403, 'teacher', 'החשבון הזה לא מוגדר כמורה.');
   if (!t.active) throw new Fail(403, 'blocked', 'החשבון שלך כמורה הושבת. פונים להנהלה.');
+  // מורה שצריך לשלם ועוד לא שילם: עמדת הניהול סגורה (גם בדפדפן) — הדף "החשבון שלי" מציג את התשלום
+  if (teacherUnpaid(await settings(env), t)) throw new Fail(402, 'pay', 'עמדת הניהול תיפתח אחרי התשלום על חשבון המורה (בדף "החשבון שלי").');
   return Object.assign(u, { teacher: t });
 }
 

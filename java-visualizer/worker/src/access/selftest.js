@@ -9,6 +9,7 @@ import { firestoreEmulator, authEmulator, projectId, serviceToken } from './goog
 import { importRsaPrivate, signRs256 } from './crypto.js';
 import { payProvider } from './pay.js';
 import { mailReady } from './alerts.js';
+import { settings } from './index.js';
 
 const ok = (id, title, detail) => ({ id, title, state: 'ok', detail: detail || '' });
 const warn = (id, title, detail) => ({ id, title, state: 'warn', detail: detail || '' });
@@ -119,7 +120,23 @@ async function partData(env) {
   }
   // 8. לא חובה: מייל התראות, תשלום
   out.push(mailReady(env) ? ok('mail', 'התראות במייל') : warn('mail', 'התראות במייל', 'לא מוגדר (RESEND_API_KEY) — ההתראות מופיעות רק בפעמון שבמסוף. לא חובה.'));
-  out.push(payProvider(env) ? ok('pay', 'שירות תשלום') : warn('pay', 'שירות תשלום', 'לא מוגדר — בסדר כל עוד התלמידים בחינם ואין מכירת חבילות עמדות.'));
+  out.push(payProvider(env) ? ok('pay', 'שירות תשלום') : warn('pay', 'שירות תשלום', 'לא מוגדר — בסדר כל עוד כל מתגי התשלום כבויים ואין מכירת חבילות עמדות.'));
+  // מתג תשלום דולק בלי אפשרות לשלם = חשבונות נעולים בלי דרך לפתוח (חוץ מהענקה ידנית)
+  try {
+    const s = await settings(env, true);
+    const until = String(s.accessUntil || '') >= new Date().toISOString().slice(0, 10);
+    const stOn = s.studentsFree === false || s.studentsPayNew, tOn = s.teachersPayAll || s.teachersPayNew;
+    const miss = [];
+    if (stOn && !(s.price > 0)) miss.push('תלמידים: לא נקבע מחיר');
+    if (tOn && !(s.teacherPrice > 0)) miss.push('מורים: לא נקבע מחיר');
+    if ((stOn || tOn) && !payProvider(env)) miss.push('אין שירות תשלום');
+    if ((stOn || tOn) && !until) miss.push('התאריך "תשלום פותח עד" כבר עבר');
+    out.push(!stOn && !tOn ? ok('pay-mode', 'מצב תשלום', 'כבוי — הכול בחינם')
+      : miss.length ? fail('pay-mode', 'מצב תשלום', 'דולק, אבל אי אפשר לשלם: ' + miss.join(' · ') + '. חשבונות נסגרים בלי דרך להיפתח (רק הענקה ידנית).')
+        : ok('pay-mode', 'מצב תשלום', [s.studentsFree === false ? 'תלמידים: לכולם' : s.studentsPayNew ? 'תלמידים: בהרשמה' : '', s.teachersPayAll ? 'מורים: לכולם' : s.teachersPayNew ? 'מורים: בהרשמה' : ''].filter(Boolean).join(' · ')));
+  } catch (e) {
+    out.push(warn('pay-mode', 'מצב תשלום', 'לא נבדק: ' + short(e)));
+  }
   return out;
 }
 

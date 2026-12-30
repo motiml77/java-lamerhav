@@ -5,6 +5,8 @@
 //   • עמדת מחשב — קוד המורה + שם למחשב. היתר אחד יורד מהמורה, בטרנזקציה. אותו מחשב שמתחבר שוב — אותו היתר.
 //   • תלמיד     — חשבון Google (+ במרכז הבקרה: הרשמה בשם מלא וטלפון). בינתיים בחינם לכולם (settings.studentsFree); כשההנהלה
 //                 מכבה את המתג — תשלום (או הענקה ידנית מההנהלה): students/{email}.accessUntil. גם תלמיד שכבר מחובר נדרש אז לשלם.
+//   • תשלום     — כבוי כברירת מחדל. שני מצבים לכל סוג חשבון (payReason): "בהרשמה" — רק מי שנרשם אחרי שהמתג הודלק;
+//                 "לכולם" — גם חשבונות קיימים. מורה: דמי חשבון (teachers/{email}.accessUntil); מחשבי המעבדה שלו נפתחים רק כשהוא פתוח.
 //   • הנהלה     — רק כתובות שב-ADMIN_EMAILS (בהגדרות השרת, לא ב-Firestore — אף אחד לא יכול "להוסיף את עצמו").
 //
 // הכניסה במחשב: "כרטיס" (token) ששמור במחשב, ו"אישור" (pass) חתום — אחרי הכניסה הראשונה (עם אינטרנט) המאגר נפתח
@@ -45,10 +47,19 @@ export const DEFAULTS = {
   // לגרסאות האחרות (1.0.2 ומטה) השרת מתנהג בדיוק כמו קודם: בלי הרשמה, תלמיד לא פתוח בחינם, והדף /account הישן
   classroomOpen: false,
   classroomTesters: [],
+  // תשלום — הכול כבוי עד שההנהלה מדליקה (payReason). "לכולם" של התלמידים הוא studentsFree כבוי (למעלה).
+  studentsPayNew: false,        // "תשלום בהרשמה": תלמיד שנכנס בפעם הראשונה אחרי studentsPayNewFrom משלם; מי שכבר רשום — בחינם
+  studentsPayNewFrom: '',       // מתי המתג הודלק (נקבע בשרת)
+  teachersPayAll: false,        // "מצב תשלום" למורים: כל המורים, גם הקיימים — והמחשבים של מורה שלא שילם נסגרים איתו
+  teachersPayNew: false,        // "תשלום בהרשמה" למורים: מורה שהוגדר אחרי teachersPayNewFrom
+  teachersPayNewFrom: '',
+  teacherPrice: 0,              // ₪ — דמי חשבון מורה (0 = עוד לא נקבע: אי אפשר לשלם)
+  payNote: '',                  // שורה בדף התשלום ובחלון בתוכנה (תנאי ביטול, פרטי העסק) — לא חובה
 };
 const SETTING_LIMITS = {
   price: [0, 5000], offlineDays: [0, 365], studentDevices: [1, 20], teacherDevices: [1, 50], defaultSeats: [0, 2000],
   monthlyPerSeat: [0, 1000], monthlyStudent: [0, 5000], teacherReleases: [0, 100], stationSubmitDays: [1, 30],
+  teacherPrice: [0, 20000],
 };
 
 const SESSION_TOUCH_MS = 6 * 3600 * 1000;   // מעדכנים "נראה לאחרונה" לכל היותר פעם ב-6 שעות (חוסך כתיבות)
@@ -167,6 +178,34 @@ async function adminUser(request, env) {
   return u;
 }
 
+// ------------------------------------------------------------------ תשלום: מי צריך לשלם עכשיו
+
+/**
+ * למה החשבון צריך תשלום עכשיו — או '' (בחינם). kind: 'student' / 'teacher'; doc: המסמך שלו (students / teachers).
+ *   'all' — "מצב תשלום": כל החשבונות, גם הקיימים (תלמידים: studentsFree כבוי; מורים: teachersPayAll)
+ *   'new' — "תשלום בהרשמה": רק מי שנרשם אחרי שהמתג הודלק. תלמיד — הכניסה הראשונה (firstSignIn); מורה — מתי הוגדר (createdAt).
+ *           חשבון שנרשם לפני כן (או שאין לו תאריך — נרשם לפני שהיכולת נבנתה) ממשיך בחינם.
+ * מי ששילם / קיבל הענקה מההנהלה (accessUntil בתוקף — paidUntil) פתוח בכל מצב.
+ */
+export function payReason(s, kind, doc) {
+  if (kind === 'teacher') {
+    if (s.teachersPayAll) return 'all';
+    return s.teachersPayNew && s.teachersPayNewFrom && doc && String(doc.createdAt || '') >= s.teachersPayNewFrom ? 'new' : '';
+  }
+  if (s.studentsFree === false) return 'all';
+  return s.studentsPayNew && s.studentsPayNewFrom && doc && String(doc.firstSignIn || '') >= s.studentsPayNewFrom ? 'new' : '';
+}
+
+/** עד מתי החשבון פתוח בתשלום / בהענקה (accessUntil שעוד לא עבר), או '' */
+export const paidUntil = doc => (doc && doc.accessUntil && doc.accessUntil >= today() ? doc.accessUntil : '');
+
+/** מורה שצריך לשלם ועוד לא שילם: 'all' / 'new'; אחרת '' (גם העמדות שלו ועמדת הניהול נסגרות עד התשלום) */
+export const teacherUnpaid = (s, t) => (paidUntil(t) ? '' : payReason(s, 'teacher', t));
+
+/** המחיר לסוג החשבון, והאם אפשר לשלם עכשיו: יש מחיר, יש שירות תשלום, והתאריך שהתשלום פותח עדיו עוד לא עבר */
+const payPrice = (s, role) => (role === 'teacher' ? s.teacherPrice : role === 'student' ? s.price : 0) || 0;
+const canPayNow = (env, s, role) => payPrice(s, role) > 0 && !!payProvider(env) && String(s.accessUntil || '') >= today();
+
 // ------------------------------------------------------------------ אישור חתום (pass)
 
 /**
@@ -244,6 +283,11 @@ export async function resolveToken(env, token, machine, caps) {
     const base = { kind: 'station', subject: 'station:' + p.id, station: { id: p.id, name: st.name, teacher: st.teacher }, machine: machine && machines.includes(machine) ? machine : st.machine,
       profile: { role: 'station', name: st.name, email: '' }, teacher: t ? { name: t.name || '', school: t.school || '' } : null };
     if (!t || !t.active) return Object.assign(base, { status: 'blocked' });
+    // מורה שצריך לשלם ועוד לא שילם: גם המחשבים שלו סגורים (העמדה עצמה נשארת שלו — נפתחת לבד כשהוא משלם)
+    const cfg = await settings(env);
+    const owes = teacherUnpaid(cfg, t);
+    if (owes) return Object.assign(base, { status: 'pay', payRole: 'station', payWhy: owes });
+    if (payReason(cfg, 'teacher', t)) base.until = paidUntil(t);   // האישור של העמדה בתוקף עד שהתשלום של המורה נגמר
     if (classroomClient(caps)) {   // עמדה בגרסה עם מרכז הבקרה: גם המורה שלה רואה את עמדת הניהול (ההגשות של העמדה)
       await markClassroom(store, 'stations/' + p.id, st);
       await markClassroom(store, 'teachers/' + st.teacher, t);
@@ -274,7 +318,10 @@ export async function resolveToken(env, token, machine, caps) {
     if (!t.active) return Object.assign(base, { status: 'blocked' });
     if (classroomClient(caps)) await markClassroom(store, 'teachers/' + se.email, t);
     await touch();
-    return Object.assign(base, { status: 'ok', teacher: await teacherView(t) });
+    const cfg = await settings(env);
+    const owes = teacherUnpaid(cfg, t);
+    if (owes) return Object.assign(base, { status: 'pay', payRole: 'teacher', payWhy: owes });
+    return Object.assign(base, { status: 'ok', until: payReason(cfg, 'teacher', t) ? paidUntil(t) : '', teacher: await teacherView(t) });
   }
   const st = await store.get('students/' + se.email);
   if (st && st.blocked) return { kind: 'student', subject: 'student:' + se.email, session: p.id, machine: se.machine, profile, status: 'blocked' };
@@ -282,14 +329,15 @@ export async function resolveToken(env, token, machine, caps) {
   if (classroomClient(caps)) await markClassroom(store, 'students/' + se.email, st || {});
   // בינתיים בחינם (studentsFree) — לכל תלמיד, בשתי הגרסאות (הרגילה ומרכז הבקרה): עד accessUntil של ההגדרות, ואם הוא כבר עבר —
   // שנה קדימה. רק כשההנהלה מכבה את המתג — תשלום / הענקה
-  const free = s.studentsFree !== false;
+  // תשלום: "לכולם" (המתג כבוי), או "בהרשמה" — רק תלמיד שנכנס בפעם הראשונה אחרי שהמתג הודלק (payReason)
+  const owes = payReason(s, 'student', st);
   const yearAhead = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
-  const until = free ? (s.accessUntil >= today() ? s.accessUntil : yearAhead) : (st && st.accessUntil || '');
+  const until = !owes ? (s.accessUntil >= today() ? s.accessUntil : yearAhead) : (st && st.accessUntil || '');
   await touch();
   // קודם ההרשמה (שם מלא וטלפון — בחינם), ורק אחריה התשלום (כשהמאגר בתשלום)
   const status = !isRegistered(st) && (caps || []).includes('register') ? 'register' : until && until >= today() ? 'ok' : 'pay';
   return { kind: 'student', subject: 'student:' + se.email, session: p.id, machine: se.machine, profile, until,
-    student: await studentState(env, se.email), status };
+    student: await studentState(env, se.email), status, payRole: 'student', payWhy: owes || 'all' };
 }
 
 /**
@@ -315,10 +363,16 @@ async function accessReply(env, r, extra) {
   if (r.status === 'ok') {
     out.pass = await makePass(env, s, {
       kind: r.kind, sub: r.subject, name: r.profile && r.profile.name, email: r.profile && r.profile.email, machine: r.machine,
-      until: r.kind === 'student' ? r.until : '', teacher: r.kind === 'station' && r.teacher ? r.teacher.name : undefined,
+      until: r.until || '', teacher: r.kind === 'station' && r.teacher ? r.teacher.name : undefined,
     });
   }
-  if (r.status === 'pay') Object.assign(out, { price: s.price, accessUntil: s.accessUntil, canPay: s.price > 0 && !!payProvider(env) });
+  if (r.status === 'pay') {
+    // payRole: מי משלם — student / teacher; station — מחשב מעבדה של מורה שעוד לא שילם (מהמחשב הזה לא משלמים).
+    // payWhy: all — התוכנה עברה לתשלום (גם לחשבונות קיימים); new — הרשמה חדשה
+    const role = r.payRole || 'student';
+    Object.assign(out, { price: payPrice(s, role), accessUntil: s.accessUntil, canPay: role !== 'station' && canPayNow(env, s, role),
+      payRole: role, payWhy: r.payWhy || 'all', payNote: s.payNote || '' });
+  }
   return out;
 }
 
@@ -399,8 +453,10 @@ async function redeem(request, env) {
   let joined = '';
   if (doc.role === 'student') {
     const prev = await store.get('students/' + doc.email);
-    await store.merge('students/' + doc.email, { email: doc.email, uid: doc.uid, name: doc.name || '', lastSignIn: nowIso() });
-    if (!prev || !prev.lastSignIn) joined = 'student.new';
+    const first = !prev || !prev.lastSignIn, at = nowIso();
+    // firstSignIn — פעם אחת: לפיו "תשלום בהרשמה" יודע מי נרשם אחרי שהמתג הודלק (payReason)
+    await store.merge('students/' + doc.email, Object.assign({ email: doc.email, uid: doc.uid, name: doc.name || '', lastSignIn: at }, first ? { firstSignIn: at } : {}));
+    if (first) joined = 'student.new';
   } else {
     const prev = await store.get('teachers/' + doc.email);
     await store.merge('teachers/' + doc.email, { lastSignIn: nowIso(), uid: doc.uid });
@@ -468,6 +524,7 @@ async function claim(request, env) {
   // stable: מזהה קבוע של המחשב עצמו (בלי החלק האקראי שנשמר בקובץ). לפיו מזהים שזה אותו מחשב גם כשהמזהה הרגיל התחלף
   // (מחשב ששוחזר, קובץ שנמחק, משתמש Windows אחר) — ואז זו אותה עמדה, ולא נלקח עוד מקום מהמורה
   const stable = machineOk(b.stable) && b.stable !== b.machine ? b.stable : '';
+  const cfg = await settings(env);
   const res = await store.tx(async t => {
     const c = await t.get('teacherCodes/' + code);
     if (!c) return { status: 'bad-code' };
@@ -476,6 +533,9 @@ async function claim(request, env) {
     let [teacher, st, key] = await t.getMany(['teachers/' + c.teacher, 'stations/' + stationId].concat(keyId ? ['stationKeys/' + keyId] : []));
     if (!teacher || teacher.code !== code) return { status: 'bad-code' };
     if (!teacher.active) return { status: 'blocked', teacher };
+    // מורה שצריך לשלם ועוד לא שילם: המחשב לא מתחבר (ולא נלקח מקום) — אחרי התשלום מקלידים את הקוד שוב
+    const owes = teacherUnpaid(cfg, teacher);
+    if (owes) return { status: 'pay', teacher, owes };
     let same = '';
     if (!(st && st.active) && key && key.station && key.station !== stationId) {
       const other = await t.get('stations/' + key.station);
@@ -507,6 +567,7 @@ async function claim(request, env) {
     return { ok: true, status: 'bad-code' };
   }
   const tv = res.teacher ? { name: res.teacher.name || '', school: res.teacher.school || '', seats: res.teacher.seats || 0, used: (res.teacher.used || 0) + (res.status === 'ok' && !res.again ? 1 : 0) } : null;
+  if (res.status === 'pay') return { ok: true, status: 'pay', teacher: tv, payRole: 'station', payWhy: res.owes, price: 0, canPay: false, accessUntil: cfg.accessUntil, payNote: cfg.payNote || '' };
   if (res.status !== 'ok') return { ok: true, status: res.status, teacher: tv };
   const why = CLAIM_WHY[String(b.why || '')] || '';
   await log(store, 'מחשב: ' + name, res.again ? 'station.again' : 'station.claim', res.teacher.email,
@@ -589,7 +650,10 @@ export async function geminiGate(request, env) {
   if (r.kind === 'station' && (r.status === 'ok' || r.status === 'blocked')) throw new Fail(403, 'station', STATION_AI);
   if (r.status !== 'ok') {
     if (!s.requireLoginForGemini) return null;   // מתג כבוי: כרטיס שפג לא חוסם (רק לא נספר לפי משתמש)
-    if (r.status === 'pay') throw new Fail(403, 'pay', 'שליחת תרגיל פתוחה לתלמידים רשומים — צריך לפתוח את המאגר (תשלום).');
+    if (r.status === 'pay') {
+      throw new Fail(403, 'pay', r.payRole === 'teacher' ? 'שליחת תרגיל תיפתח אחרי התשלום על חשבון המורה (בחלון הכניסה של DSViz).'
+        : r.payRole === 'station' ? 'המחשב הזה סגור עד שהמורה מסדיר את התשלום.' : 'שליחת תרגיל פתוחה לתלמידים רשומים — צריך לפתוח את המאגר (תשלום).');
+    }
     if (r.status === 'blocked') throw new Fail(403, 'blocked', 'הגישה של המורה הזה הושבתה. פונים למורה או להנהלה.');
     throw new Fail(401, 'login', 'הכניסה במחשב הזה כבר לא בתוקף — מתחברים שוב.');
   }
@@ -630,7 +694,11 @@ async function me(request, env) {
   const until = st && st.accessUntil || '';
   // מרכז הבקרה בדפדפן (עמדת הניהול, ההרשמה, "המורה שלי") — או הדף הקודם, כמו שהיה לפני מרכז הבקרה
   const classroom = classroomFor(s, u.email, { teacher: t, student: st });
-  const free = s.studentsFree !== false;   // בחינם לכל תלמיד — לא רק במרכז הבקרה
+  const free = !payReason(s, 'student', st);   // בחינם: אין מצב תשלום, והתלמיד לא נרשם אחרי ש"תשלום בהרשמה" הודלק
+  // התשלום של החשבון הזה (דף התשלום, "החשבון שלי"): מורה פעיל — דמי חשבון מורה; אחרת — תלמיד
+  const payRole = t && t.active ? 'teacher' : 'student';
+  const payWhy = payRole === 'teacher' ? payReason(s, 'teacher', t) : payReason(s, 'student', st);
+  const payPaid = paidUntil(payRole === 'teacher' ? t : st);
   return {
     ok: true, email: u.email, name: u.name, picture: u.picture, admin: admins(env).includes(u.email), classroom,
     teacher: t ? Object.assign(await teacherView(t, stations.filter(x => x.active).sort((a, b) => String(a.name).localeCompare(String(b.name), 'he'))), { sends: (await monthlySends(env, [t]))[0], phone: t.phone || '' }) : null,
@@ -644,6 +712,10 @@ async function me(request, env) {
     devices: sessions.filter(x => !x.revoked).map(x => ({ id: x._id, name: x.machineName || '', role: x.role, lastSeen: x.lastSeen || x.createdAt })),
     payments: payments.filter(p => p.status !== 'pending').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(p => ({ kind: p.kind || 'student', seats: p.seats || 0, amount: p.amount, status: p.status, createdAt: p.createdAt, paidAt: p.paidAt || '' })),
     price: s.price, accessUntil: s.accessUntil, canPay: s.price > 0 && !!payProvider(env), payBy: payProvider(env) ? payProvider(env).id : '', offlineDays: s.offlineDays,
+    // required — החשבון הזה צריך תשלום (why: all / new); open — פתוח עכשיו (בחינם, שולם או הענקה); until — עד מתי תשלום פותח
+    pay: { role: payRole, required: !!payWhy, why: payWhy, open: !payWhy || !!payPaid, paidUntil: payPaid, price: payPrice(s, payRole),
+      until: s.accessUntil, canPay: canPayNow(env, s, payRole), note: s.payNote || '',
+      source: (payRole === 'teacher' ? t && t.paySource : st && st.source) || '' },
     packages: t && payProvider(env) ? (s.packages || []).map((p, i) => ({ index: i, seats: p.seats, price: p.price })).filter(p => p.price > 0) : [],
   };
 }
@@ -713,14 +785,19 @@ async function payStart(request, env) {
   const store = db(env);
   const pid = timeId() + randomToken(4).replace(/[-_]/g, 'x');
   let pay;
+  const t = await store.get('teachers/' + u.email);
   if (b.kind === 'seats') {
-    const t = await store.get('teachers/' + u.email);
     if (!t || !t.active) throw new Fail(403, 'teacher', 'רק מורה פעיל יכול לקנות עמדות.');
     const pk = (s.packages || [])[+b.package];
     if (!pk || !(pk.price > 0)) throw new Fail(400, 'package', 'החבילה הזו לא נמכרת כרגע.');
     pay = { kind: 'seats', seats: pk.seats, amount: pk.price, title: `חבילת ${pk.seats} עמדות` };
+  } else if (t && t.active) {
+    // חשבון מורה (מורה פעיל נכנס תמיד כמורה): דמי חשבון — פותחים את המאגר, את עמדת הניהול ואת המחשבים שלו עד accessUntil
+    if (!canPayNow(env, s, 'teacher')) throw new Fail(503, 'pay_off', 'התשלום עוד לא פתוח. נסו שוב בקרוב.');
+    if (t.accessUntil && t.accessUntil >= s.accessUntil) return { ok: true, already: true };
+    pay = { kind: 'teacher', amount: s.teacherPrice, accessUntil: s.accessUntil, title: 'DSViz למורה — מאגר התרגילים ועמדת הניהול' };
   } else {
-    if (!(s.price > 0)) throw new Fail(503, 'pay_off', 'התשלום עוד לא פתוח. נסו שוב בקרוב.');
+    if (!canPayNow(env, s, 'student')) throw new Fail(503, 'pay_off', 'התשלום עוד לא פתוח. נסו שוב בקרוב.');
     const st = await store.get('students/' + u.email);
     if (st && st.accessUntil && st.accessUntil >= s.accessUntil) return { ok: true, already: true };
     pay = { kind: 'student', amount: s.price, accessUntil: s.accessUntil, title: 'מאגר התרגילים לשנת הלימודים' };
@@ -795,6 +872,19 @@ export async function settlePayment(env, n) {
         if (teacher) t.update('teachers/' + p.email, { seats: Math.max(0, (teacher.seats || 0) - p.seats), updatedAt: at });
         return { done: 'refunded', p };
       }
+    } else if (p.kind === 'teacher') {
+      const teacher = await t.get('teachers/' + p.email);
+      if (n.status === 'paid' && (p.status === 'pending' || p.status === 'failed')) {
+        t.update('payments/' + n.id, Object.assign({ status: 'paid', paidAt: at, providerRef: clip(n.ref || p.providerRef, 120) }, payer));
+        const until = teacher && teacher.accessUntil && teacher.accessUntil > p.accessUntil ? teacher.accessUntil : p.accessUntil;
+        if (teacher) t.update('teachers/' + p.email, { accessUntil: until, paySource: 'payment', lastPayment: n.id, paidAt: at, updatedAt: at });
+        return { done: 'paid', p };
+      }
+      if (n.status === 'refunded' && p.status === 'paid') {
+        t.update('payments/' + n.id, { status: 'refunded', refundedAt: at });
+        if (teacher && teacher.lastPayment === n.id) t.update('teachers/' + p.email, { accessUntil: null, paySource: 'refunded', updatedAt: at });
+        return { done: 'refunded', p };
+      }
     } else {
       const st = await t.get('students/' + p.email);
       if (n.status === 'paid' && (p.status === 'pending' || p.status === 'failed')) {
@@ -817,7 +907,7 @@ export async function settlePayment(env, n) {
     return { skip: 'state', p };
   });
   if (result.done) {
-    const what = result.done === 'seats' ? `חבילת ${result.p.seats} עמדות · ${result.before} ← ${result.before + result.p.seats}` : '';
+    const what = result.done === 'seats' ? `חבילת ${result.p.seats} עמדות · ${result.before} ← ${result.before + result.p.seats}` : result.p.kind === 'teacher' ? 'חשבון מורה' : '';
     await log(store, 'תשלום', 'payment.' + result.done, result.p.email, [`${result.p.amount} ₪`, what].filter(Boolean).join(' · '));
     if (result.done === 'paid' || result.done === 'seats') {
       const s = await settings(env);
@@ -845,7 +935,15 @@ function teacherRow(t) {
   return {
     email: t.email || t._id, name: t.name || '', school: t.school || '', code: showCode(t.code), seats: t.seats || 0, used: t.used || 0, phone: t.phone || '', monthlyLimit: Number.isInteger(t.monthlyLimit) ? t.monthlyLimit : null,
     active: !!t.active, note: t.note || '', createdAt: t.createdAt || '', lastSignIn: t.lastSignIn || '',
+    // תשלום: until — שולם / הענקה עד; paySource — payment / manual / refunded
+    until: t.accessUntil || '', paySource: t.paySource || '', paidAt: t.paidAt || '',
   };
+}
+
+/** שורת מורה + מצב התשלום שלו לפי ההגדרות: pay — '' (בחינם) / all / new; open — פתוח עכשיו */
+function teacherPayRow(s, t) {
+  const why = payReason(s, 'teacher', t);
+  return Object.assign(teacherRow(t), { pay: why, open: !!t.active && (!why || !!paidUntil(t)) });
 }
 
 async function adminOverview(env) {
@@ -879,6 +977,10 @@ async function adminOverview(env) {
       studentsSolo: everyone.filter(s => !s.teacher).length, studentsSoloRegistered: everyone.filter(s => !s.teacher && isRegistered(s)).length,
       paymentsMonth: payments.filter(p => p.status === 'paid' || p.status === 'refunded').length, refundsMonth: payments.filter(p => p.status === 'refunded').length,
       openRequests: requests.length, alertsUnseen: unseen.length,
+      // תשלום: אילו מצבים דולקים, וכמה חשבונות סגורים עכשיו כי עוד לא שילמו
+      pay: { studentsAll: !free, studentsNew: !!cfg.studentsPayNew, teachersAll: !!cfg.teachersPayAll, teachersNew: !!cfg.teachersPayNew,
+        teachersWaiting: active.filter(t => teacherUnpaid(cfg, t)).length, teachersPaid: active.filter(t => paidUntil(t)).length,
+        studentsWaiting: everyone.filter(x => !x.blocked && payReason(cfg, 'student', x) && !paidUntil(x)).length },
     },
     requests: requests.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).map(requestRow),
     full: full.map(teacherRow),
@@ -904,9 +1006,9 @@ async function monthlySends(env, rows) {
 
 async function adminTeachers(env) {
   const store = db(env);
-  const teachers = await store.query('teachers');
+  const [teachers, cfg] = await Promise.all([store.query('teachers'), settings(env)]);
   const sends = await monthlySends(env, teachers);
-  return { ok: true, teachers: teachers.map((t, i) => Object.assign(teacherRow(t), { sends: sends[i] })).sort((a, b) => a.name.localeCompare(b.name, 'he') || a.email.localeCompare(b.email)) };
+  return { ok: true, teachers: teachers.map((t, i) => Object.assign(teacherPayRow(cfg, t), { sends: sends[i] })).sort((a, b) => a.name.localeCompare(b.name, 'he') || a.email.localeCompare(b.email)) };
 }
 
 async function adminTeacher(env, url) {
@@ -916,7 +1018,7 @@ async function adminTeacher(env, url) {
   if (!t) throw new Fail(404, 'not_found', 'המורה לא נמצא.');
   const stations = await store.query('stations', { where: [['teacher', '==', email]] });
   return {
-    ok: true, teacher: Object.assign(teacherRow(t), { sends: (await monthlySends(env, [t]))[0] }),
+    ok: true, teacher: Object.assign(teacherPayRow(await settings(env), t), { sends: (await monthlySends(env, [t]))[0] }),
     stations: stations.filter(x => x.active).map(x => ({ id: x._id, name: x.name, claimedAt: x.claimedAt, lastSeen: x.lastSeen }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name), 'he')),
   };
@@ -938,6 +1040,8 @@ async function adminSaveTeacher(env, u, b) {
     else if (!intIn(b.monthlyLimit, 0, 100000)) throw new Fail(400, 'monthlyLimit', 'מנת השליחות החודשית: מספר שלם בין 0 ל-100000 (או ריק לברירת המחדל).');
     else b = Object.assign({}, b, { monthlyLimit: +b.monthlyLimit });
   }
+  // הענקה ידנית (פטור מתשלום עד תאריך): until = 'yyyy-mm-dd', או '' — ביטול ההענקה
+  if (b.until !== undefined && String(b.until) !== '' && !dateOk(b.until)) throw new Fail(400, 'format', 'תאריך לא תקין.');
   const at = nowIso();
   if (b.create) {
     const exists = await store.get('teachers/' + email);
@@ -964,6 +1068,10 @@ async function adminSaveTeacher(env, u, b) {
       if (b.monthlyLimit !== before) { upd.monthlyLimit = b.monthlyLimit; changes.push(`שליחות בחודש ${before === null ? 'ברירת מחדל' : before} ← ${b.monthlyLimit === null ? 'ברירת מחדל' : b.monthlyLimit}`); }
     }
     if (b.active !== undefined && !!b.active !== !!cur.active) { upd.active = !!b.active; changes.push(b.active ? 'הופעל' : 'הושבת'); }
+    if (b.until !== undefined && String(b.until) !== (cur.accessUntil || '')) {
+      if (String(b.until) === '') { upd.accessUntil = null; upd.paySource = 'revoked'; changes.push('ההענקה בוטלה (היה פתוח עד ' + (cur.accessUntil || '—') + ')'); }
+      else { upd.accessUntil = b.until; upd.paySource = 'manual'; changes.push('פתוח בלי תשלום עד ' + b.until); }
+    }
     for (const [k, n] of [['name', 80], ['school', 120], ['note', 300], ['phone', 20]]) {
       if (b[k] !== undefined && clip(b[k], n) !== (cur[k] || '')) { upd[k] = clip(b[k], n); changes.push(k); }
     }
@@ -1051,15 +1159,16 @@ async function adminStudents(env, url) {
   const rows = all.map(s => ({
     email: s.email || s._id, name: s.fullName || s.name || '', googleName: s.name || '', until: s.accessUntil || '',
     paid: !!s.accessUntil && s.accessUntil >= t, source: s.source || '',
-    free,
-    open: free || (!!s.accessUntil && s.accessUntil >= t),
+    // free — התלמיד הזה לא צריך לשלם (גם כש"תשלום בהרשמה" דולק: מי שנרשם לפני כן); pay — all / new / ''
+    free: !payReason(cfg, 'student', s), pay: payReason(cfg, 'student', s), firstSignIn: s.firstSignIn || '',
+    open: !payReason(cfg, 'student', s) || (!!s.accessUntil && s.accessUntil >= t),
     teacherName: s.teacher ? tname.get(s.teacher) || s.teacher : '',
     note: s.note || '', paidAt: s.paidAt || '', lastSignIn: s.lastSignIn || '', phone: s.phone || '',
     registered: isRegistered(s), registeredAt: s.registeredAt || '', mode: s.mode || '', teacher: s.teacher || '', blocked: !!s.blocked,
   }));
   const sends = await monthlySends(env, rows.map(r => ({ email: r.email, kind: 'student' })));
   rows.forEach((r, i) => { r.sends = sends[i]; });
-  return { ok: true, free, students: rows.sort((a, b) => String(b.paidAt || b.lastSignIn).localeCompare(String(a.paidAt || a.lastSignIn))) };
+  return { ok: true, free, payNew: !!cfg.studentsPayNew, students: rows.sort((a, b) => String(b.paidAt || b.lastSignIn).localeCompare(String(a.paidAt || a.lastSignIn))) };
 }
 
 async function adminStudent(env, url) {
@@ -1302,6 +1411,21 @@ async function adminSettings(env, u, b) {
       upd.studentsFree = !!b.studentsFree;
       changes.push(b.studentsFree ? 'תלמידים: בחינם' : 'תלמידים: בתשלום');
     }
+    // "תשלום בהרשמה" (תלמידים / מורים): כשמדליקים — נרשם הרגע (…From); מי שנרשם לפניו ממשיך בחינם
+    for (const [k, on, off] of [['studentsPayNew', 'תלמידים חדשים: תשלום בהרשמה', 'תלמידים חדשים: בחינם'], ['teachersPayNew', 'מורים חדשים: תשלום בהרשמה', 'מורים חדשים: בחינם']]) {
+      if (b[k] === undefined || !!b[k] === !!cur[k]) continue;
+      upd[k] = !!b[k];
+      if (b[k]) upd[k + 'From'] = nowIso();
+      changes.push(b[k] ? on : off);
+    }
+    if (b.teachersPayAll !== undefined && !!b.teachersPayAll !== !!cur.teachersPayAll) {
+      upd.teachersPayAll = !!b.teachersPayAll;
+      changes.push(b.teachersPayAll ? 'מורים: מצב תשלום לכולם' : 'מורים: בחינם');
+    }
+    if (b.payNote !== undefined && clip(b.payNote, 300) !== (cur.payNote || '')) {
+      upd.payNote = clip(b.payNote, 300);
+      changes.push('הערה בדף התשלום');
+    }
     if (b.classroomOpen !== undefined && !!b.classroomOpen !== !!cur.classroomOpen) {
       upd.classroomOpen = !!b.classroomOpen;
       changes.push(b.classroomOpen ? 'מרכז הבקרה: פתוח לכולם' : 'מרכז הבקרה: רק לגרסה עם מרכז הבקרה ולחשבונות הבדיקה');
@@ -1339,6 +1463,26 @@ async function adminSettings(env, u, b) {
   };
 }
 
+/**
+ * לפני שמדליקים מתג תשלום: כמה חשבונות ייסגרו עד שישלמו (מי שכבר שילם / קיבל הענקה נשאר פתוח), ומה חסר כדי שאפשר יהיה לשלם.
+ * "תשלום בהרשמה" לא סוגר אף חשבון קיים — רק מי שיירשם מעכשיו.
+ */
+async function adminPayImpact(env) {
+  const store = db(env);
+  const [teachers, students, stations, s] = await Promise.all([
+    store.query('teachers'), store.query('students', { limit: 5000 }), store.query('stations', { where: [['active', '==', true]], limit: 5000 }), settings(env, true),
+  ]);
+  const active = teachers.filter(t => t.active);
+  const unpaid = new Set(active.filter(t => !paidUntil(t)).map(t => t.email || t._id));
+  return {
+    ok: true,
+    teachers: { all: active.length, paid: active.length - unpaid.size, wouldLock: unpaid.size, stationsWouldLock: stations.filter(x => unpaid.has(x.teacher)).length },
+    students: { all: students.filter(x => !x.blocked).length, paid: students.filter(x => paidUntil(x)).length, wouldLock: students.filter(x => !x.blocked && !paidUntil(x)).length },
+    ready: { provider: payProvider(env) ? payProvider(env).id : '', studentPrice: s.price, teacherPrice: s.teacherPrice, until: s.accessUntil, untilOk: String(s.accessUntil || '') >= today(),
+      student: canPayNow(env, s, 'student'), teacher: canPayNow(env, s, 'teacher') },
+  };
+}
+
 // ------------------------------------------------------------------ ניתוב
 
 const JSON_ROUTES = {
@@ -1347,6 +1491,7 @@ const JSON_ROUTES = {
     return {
       ok: true, enabled: true, requireLogin: !!s.requireLoginForGemini, price: s.price, accessUntil: s.accessUntil, offlineDays: s.offlineDays,
       canPay: s.price > 0 && !!payProvider(env), studentsFree: s.studentsFree !== false, classroom: !!s.classroomOpen,
+      payBy: payProvider(env) ? payProvider(env).id : '',
       firebase: { apiKey: env.FIREBASE_API_KEY || '', authDomain: env.FIREBASE_AUTH_DOMAIN || (projectId(env) + '.firebaseapp.com'), projectId: projectId(env) },
       emulator: firestoreEmulator(env) ? { auth: env.FIREBASE_AUTH_EMULATOR_HOST || '' } : undefined,
     };
@@ -1390,6 +1535,7 @@ const ADMIN_ROUTES = {
     return { ok: true };
   },
   'GET /v1/admin/payments': (env, u, url) => adminPayments(env, url),
+  'GET /v1/admin/pay/impact': env => adminPayImpact(env),
   'GET /v1/admin/requests': (env, u, url) => adminRequests(env, url),
   'POST /v1/admin/request': (env, u, url, b) => adminDecide(env, u, b),
   'GET /v1/admin/log': (env, u, url) => adminLog(env, url),
