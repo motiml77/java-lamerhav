@@ -395,12 +395,13 @@ if command -v Xvfb >/dev/null 2>&1; then
     Xvfb :95 -screen 0 1600x900x24 >/dev/null 2>&1 & XVFB=$!
     sleep 2
     mkdir -p "$IN/cls" && javac -d "$IN/cls" "$ROOT/tutorials/harness/SwingScript.java"
-    printf 'shot w1\ntext 0 2\nclick שליחה\nwait 800\ntext 0 4\nclick שליחה\nwait 800\nshot w2\ntext 0 5\nclick שליחה\nwait 800\nclick סיום הקלט\nwait 2500\nshot end\n' > "$IN/gui.script"
+    # החלון לא קופץ לשורה שמחכה (ממשיכים שורה אחר שורה): כאן "קפיצה לשורה" בפס הצר, ואז שדה ההקלדה
+    printf 'shot w0\nclick קפיצה לשורה\nshot w1\ntext 0 2\nclick שליחה\nwait 800\nclick קפיצה לשורה\ntext 0 4\nclick שליחה\nwait 800\nclick קפיצה לשורה\nshot w2\ntext 0 5\nclick שליחה\nwait 800\nclick קפיצה לשורה\nclick סיום הקלט\nwait 2500\nshot end\n' > "$IN/gui.script"
     printf '#!/bin/sh\nexec java -cp "%s:%s" SwingScript "%s" "%s" unit4.collectionsLib.TraceViewer --live\n' "$IN/cls" "$JAR" "$IN/gui.script" "$IN/shots" > "$IN/swingjava"
     chmod +x "$IN/swingjava"
     DISPLAY=:95 DSVIZ_JAVA="$IN/swingjava" DSVIZ_JAR="$JAR" timeout 120 dotnet "$RUNNER" input/cs/InputSum.cs < /dev/null > "$IN/gui.out" 2>&1 || true
     kill $XVFB 2>/dev/null || true
-    grep -q '"התוכנית מחכה שתקלידו מספר שלם"' "$IN/shots/w1.json" && grep -q 'שורה 10:  .*Console.ReadLine()' "$IN/shots/w1.json" \
+    grep -q 'התוכנית מחכה לקלט מהמקלדת בשורה 10' "$IN/shots/w0.json" && grep -q '"התוכנית מחכה שתקלידו מספר שלם"' "$IN/shots/w1.json" && grep -q 'שורה 10:  .*Console.ReadLine()' "$IN/shots/w1.json" \
         && grep -q '"כמה מספרים?"' "$IN/shots/w1.json" && grep -q 'שורה 15:' "$IN/shots/w2.json" && grep -q '"מספר 2:"' "$IN/shots/w2.json" \
         && ! grep -q 'מחכה שתקלידו' "$IN/shots/end.json" && grep -q 'שלום , הסכום: 9' "$IN/gui.out" \
         && echo "קלט ב-C# בחלון האמיתי: הפס עם השאלה והשורה, שליחה, ו\"סיום הקלט\"" || { echo "קלט ב-C# בחלון נכשל"; cat "$IN/gui.out"; exit 1; }

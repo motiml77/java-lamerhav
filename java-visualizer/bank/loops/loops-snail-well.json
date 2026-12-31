@@ -1,0 +1,169 @@
+{
+  "id": "loops-snail-well",
+  "topic": "loops",
+  "level": "medium",
+  "title": "החילזון בבאר (לולאת while)",
+  "question": {
+    "intro": "חילזון נמצא בתחתית של באר. בכל יום הוא מטפס למעלה up סנטימטרים, ובכל לילה הוא מחליק למטה down סנטימטרים.\nברגע שהחילזון מגיע לשפת הבאר הוא יוצא ממנה, ולא מחליק יותר.\nבשני הסעיפים יש להשתמש בלולאת while. הנח שכל המספרים שלמים וחיוביים, וש-up גדול מ-down.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה daysToExit, המקבלת את עומק הבאר depth ואת המספרים up ו-down (כולם בסנטימטרים), ומחזירה באיזה יום החילזון יוצא מהבאר. היום הראשון הוא יום 1\nלדוגמה:\nעבור depth = 10 ו-up = 4 ו-down = 1 הפעולה תחזיר 3\nהגובה של החילזון בסוף כל יום: 4, 7, 10"
+      },
+      {
+        "label": "ב",
+        "text": "עכשיו החילזון מתעייף: ביום הראשון הוא מטפס up סנטימטרים, ובכל יום אחריו הוא מטפס סנטימטר אחד פחות מאשר ביום הקודם. בכל לילה הוא עדיין מחליק down סנטימטרים.\nכתוב פעולה ששמה tiredSnail, המקבלת את depth, up ו-down, ומחזירה באיזה יום החילזון יוצא מהבאר. אם החילזון לא יצליח לצאת, הפעולה תחזיר -1\nרמז: מהיום שבו החילזון מטפס לא יותר ממה שהוא מחליק בלילה, הוא כבר לא יגיע גבוה יותר.\nלדוגמה:\nעבור depth = 20 ו-up = 8 ו-down = 2 הפעולה תחזיר 4\nהגובה של החילזון בסוף כל יום: 8, 13, 17, 20\nעבור depth = 24 ו-up = 8 ו-down = 2 הפעולה תחזיר -1"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "החילזון בבאר (לולאת while)",
+    "topic": "loops",
+    "mainClass": "Loops34",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Loops34",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "daysToExit",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "depth"
+          },
+          {
+            "type": "int",
+            "name": "up"
+          },
+          {
+            "type": "int",
+            "name": "down"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה daysToExit, המקבלת את עומק הבאר depth ואת המספרים up ו-down (כולם בסנטימטרים), ומחזירה באיזה יום החילזון יוצא מהבאר. היום הראשון הוא יום 1\nלדוגמה:\nעבור depth = 10 ו-up = 4 ו-down = 1 הפעולה תחזיר 3\nהגובה של החילזון בסוף כל יום: 4, 7, 10",
+        "solution": "public static int daysToExit(int depth, int up, int down) {\n    int days = 1;\n    int height = up;\n    while (height < depth) {\n        height = height - down;\n        height = height + up;\n        days++;\n    }\n    return days;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Loops34",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "tiredSnail",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "depth"
+          },
+          {
+            "type": "int",
+            "name": "up"
+          },
+          {
+            "type": "int",
+            "name": "down"
+          }
+        ],
+        "instructions": "עכשיו החילזון מתעייף: ביום הראשון הוא מטפס up סנטימטרים, ובכל יום אחריו הוא מטפס סנטימטר אחד פחות מאשר ביום הקודם. בכל לילה הוא עדיין מחליק down סנטימטרים.\nכתוב פעולה ששמה tiredSnail, המקבלת את depth, up ו-down, ומחזירה באיזה יום החילזון יוצא מהבאר. אם החילזון לא יצליח לצאת, הפעולה תחזיר -1\nרמז: מהיום שבו החילזון מטפס לא יותר ממה שהוא מחליק בלילה, הוא כבר לא יגיע גבוה יותר.\nלדוגמה:\nעבור depth = 20 ו-up = 8 ו-down = 2 הפעולה תחזיר 4\nהגובה של החילזון בסוף כל יום: 8, 13, 17, 20\nעבור depth = 24 ו-up = 8 ו-down = 2 הפעולה תחזיר -1",
+        "solution": "public static int tiredSnail(int depth, int up, int down) {\n    int days = 0;\n    int height = 0;\n    while (up > down) {\n        days++;\n        height = height + up;\n        if (height >= depth) {\n            return days;\n        }\n        height = height - down;\n        up--;\n    }\n    return -1;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Loops34",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(daysToExit(10, 4, 1), 3));\nSystem.out.println(\"סעיף א, בדיקה 2: \" + check(daysToExit(10, 3, 2), 8));\nSystem.out.println(\"סעיף א, בדיקה 3 (יוצא כבר ביום הראשון): \" + check(daysToExit(5, 5, 4), 1));\nSystem.out.println(\"סעיף א, בדיקה 4: \" + check(daysToExit(100, 30, 20), 8));\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה הראשונה): \" + check(tiredSnail(20, 8, 2), 4));\nSystem.out.println(\"סעיף ב, בדיקה 2 (הדוגמה השנייה — לא מצליח לצאת): \" + check(tiredSnail(24, 8, 2), -1));\nSystem.out.println(\"סעיף ב, בדיקה 3 (מצליח ברגע האחרון): \" + check(tiredSnail(23, 8, 2), 6));\nSystem.out.println(\"סעיף ב, בדיקה 4 (יוצא כבר ביום הראשון): \" + check(tiredSnail(5, 5, 4), 1));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3 (יוצא כבר ביום הראשון): נכון\nסעיף א, בדיקה 4: נכון\nסעיף ב, בדיקה 1 (הדוגמה הראשונה): נכון\nסעיף ב, בדיקה 2 (הדוגמה השנייה — לא מצליח לצאת): נכון\nסעיף ב, בדיקה 3 (מצליח ברגע האחרון): נכון\nסעיף ב, בדיקה 4 (יוצא כבר ביום הראשון): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "חילזון נמצא בתחתית של באר. בכל יום הוא מטפס למעלה up סנטימטרים, ובכל לילה הוא מחליק למטה down סנטימטרים.\nברגע שהחילזון מגיע לשפת הבאר הוא יוצא ממנה, ולא מחליק יותר.\nבשני הסעיפים יש להשתמש בלולאת while. הנח שכל המספרים שלמים וחיוביים, וש-up גדול מ-down.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה DaysToExit, המקבלת את עומק הבאר depth ואת המספרים up ו-down (כולם בסנטימטרים), ומחזירה באיזה יום החילזון יוצא מהבאר. היום הראשון הוא יום 1\nלדוגמה:\nעבור depth = 10 ו-up = 4 ו-down = 1 הפעולה תחזיר 3\nהגובה של החילזון בסוף כל יום: 4, 7, 10"
+        },
+        {
+          "label": "ב",
+          "text": "עכשיו החילזון מתעייף: ביום הראשון הוא מטפס up סנטימטרים, ובכל יום אחריו הוא מטפס סנטימטר אחד פחות מאשר ביום הקודם. בכל לילה הוא עדיין מחליק down סנטימטרים.\nכתוב פעולה ששמה TiredSnail, המקבלת את depth, up ו-down, ומחזירה באיזה יום החילזון יוצא מהבאר. אם החילזון לא יצליח לצאת, הפעולה תחזיר -1\nרמז: מהיום שבו החילזון מטפס לא יותר ממה שהוא מחליק בלילה, הוא כבר לא יגיע גבוה יותר.\nלדוגמה:\nעבור depth = 20 ו-up = 8 ו-down = 2 הפעולה תחזיר 4\nהגובה של החילזון בסוף כל יום: 8, 13, 17, 20\nעבור depth = 24 ו-up = 8 ו-down = 2 הפעולה תחזיר -1"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "החילזון בבאר (לולאת while)",
+      "topic": "loops",
+      "mainClass": "Loops34",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Loops34",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "DaysToExit",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "depth"
+            },
+            {
+              "type": "int",
+              "name": "up"
+            },
+            {
+              "type": "int",
+              "name": "down"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה DaysToExit, המקבלת את עומק הבאר depth ואת המספרים up ו-down (כולם בסנטימטרים), ומחזירה באיזה יום החילזון יוצא מהבאר. היום הראשון הוא יום 1\nלדוגמה:\nעבור depth = 10 ו-up = 4 ו-down = 1 הפעולה תחזיר 3\nהגובה של החילזון בסוף כל יום: 4, 7, 10",
+          "solution": "public static int DaysToExit(int depth, int up, int down)\n{\n    int days = 1;\n    int height = up;\n    while (height < depth)\n    {\n        height = height - down;\n        height = height + up;\n        days++;\n    }\n    return days;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Loops34",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "TiredSnail",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "depth"
+            },
+            {
+              "type": "int",
+              "name": "up"
+            },
+            {
+              "type": "int",
+              "name": "down"
+            }
+          ],
+          "instructions": "עכשיו החילזון מתעייף: ביום הראשון הוא מטפס up סנטימטרים, ובכל יום אחריו הוא מטפס סנטימטר אחד פחות מאשר ביום הקודם. בכל לילה הוא עדיין מחליק down סנטימטרים.\nכתוב פעולה ששמה TiredSnail, המקבלת את depth, up ו-down, ומחזירה באיזה יום החילזון יוצא מהבאר. אם החילזון לא יצליח לצאת, הפעולה תחזיר -1\nרמז: מהיום שבו החילזון מטפס לא יותר ממה שהוא מחליק בלילה, הוא כבר לא יגיע גבוה יותר.\nלדוגמה:\nעבור depth = 20 ו-up = 8 ו-down = 2 הפעולה תחזיר 4\nהגובה של החילזון בסוף כל יום: 8, 13, 17, 20\nעבור depth = 24 ו-up = 8 ו-down = 2 הפעולה תחזיר -1",
+          "solution": "public static int TiredSnail(int depth, int up, int down)\n{\n    int days = 0;\n    int height = 0;\n    while (up > down)\n    {\n        days++;\n        height = height + up;\n        if (height >= depth)\n        {\n            return days;\n        }\n        height = height - down;\n        up--;\n    }\n    return -1;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Loops34",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(DaysToExit(10, 4, 1), 3));\nConsole.WriteLine(\"סעיף א, בדיקה 2: \" + Check(DaysToExit(10, 3, 2), 8));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (יוצא כבר ביום הראשון): \" + Check(DaysToExit(5, 5, 4), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 4: \" + Check(DaysToExit(100, 30, 20), 8));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה הראשונה): \" + Check(TiredSnail(20, 8, 2), 4));\nConsole.WriteLine(\"סעיף ב, בדיקה 2 (הדוגמה השנייה — לא מצליח לצאת): \" + Check(TiredSnail(24, 8, 2), -1));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (מצליח ברגע האחרון): \" + Check(TiredSnail(23, 8, 2), 6));\nConsole.WriteLine(\"סעיף ב, בדיקה 4 (יוצא כבר ביום הראשון): \" + Check(TiredSnail(5, 5, 4), 1));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2: נכון\nסעיף א, בדיקה 3 (יוצא כבר ביום הראשון): נכון\nסעיף א, בדיקה 4: נכון\nסעיף ב, בדיקה 1 (הדוגמה הראשונה): נכון\nסעיף ב, בדיקה 2 (הדוגמה השנייה — לא מצליח לצאת): נכון\nסעיף ב, בדיקה 3 (מצליח ברגע האחרון): נכון\nסעיף ב, בדיקה 4 (יוצא כבר ביום הראשון): נכון"
+    },
+    "manual": true
+  }
+}

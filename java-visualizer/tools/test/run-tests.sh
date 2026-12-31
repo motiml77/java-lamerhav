@@ -588,6 +588,22 @@ grep -q 'שלום רון, הסכום: 15' "$I/piped.out" && ! grep -q 'קלט מ
 grep -q 'שגיאה: NoSuchElementException' "$I/eof.out" && ! grep -q 'קלט מהמקלדת\|מחכה לקלט' "$I/eof.out" \
     && echo "  ok  בלי חלון ובלי קלט: NoSuchElementException כמו קודם" || { echo "  FAIL בלי קלט"; tail -5 "$I/eof.out"; exit 1; }
 
+# החלון האמיתי (xvfb): כשהתוכנית מחכה לקלט לא קופצים לשם — ממשיכים שורה אחר שורה, והפס עם שדה ההקלדה מופיע בשורה שמחכה
+# (דיווח של מורה, 12/2026: אחרי קלט בלולאה לא רואים את השורות 18-20, רק את המצב שלפני הקלט הבא); ההפעלה האוטומטית ממשיכה
+# אחרי הקלדה; וההנפשה "6-7" כשמוקלד 67 — פעם אחת בהרצה. הבודק רץ כ-javaagent בתהליך של התוכנית (input/robot/StepRobot.java)
+if command -v xvfb-run >/dev/null 2>&1; then
+    mkdir -p "$I/robot"
+    javac -encoding UTF-8 -d "$I/robot" input/robot/StepRobot.java
+    printf 'Premain-Class: StepRobot\n' > "$I/robot/m.txt"
+    (cd "$I/robot" && jar cfm ../step-robot.jar m.txt StepRobot*.class)
+    rm -rf "$I/home" && mkdir -p "$I/home"
+    (cd "$I" && JAVA_TOOL_OPTIONS="-javaagent:$PWD/step-robot.jar" STEP_ROBOT_OUT="$PWD/shots" timeout 240 xvfb-run -a -s "-screen 0 1400x820x24" \
+        java -Duser.home="$PWD/home" -Dstdout.encoding=UTF-8 -cp ".:$JAR" unit4.collectionsLib.LineByLine ListInput < /dev/null > steps.out 2>&1) || true
+    grep -q MARK-END "$I/steps.out" && ! grep -q '^  FAIL' "$I/steps.out" && grep '^  ok' "$I/steps.out" || { cat "$I/steps.out"; exit 1; }
+else
+    echo "  (אין xvfb — בלי בדיקת הקלט בחלון)"
+fi
+
 echo "== 5י. לולאה שלא נגמרת: התוכנית נעצרת, והכרטיס אומר מה קרה, למה (איזה משתנה לא מתקדם) ומה עושים — ולולאות תקינות וארוכות לא נעצרות"
 LP="$W/loopguard"
 mkdir -p "$LP/loops"

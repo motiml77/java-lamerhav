@@ -436,8 +436,9 @@ final class Viewer extends JFrame {
         keys();
         player = new Timer(600, new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                if (pos >= vis.size() - 1) togglePlay();
-                else next();
+                // בסוף הצעדים: עוצרים — חוץ מכשהתוכנית עוד רצה (אחרי קלט: הצעדים הבאים בדרך), אז מחכים להם
+                if (pos < vis.size() - 1) next();
+                else if (finished || inputShown || !playWaits) togglePlay();
                 player.setDelay(delay());
             }
         });
@@ -1701,6 +1702,7 @@ final class Viewer extends JFrame {
     private void togglePlay() {
         if (player.isRunning()) {
             player.stop();
+            playWaits = false;
             playBtn.setText("הפעלה");
             playBtn.setIcon(new Glyph(Glyph.PLAY));
         } else {
@@ -1729,6 +1731,7 @@ final class Viewer extends JFrame {
     private void showPos(int p, boolean forward) {
         if (p < 0 || p >= vis.size()) return;
         boolean animate = forward && p == pos + 1;
+        boolean first = pos < 0;   // הצעד הראשון של ההרצה (לא הגיעו אליו ב"הבא")
         int interval = player.isRunning() ? delay() : 0;
         pos = p;
         int idx = vis.get(p);
@@ -1839,6 +1842,17 @@ final class Viewer extends JFrame {
             varsPanel.set(s, codeKey, call, va);
         }
         showOutput(d);
+        syncInputBar();
+        // הנפשות קטנות בפינה (FunAnim), כל אחת פעם אחת בהרצה: 67 בשורה שרצה / שהוקלד, ואובייקט של Car / Dog / Cat
+        if (!exporting && (forward || first || s.kind == Kind.INPUT)) {
+            String line = null;
+            if ((forward || first) && codeText != null && codeLine >= 1) {
+                String[] ls = codeText.split("\n", -1);
+                if (codeLine <= ls.length) line = ls[codeLine - 1];
+            }
+            boolean inMain = s.where == null || "main".equalsIgnoreCase(s.where.method);
+            FunAnim.onStep(this, structs, line, inMain ? null : s.where.className, s.kind == Kind.INPUT ? typedOf(s) : null);
+        }
     }
 
     private static boolean sameFile(Frame a, Frame b) {
@@ -1847,7 +1861,11 @@ final class Viewer extends JFrame {
 
     // ------------------------------------------------------------ קלט מהמקלדת
 
-    /** התוכנית מחכה לקלט: קופצים לצעד האחרון (השורה שקוראת), ומופיע הפס עם שדה ההקלדה */
+    /**
+     * התוכנית מחכה לקלט. לא קופצים לשם: נשארים בצעד שמוצג, וממשיכים שורה אחר שורה ("הבא" / הפעלה) — כך רואים מה כל שורה
+     * עשתה בדרך (למשל בלולאה: החוליה שנוצרה, החיבור, הקידום), ולא ישר את המצב שלפני הקלט הבא. שדה ההקלדה מופיע
+     * כשמגיעים לשורה שמחכה (syncInputBar); עד אז — פס צר שאומר באיזו שורה מחכים, עם "קפיצה לשורה" (וגם הסימן שליד מונה הצעדים).
+     */
     private void startWaiting() {
         shownWait = Keyboard.waitId();
         followEnd = false;
@@ -1866,25 +1884,87 @@ final class Viewer extends JFrame {
         else updateTimeline();
         overlay.setVisible(false);
         inputShown = true;
+        inputBarWait = -1;   // קלט חדש — הפס נפתח מחדש (עם השאלה והשורה שלו)
         if (!vis.isEmpty()) {
-            showPos(vis.size() - 1);
+            // בלי "שורה שורה" (רק פעולות על מבנים) אין שורות לעבור עליהן — כמו קודם, ישר למקום שמחכה
+            if (pos < 0) showPos(Recorder.lineMode ? 0 : vis.size() - 1);
+            else if (!Recorder.lineMode) showPos(vis.size() - 1);
+            else if (pos >= vis.size() - 1) showPos(vis.size() - 1);   // כבר בשורה שמחכה — עכשיו עם התגית "מחכה לקלט"
+            else syncInputBar();
         } else if (Keyboard.waitFrame() != null) {   // עוד אין אף צעד (הרצה בלי שורות) — לפחות השורה שקוראת
             updateCode(Keyboard.waitFrame());
             code.inputWait = codeLine;
             code.repaint();
-        }
-        inputBar.open(Keyboard.waitFrame(), Keyboard.waitWhat(), Keyboard.waitCall(), promptText());
-        if (!inputBar.isVisible()) {
-            inputBar.setVisible(true);
-            leftBox.revalidate();
+            syncInputBar();
+        } else {
+            syncInputBar();
         }
         setTitle(TITLE + "  —  מחכה לקלט מהמקלדת");   // רואים גם בשורת המשימות
         busy.repaint();
         if (!inputFocused && !isActive()) toFront();   // בפעם הראשונה: החלון קדימה, כדי שאפשר יהיה להקליד מיד
         inputFocused = true;
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() { inputBar.field.requestFocusInWindow(); }
-        });
+    }
+
+    /** הקלט (waitId) שהפס פתוח בשבילו; -1 — הפס סגור */
+    private int inputBarWait = -1;
+
+    /** התוכנית מחכה לקלט, והצעד שמוצג הוא השורה שמחכה (האחרון) — או שאין עדיין צעדים */
+    private boolean atWait() {
+        return inputShown && (vis.isEmpty() || pos >= vis.size() - 1);
+    }
+
+    /**
+     * הפס עם שדה ההקלדה מוצג רק כשהשורה שמחכה לקלט היא זו שמוצגת: מי שעוד בשורות שלפניה רואה אותן אחת אחת, ורק כשמגיע
+     * לשורה שקוראת מהמקלדת — מקליד. נקרא אחרי כל מעבר בין צעדים, וכשהתוכנית מתחילה / מפסיקה לחכות.
+     */
+    private void syncInputBar() {
+        boolean here = atWait(), ahead = inputShown && !here;
+        if (here && !(inputBarWait == Keyboard.waitId() && !inputBarPending)) {
+            inputBarWait = Keyboard.waitId();
+            inputBarPending = false;
+            inputBar.open(Keyboard.waitFrame(), Keyboard.waitWhat(), Keyboard.waitCall(), promptText());
+            showInputBar(true);
+            if (player.isRunning()) {   // ההפעלה האוטומטית הגיעה לקלט: עוצרת כאן, וממשיכה לבד אחרי שמקלידים
+                togglePlay();
+                resumePlay = true;
+            }
+            SwingUtilities.invokeLater(new Runnable() {
+                public void run() { inputBar.field.requestFocusInWindow(); }
+            });
+        } else if (ahead && !(inputBarWait == Keyboard.waitId() && inputBarPending)) {
+            // מחכה לקלט בשורה שעוד לא הגענו אליה: פס צר שאומר איפה, עם "קפיצה לשורה" — בלי שדה ההקלדה
+            boolean hadField = inputBarWait != -1 && !inputBarPending;
+            inputBarWait = Keyboard.waitId();
+            inputBarPending = true;
+            inputBar.pending(Keyboard.waitFrame());
+            showInputBar(true);
+            if (hadField) getRootPane().requestFocusInWindow();   // המקשים חוזרים לניווט
+        } else if (!here && !ahead && inputBarWait != -1) {
+            inputBarWait = -1;
+            inputBarPending = false;
+            showInputBar(false);
+            getRootPane().requestFocusInWindow();
+        }
+        busy.repaint();
+    }
+
+    /** הפס פתוח במצב "מחכה בהמשך" (בלי שדה ההקלדה) */
+    private boolean inputBarPending;
+
+    private void showInputBar(boolean show) {
+        if (inputBar.isVisible() == show) return;
+        inputBar.setVisible(show);
+        leftBox.revalidate();
+    }
+
+    /** ההפעלה האוטומטית נעצרה בשביל קלט — אחרי ההקלדה היא ממשיכה */
+    private boolean resumePlay;
+    /** ההפעלה האוטומטית ממשיכה אחרי קלט: בסוף הצעדים היא מחכה לצעדים הבאים של התוכנית (ולא נעצרת) */
+    private boolean playWaits;
+
+    /** קפיצה לשורה שמחכה לקלט (לחיצה על הסימן שליד מונה הצעדים) */
+    private void goToWait() {
+        if (inputShown && !vis.isEmpty() && pos < vis.size() - 1) showPos(vis.size() - 1);
     }
 
     /**
@@ -1893,6 +1973,8 @@ final class Viewer extends JFrame {
      */
     private void stopWaiting(boolean atEnd) {
         inputShown = false;
+        inputBarWait = -1;
+        inputBarPending = false;
         inputBar.setVisible(false);
         leftBox.revalidate();
         setTitle(TITLE);
@@ -1908,6 +1990,16 @@ final class Viewer extends JFrame {
             showPos(vis.size() - 1);
         }
         getRootPane().requestFocusInWindow();   // המקשים חוזרים לניווט
+        if (resumePlay) {   // ההפעלה האוטומטית עצרה בשביל הקלט — ממשיכה מהשורה שאחריו (בלי לחזור להתחלה)
+            resumePlay = false;
+            if (!player.isRunning() && vi >= 0) {
+                playWaits = true;
+                player.setDelay(delay());
+                player.start();
+                playBtn.setText("עצירה");
+                playBtn.setIcon(new Glyph(Glyph.PAUSE));
+            }
+        }
     }
 
     /** מה שהוקלד בצעד הקלט (גם מצעד שנטען מקובץ — מתוך הטקסט "קלט מהמקלדת: 5"); null = "סוף הקלט" */
@@ -2353,6 +2445,9 @@ final class Viewer extends JFrame {
         private final JLabel prompt = label("", Theme.mono, Theme.TEXT);
         private final JButton send = new JButton("שליחה");
         private final JButton end = small("סיום הקלט", "אין עוד קלט: התוכנית מקבלת \"סוף הקלט\" (כמו Ctrl+D / Ctrl+Z בקונסול)");
+        /** כשהשורה שמחכה לקלט עוד לא מוצגת: במקום שדה ההקלדה — לאן ממשיכים, וקפיצה לשם */
+        private final JButton jump = small("קפיצה לשורה", "מדלגים ישר לשורה שמחכה לקלט (בלי לעבור על השורות שבדרך)");
+        private JPanel row;
 
         InputBar() {
             super(new BorderLayout(0, 8));
@@ -2364,6 +2459,11 @@ final class Viewer extends JFrame {
             head.add(icon);
             head.add(title);
             head.add(where);
+            jump.setForeground(InputPaint.INPUT_DARK);
+            jump.addActionListener(new ActionListener() {
+                public void actionPerformed(ActionEvent e) { goToWait(); }
+            });
+            head.add(jump);
             add(head, BorderLayout.NORTH);
 
             field.setFont(Theme.z(Theme.monoBig));
@@ -2392,7 +2492,7 @@ final class Viewer extends JFrame {
                 public void actionPerformed(ActionEvent e) { Keyboard.endInput(); }
             });
 
-            JPanel row = new JPanel(new BorderLayout(10, 0));
+            row = new JPanel(new BorderLayout(10, 0));
             row.setOpaque(false);
             prompt.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
             row.add(prompt, BorderLayout.LINE_START);
@@ -2413,6 +2513,21 @@ final class Viewer extends JFrame {
             prompt.setText(ask == null || ask.isEmpty() ? "" : ask);
             prompt.setVisible(ask != null && !ask.isEmpty());
             prompt.setToolTipText(ask == null || ask.isEmpty() ? null : "מה שהתוכנית הדפיסה לפני הקריאה");
+            row.setVisible(true);
+            jump.setVisible(false);
+            revalidate();
+            repaint();
+        }
+
+        /**
+         * התוכנית מחכה לקלט בשורה שעוד לא הגענו אליה: פס צר — באיזו שורה, ואיך מגיעים ("הבא" שורה אחר שורה, או קפיצה).
+         * שדה ההקלדה מופיע כשהשורה הזו מוצגת (open)
+         */
+        void pending(Frame f) {
+            title.setText("התוכנית מחכה לקלט מהמקלדת" + (f == null ? "" : " בשורה " + f.line));
+            where.setText("—  ממשיכים ב\"הבא\" עד השורה הזו, ושם מקלידים");
+            row.setVisible(false);
+            jump.setVisible(true);
             revalidate();
             repaint();
         }
@@ -2637,11 +2752,16 @@ final class Viewer extends JFrame {
             setOpaque(false);
             if (small) setPreferredSize(new Dimension(20, 20));
             if (small) javax.swing.ToolTipManager.sharedInstance().registerComponent(this);   // הטקסט — getToolTipText
+            if (small) addMouseListener(new java.awt.event.MouseAdapter() {   // מחכה לקלט בשורה שעוד לא הגענו אליה — לחיצה קופצת לשם
+                @Override
+                public void mousePressed(java.awt.event.MouseEvent e) { goToWait(); }
+            });
         }
 
         @Override
         public String getToolTipText(java.awt.event.MouseEvent e) {
             if (!small) return null;
+            if (inputShown && !atWait()) return "התוכנית מחכה לקלט מהמקלדת בהמשך — ממשיכים ב\"הבא\" עד השורה שקוראת, או לוחצים כאן כדי לקפוץ אליה";
             return inputShown ? "התוכנית מחכה לקלט מהמקלדת" : "התוכנית עוד רצה — צעדים חדשים ממשיכים להתווסף";
         }
 

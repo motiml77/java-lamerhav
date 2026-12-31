@@ -1,0 +1,137 @@
+{
+  "id": "loops-bouncing-ball",
+  "topic": "loops",
+  "level": "easy",
+  "title": "הכדור הקופץ (לולאת while)",
+  "question": {
+    "intro": "מפילים כדור מגובה מסוים, בסנטימטרים. בכל פעם שהכדור פוגע ברצפה הוא קופץ לגובה שהוא חצי מהגובה הקודם, בחלוקה בשלמים (למשל, אחרי גובה 25 הכדור קופץ לגובה 12).\nהכדור נעצר כשהוא כבר לא מתרומם, כלומר כשחצי מהגובה הקודם הוא 0\nבשני הסעיפים יש להשתמש בלולאת while.",
+    "sections": [
+      {
+        "label": "א",
+        "text": "כתוב פעולה ששמה countBounces, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה כמה פעמים הכדור קופץ עד שהוא נעצר.\nלדוגמה:\nעבור height = 100 הפעולה תחזיר 6\nהגבהים שאליהם הכדור קופץ: 50, 25, 12, 6, 3, 1"
+      },
+      {
+        "label": "ב",
+        "text": "כתוב פעולה ששמה sumHeights, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה את סכום הגבהים של כל הקפיצות (בלי הגובה ההתחלתי).\nלדוגמה:\nעבור height = 20 הפעולה תחזיר 18\nחישוב הסכום: 10 + 5 + 2 + 1 = 18"
+      }
+    ]
+  },
+  "exercise": {
+    "language": "java",
+    "title": "הכדור הקופץ (לולאת while)",
+    "topic": "loops",
+    "mainClass": "Loops33",
+    "imports": [],
+    "classes": [],
+    "tasks": [
+      {
+        "label": "א",
+        "kind": "method",
+        "className": "Loops33",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "countBounces",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "height"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה countBounces, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה כמה פעמים הכדור קופץ עד שהוא נעצר.\nלדוגמה:\nעבור height = 100 הפעולה תחזיר 6\nהגבהים שאליהם הכדור קופץ: 50, 25, 12, 6, 3, 1",
+        "solution": "public static int countBounces(int height) {\n    int count = 0;\n    height = height / 2;\n    while (height > 0) {\n        count++;\n        height = height / 2;\n    }\n    return count;\n}"
+      },
+      {
+        "label": "ב",
+        "kind": "method",
+        "className": "Loops33",
+        "isStatic": true,
+        "returnType": "int",
+        "methodName": "sumHeights",
+        "parameters": [
+          {
+            "type": "int",
+            "name": "height"
+          }
+        ],
+        "instructions": "כתוב פעולה ששמה sumHeights, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה את סכום הגבהים של כל הקפיצות (בלי הגובה ההתחלתי).\nלדוגמה:\nעבור height = 20 הפעולה תחזיר 18\nחישוב הסכום: 10 + 5 + 2 + 1 = 18",
+        "solution": "public static int sumHeights(int height) {\n    int sum = 0;\n    height = height / 2;\n    while (height > 0) {\n        sum = sum + height;\n        height = height / 2;\n    }\n    return sum;\n}"
+      }
+    ],
+    "givenCode": [
+      {
+        "className": "Loops33",
+        "code": "public static String check(Object got, Object expected) {\n    String g = String.valueOf(got);\n    String e = String.valueOf(expected);\n    if (g.equals(e)) {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+      }
+    ],
+    "otherQuestions": [],
+    "mainCode": "System.out.println(\"סעיף א, בדיקה 1 (הדוגמה): \" + check(countBounces(100), 6));\nSystem.out.println(\"סעיף א, בדיקה 2 (הכדור לא קופץ בכלל): \" + check(countBounces(1), 0));\nSystem.out.println(\"סעיף א, בדיקה 3 (קפיצה אחת): \" + check(countBounces(2), 1));\nSystem.out.println(\"סעיף א, בדיקה 4: \" + check(countBounces(1000), 9));\nSystem.out.println(\"סעיף ב, בדיקה 1 (הדוגמה): \" + check(sumHeights(20), 18));\nSystem.out.println(\"סעיף ב, בדיקה 2: \" + check(sumHeights(100), 97));\nSystem.out.println(\"סעיף ב, בדיקה 3 (הכדור לא קופץ בכלל): \" + check(sumHeights(1), 0));",
+    "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (הכדור לא קופץ בכלל): נכון\nסעיף א, בדיקה 3 (קפיצה אחת): נכון\nסעיף א, בדיקה 4: נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2: נכון\nסעיף ב, בדיקה 3 (הכדור לא קופץ בכלל): נכון"
+  },
+  "csharp": {
+    "question": {
+      "intro": "מפילים כדור מגובה מסוים, בסנטימטרים. בכל פעם שהכדור פוגע ברצפה הוא קופץ לגובה שהוא חצי מהגובה הקודם, בחלוקה בשלמים (למשל, אחרי גובה 25 הכדור קופץ לגובה 12).\nהכדור נעצר כשהוא כבר לא מתרומם, כלומר כשחצי מהגובה הקודם הוא 0\nבשני הסעיפים יש להשתמש בלולאת while.",
+      "sections": [
+        {
+          "label": "א",
+          "text": "כתוב פעולה ששמה CountBounces, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה כמה פעמים הכדור קופץ עד שהוא נעצר.\nלדוגמה:\nעבור height = 100 הפעולה תחזיר 6\nהגבהים שאליהם הכדור קופץ: 50, 25, 12, 6, 3, 1"
+        },
+        {
+          "label": "ב",
+          "text": "כתוב פעולה ששמה SumHeights, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה את סכום הגבהים של כל הקפיצות (בלי הגובה ההתחלתי).\nלדוגמה:\nעבור height = 20 הפעולה תחזיר 18\nחישוב הסכום: 10 + 5 + 2 + 1 = 18"
+        }
+      ]
+    },
+    "exercise": {
+      "language": "csharp",
+      "title": "הכדור הקופץ (לולאת while)",
+      "topic": "loops",
+      "mainClass": "Loops33",
+      "imports": [],
+      "classes": [],
+      "tasks": [
+        {
+          "label": "א",
+          "kind": "method",
+          "className": "Loops33",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "CountBounces",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "height"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה CountBounces, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה כמה פעמים הכדור קופץ עד שהוא נעצר.\nלדוגמה:\nעבור height = 100 הפעולה תחזיר 6\nהגבהים שאליהם הכדור קופץ: 50, 25, 12, 6, 3, 1",
+          "solution": "public static int CountBounces(int height)\n{\n    int count = 0;\n    height = height / 2;\n    while (height > 0)\n    {\n        count++;\n        height = height / 2;\n    }\n    return count;\n}"
+        },
+        {
+          "label": "ב",
+          "kind": "method",
+          "className": "Loops33",
+          "isStatic": true,
+          "returnType": "int",
+          "methodName": "SumHeights",
+          "parameters": [
+            {
+              "type": "int",
+              "name": "height"
+            }
+          ],
+          "instructions": "כתוב פעולה ששמה SumHeights, המקבלת מספר שלם חיובי height — הגובה שממנו מפילים את הכדור, ומחזירה את סכום הגבהים של כל הקפיצות (בלי הגובה ההתחלתי).\nלדוגמה:\nעבור height = 20 הפעולה תחזיר 18\nחישוב הסכום: 10 + 5 + 2 + 1 = 18",
+          "solution": "public static int SumHeights(int height)\n{\n    int sum = 0;\n    height = height / 2;\n    while (height > 0)\n    {\n        sum = sum + height;\n        height = height / 2;\n    }\n    return sum;\n}"
+        }
+      ],
+      "givenCode": [
+        {
+          "className": "Loops33",
+          "code": "public static string Check(object got, object expected)\n{\n    string g = got == null ? \"null\" : got.ToString();\n    string e = expected.ToString();\n    if (g == e)\n    {\n        return \"נכון\";\n    }\n    return \"לא נכון — התקבל \" + g + \", צריך להתקבל \" + e;\n}"
+        }
+      ],
+      "otherQuestions": [],
+      "mainCode": "Console.WriteLine(\"סעיף א, בדיקה 1 (הדוגמה): \" + Check(CountBounces(100), 6));\nConsole.WriteLine(\"סעיף א, בדיקה 2 (הכדור לא קופץ בכלל): \" + Check(CountBounces(1), 0));\nConsole.WriteLine(\"סעיף א, בדיקה 3 (קפיצה אחת): \" + Check(CountBounces(2), 1));\nConsole.WriteLine(\"סעיף א, בדיקה 4: \" + Check(CountBounces(1000), 9));\nConsole.WriteLine(\"סעיף ב, בדיקה 1 (הדוגמה): \" + Check(SumHeights(20), 18));\nConsole.WriteLine(\"סעיף ב, בדיקה 2: \" + Check(SumHeights(100), 97));\nConsole.WriteLine(\"סעיף ב, בדיקה 3 (הכדור לא קופץ בכלל): \" + Check(SumHeights(1), 0));",
+      "expectedOutput": "סעיף א, בדיקה 1 (הדוגמה): נכון\nסעיף א, בדיקה 2 (הכדור לא קופץ בכלל): נכון\nסעיף א, בדיקה 3 (קפיצה אחת): נכון\nסעיף א, בדיקה 4: נכון\nסעיף ב, בדיקה 1 (הדוגמה): נכון\nסעיף ב, בדיקה 2: נכון\nסעיף ב, בדיקה 3 (הכדור לא קופץ בכלל): נכון"
+    },
+    "manual": true
+  }
+}
