@@ -392,6 +392,11 @@ final class BankProgress {
         }
     }
 
+    /** משהו השתנה בלי שהקובץ השתנה (שאלות של מחשב מעבדה שהזמן שלהן עבר) */
+    void touch() {
+        fire();
+    }
+
     private void fire() {
         List<Runnable> copy;
         synchronized (this) {

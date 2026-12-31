@@ -11,9 +11,9 @@ import java.util.Map;
  * העיגול הקטן על הכפתור "מאגר שאלות": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. לוחצים — המאגר נפתח, ובראש הרשימה
  * הכפתור של שיעורי הבית מוביל ישר לשאלה (BankHomework).
  *
- * ב-Eclipse הכפתור נבדק באותו תהליך (BankBadge). ב-Visual Studio, ב-IntelliJ וב-VS Code המאגר הוא תהליך נפרד: הם מפעילים כל כמה
- * דקות את HomeworkCheck, והתוצאה נכתבת ל-‎~/.dsviz/homework-badge.json‎: {"count": 2, "text": "..."} — גם חלון המאגר הפתוח מעדכן
- * את הקובץ (follow), ולכן העיגול נעלם מיד אחרי "שלח תשובה".
+ * ב-Eclipse הכפתור נבדק באותו תהליך (BankBadge). ב-Visual Studio, ב-IntelliJ וב-VS Code המאגר הוא תהליך נפרד: כל עוד הם פתוחים רץ
+ * לידם HomeworkCheck, והתוצאה נכתבת ל-‎~/.dsviz/homework-badge.json‎: {"count": 2, "text": "...", "until": ms} — גם חלון המאגר הפתוח
+ * מעדכן את הקובץ (follow), ולכן העיגול נעלם מיד אחרי "שלח תשובה". until — רק במחשב מעבדה: אחרי הרגע הזה אין עיגול (LabHomework).
  */
 final class HomeworkBadge {
     private HomeworkBadge() {}
@@ -47,6 +47,7 @@ final class HomeworkBadge {
             Map<String, Object> m = new LinkedHashMap<String, Object>();
             m.put("count", (double) count(h));
             m.put("text", text(h));
+            if (h != null && h.until() > 0) m.put("until", (double) h.until());
             byte[] now = Json.write(m).getBytes(StandardCharsets.UTF_8);
             File f = file();
             if (f.isFile() && java.util.Arrays.equals(Files.readAllBytes(f.toPath()), now)) return;
@@ -66,6 +67,7 @@ final class HomeworkBadge {
     /** חלון המאגר פתוח (תהליך נפרד): הקובץ מתעדכן מיד אחרי הגשה, אחרי בדיקה מול השרת, ואחרי כניסה / התנתקות */
     static void follow() {
         BankProgress.get().listen(HomeworkBadge::publish);
+        watch(() -> true);
         AccessGate.onChange(() -> {
             publish();
             Thread t = new Thread(() -> { BankSubmit.syncBadge(); publish(); }, "dsviz-homework-badge");
@@ -73,5 +75,33 @@ final class HomeworkBadge {
             t.start();
         });
         publish();
+    }
+
+    private static boolean watching;
+
+    /** המורה שלח — יודעים מיד (HomeworkLive); ובמחשב מעבדה, כשהזמן של השאלות עבר — גם הכפתור וגם חלון המאגר מתעדכנים */
+    static synchronized void watch(java.util.function.BooleanSupplier on) {
+        if (watching) return;
+        watching = true;
+        HomeworkLive.start(BankSubmit::syncBadge, on);
+        Thread t = new Thread(() -> {
+            String was = null;
+            while (true) {
+                try {
+                    Thread.sleep(3000);
+                    if (!"station".equals(Submit.mode())) { was = null; continue; }
+                    BankHomework h = BankHomework.current();
+                    String now = text(h) + "|" + (h == null ? 0 : h.sheets.size());
+                    if (was != null && !was.equals(now)) BankProgress.get().touch();
+                    was = now;
+                } catch (InterruptedException e) {
+                    return;
+                } catch (Throwable ignored) {
+                    // בפעם הבאה
+                }
+            }
+        }, "dsviz-homework-lab");
+        t.setDaemon(true);
+        t.start();
     }
 }

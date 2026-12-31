@@ -206,7 +206,7 @@ public class TeacherDeskIt {
         BankSubmit.resetGradesClock();
         BankSubmit.syncGrades();
         lh = BankHomework.current();
-        check("במחשב המעבדה: השאלה מסומנת \"הוגשה\"", lh != null && lh.pending().isEmpty());
+        check("במחשב המעבדה: הכול הוגש — השאלות יורדות מהמחשב", lh == null);
 
         // ---- המורה: רענון → רואה מי הגיש, פותח את הקוד, נותן ציון
         AccountIt.use(work, "pcT", "teacher");

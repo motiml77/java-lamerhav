@@ -123,6 +123,7 @@ final class BankVsWindow {
 
     static void open(String topic, String id) {
         Submit.flushAsync();   // הגשות שנשמרו במחשב כשלא היה אינטרנט — נשלחות עכשיו, ברקע
+        LabHomework.opened();   // מחשב מעבדה: פתחו — השאלות שהמורה שלח נשארות עד שמגישים
         if (current != null && current.frame.isDisplayable()) {
             current.frame.toFront();
             if (id != null) current.select(id);
@@ -190,6 +191,7 @@ final class BankVsWindow {
         hwHolder.add(hwButton, BorderLayout.CENTER);
         hwButton.addActionListener(e -> homeworkClicked());
         sideTop.add(hwHolder);
+        sideTop.add(refreshLink());
         final JTextField searchField = new HintField("חיפוש שאלה…");
         searchField.setAlignmentX(Component.RIGHT_ALIGNMENT);
         searchField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
@@ -290,6 +292,7 @@ final class BankVsWindow {
             /** המורה שלח באמצע השיעור, והמאגר כבר פתוח: כשחוזרים לחלון — בודקים שוב (לכל היותר פעם ב-30 שניות) */
             @Override
             public void windowActivated(WindowEvent e) {
+                LabHomework.opened();
                 BankSubmit.syncGradesLater();
             }
 
@@ -551,10 +554,44 @@ final class BankVsWindow {
         hwHolder.repaint();
     }
 
+    /** "רענון": התלמיד בודק עכשיו אם המורה שלח משהו (בדרך כלל זה מגיע לבד). רק לתלמיד של מורה ולמחשב מעבדה */
+    private JButton refreshLink() {
+        final JButton b = RtlDialog.link(BankSubmit.REFRESH);
+        b.putClientProperty("dsviz.id", "hw-refresh");
+        b.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        b.setVisible(BankSubmit.canRefresh());
+        b.addActionListener(e -> {
+            b.setEnabled(false);
+            b.setText(BankSubmit.REFRESHING);
+            new SwingWorker<String, Void>() {
+                @Override
+                protected String doInBackground() {
+                    return BankSubmit.refreshNow();
+                }
+
+                @Override
+                protected void done() {
+                    String said = "";
+                    try { said = get(); } catch (Exception x) { /* נשאר הכיתוב הרגיל */ }
+                    refreshHomework();
+                    rebuildTree();
+                    b.setText(said.isEmpty() ? BankSubmit.REFRESH : said);
+                    b.setEnabled(true);
+                    javax.swing.Timer t = new javax.swing.Timer(4000, x -> b.setText(BankSubmit.REFRESH));
+                    t.setRepeats(false);
+                    t.start();
+                }
+            }.execute();
+        });
+        AccessGate.onChange(() -> b.setVisible(BankSubmit.canRefresh()));
+        return b;
+    }
+
     /** שאלה אחת שעוד לא הוגשה — ישר לתרגיל שלה; אחרת (כמה, או שהכול הוגש) — הרשימה, ובחירה בה — ישר לתרגיל */
     void homeworkClicked() {
         BankHomework h = homework;
         if (h == null) return;
+        LabHomework.opened();
         List<BankHomework.Item> p = h.pending();
         if (p.size() == 1) goToExercise(p.get(0).bankId);
         else BankVsHomework.showList(hwButton, h, this::goToExercise);

@@ -55,7 +55,7 @@
             },
             {
                 "command": "dsviz.bankHomework",
-                "title": "מאגר תרגילים — המורה שלח שיעורי בית",
+                "title": "מאגר תרגילים",
                 "category": "מבני נתונים",
                 "icon": "media/bank-new.png"
             },

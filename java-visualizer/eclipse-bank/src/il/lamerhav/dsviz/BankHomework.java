@@ -32,7 +32,9 @@ final class BankHomework {
 
     /** שיעורי בית אחד (המורה יכול לתת כמה) */
     static final class Sheet {
-        String id = "", title = "", due = "";
+        String id = "", title = "", due = "", at = "";
+        /** מחשב מעבדה: מתי השאלות נעלמות מהמחשב (LabHomework); 0 — נשארות עד שמגישים */
+        long until;
         final List<Item> items = new ArrayList<Item>();
 
         /** עבר המועד (אחרי סוף יום ההגשה, שעון ישראל) */
@@ -97,7 +99,25 @@ final class BankHomework {
         } catch (Throwable e) {
             waiting = new LinkedHashSet<String>();
         }
-        return of(BankProgress.get(), t, student, System.currentTimeMillis(), waiting);
+        BankHomework h = of(BankProgress.get(), t, student, System.currentTimeMillis(), waiting);
+        return h != null && STATION.equals(student) ? h.lab() : h;
+    }
+
+    /** מחשב מעבדה: רק מה שנשלח לשיעור הזה ועוד לא הוגש (LabHomework). null — אין */
+    private BankHomework lab() {
+        for (java.util.Iterator<Sheet> i = sheets.iterator(); i.hasNext();) {
+            Sheet s = i.next();
+            s.until = s.allDone() ? 0 : LabHomework.until(s.id, s.at);
+            if (s.until == 0) i.remove();
+        }
+        return sheets.isEmpty() ? null : this;
+    }
+
+    /** מתי הנקודה נעלמת מעצמה (מחשב מעבדה), או 0 */
+    long until() {
+        long last = 0;
+        for (Sheet s : sheets) if (s.open()) last = Math.max(last, s.until);
+        return last;
     }
 
     static BankHomework of(BankProgress p, String teacher, long now, Set<String> waiting) {
@@ -121,6 +141,7 @@ final class BankHomework {
             Sheet s = new Sheet();
             s.id = Json.str(m.get("id"));
             s.title = Json.str(m.get("title"));
+            s.at = Json.str(m.get("at"));
             s.due = Json.str(m.get("due")).matches("\\d{4}-\\d{2}-\\d{2}") ? Json.str(m.get("due")) : "";
             for (Object io : Json.arr(m.get("items"))) {
                 Map<String, Object> im = Json.obj(io);

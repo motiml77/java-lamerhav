@@ -161,8 +161,14 @@ public final class AutomataIt {
             mixed = e.getMessage();   // 400 — השרת מסרב
         }
         check("שאלות של שתי התוכנות בשיעורי בית אחד → שגיאה (" + mixed + ")", mixed.contains("תוכנה אחת"));
+        api("GET", "/api/homework-check", null);
+        Thread.sleep(6500);   // המשגר מתחבר עד 5 שניות אחרי שהמחשב נהיה עמדה
         String hwSave = AccountIt.api("POST", "/v1/me/homework", tWeb, "{\"op\":\"save\",\"to\":\"stations\",\"items\":[\"dfa-even-a\"],\"title\":\"אס\\\"ד — שיעורי בית\"}");
         check("שיעורי בית של אס\"ד למחשבי המעבדה (" + hwSave + ")", hwSave.contains("\"ok\":true"));
+        long sentAt = System.currentTimeMillis();
+        boolean came = false;
+        while (!came && System.currentTimeMillis() - sentAt < 5000) { came = api("GET", "/api/homework-check", null).body.contains("dfa-even-a"); Thread.sleep(50); }
+        check("המשגר יודע מיד, בלי שהדף ביקש מהשרת (" + (System.currentTimeMillis() - sentAt) + " אלפיות שנייה)", came);
         Map<String, Object> ah = Json.obj(Json.parse(api("GET", "/api/access", null).body));
         check("המשגר: בעמדה אפשר להגיש (submit=station)", "station".equals(ah.get("submit")) && "מורה מודלים".equals(ah.get("submitTeacher")));
         Map<String, Object> hw = Json.obj(Json.parse(api("GET", "/api/homework", null).body));
@@ -180,7 +186,7 @@ public final class AutomataIt {
                 + "\"check\":{\"outputMatch\":true,\"output\":\"סעיף א': עבר בדיקה ✓\"}}");
         check("הגשה למורה מהעמדה דרך המשגר (" + sub.body + ")", sub.body.contains("\"ok\":true"));
         hw = Json.obj(Json.parse(api("GET", "/api/homework", null).body));
-        check("אחרי ההגשה: השאלה מסומנת 'הוגש'", Boolean.TRUE.equals(Json.obj(Json.arr(Json.obj(Json.arr(hw.get("homework")).get(0)).get("items")).get(0)).get("done")));
+        check("מחשב מעבדה, אחרי שהכול הוגש: שיעורי הבית יורדים מהמחשב (" + hw + ")", Boolean.TRUE.equals(hw.get("ok")) && Json.arr(hw.get("homework")).isEmpty());
         Map<String, Object> con = Json.obj(Json.parse(AccountIt.api("GET", "/v1/me/console", tWeb, null)));
         String conText = String.valueOf(con.get("homework")) + String.valueOf(con.get("stationWork"));
         check("אצל המורה: שיעורי הבית מסומנים app=automata, וההגשה של נועה כהן מהעמדה", conText.contains("app=automata") && conText.contains("נועה כהן"));

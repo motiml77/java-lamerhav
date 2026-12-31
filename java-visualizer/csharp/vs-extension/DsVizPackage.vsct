@@ -57,7 +57,8 @@
         <CommandFlag>DefaultInvisible</CommandFlag>
         <CommandFlag>DynamicVisibility</CommandFlag>
         <CommandFlag>IconAndText</CommandFlag>
-        <Strings><ButtonText>מאגר · שיעורי בית</ButtonText></Strings>
+        <!-- אותו שם; בסופו סימן כיוון שלא רואים, כדי שהקוד יבדיל בין השניים (HomeworkCaption) -->
+        <Strings><ButtonText>מאגר שאלות&#x200F;</ButtonText></Strings>
       </Button>
       <Button guid="guidDsVizCmdSet" id="CmdQuestion" priority="0x0350" type="Button">
         <Parent guid="guidDsVizCmdSet" id="DsVizToolbarGroup" />

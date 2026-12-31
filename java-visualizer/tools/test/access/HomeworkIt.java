@@ -301,6 +301,23 @@ public class HomeworkIt {
         check("רגוע — הלחיצה עדיין פותחת את הרשימה", popupShown() && BankVsHomework.listShown.size() == 6, BankVsHomework.listShown);
         ui(() -> { BankVsHomework.list.setVisible(false); return null; });
 
+        // ---------------------------------------------------------------- תלמיד עם מייל: בפתיחת התוכנה ופעם בחצי שעה (כאן 6 שניות)
+        java.io.File badge = new java.io.File(work, "student-watch/homework-badge.json");
+        System.setProperty("dsviz.studentPollMs", "6000");
+        Process watch = SubmitIt.homeworkWatch(badge, 1000);   // הזמן של מחשב מעבדה (שנייה) לא נוגע לתלמיד
+        System.clearProperty("dsviz.studentPollMs");
+        check("תלמיד: בפתיחה — הכול הוגש, בלי נקודה", SubmitIt.until(badge, "\"count\":0", 15000) >= 0, SubmitIt.text(badge));
+        Thread.sleep(1500);
+        String sent = AccountIt.api("POST", "/v1/me/homework", tt, "{\"op\":\"save\",\"to\":\"students\",\"items\":[\"classes-bus-route\"],\"title\":\"לבית\"}");
+        long took = SubmitIt.until(badge, "\"count\":1", 9000);
+        check("תלמיד: מה שנשלח באמצע מגיע בבדיקה הבאה, לא לפני (" + took + ")", took > 1000, SubmitIt.text(badge));
+        Thread.sleep(2500);
+        check("תלמיד: הנקודה נשארת עד שמגישים, בלי מגבלת זמן", SubmitIt.text(badge).contains("\"count\":1") && !SubmitIt.text(badge).contains("until"), SubmitIt.text(badge));
+        watch.getOutputStream().close();
+        check("התוכנה נסגרה — התהליך יצא", watch.waitFor(8, java.util.concurrent.TimeUnit.SECONDS), "");
+        watch.destroyForcibly();
+        AccountIt.api("POST", "/v1/me/homework", tt, "{\"op\":\"delete\",\"id\":\"" + Json.str(Json.obj(Json.parse(sent)).get("id")) + "\"}");
+
         // ---------------------------------------------------------------- שרת ישן / עזב / עמדה
         Map<String, Object> old = new LinkedHashMap<String, Object>();
         old.put("ok", Boolean.TRUE);

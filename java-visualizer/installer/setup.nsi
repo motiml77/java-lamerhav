@@ -488,6 +488,9 @@ Section "-core"
   Delete "$DESKTOP\מאגר תרגילים C#.lnk"
   Delete "$DESKTOP\השאלה — מאגר תרגילים C#.lnk"
   RMDir /r "$SMPROGRAMS\מבני נתונים"
+  File "/oname=$PLUGINSDIR\stop-homework.ps1" "stop-homework.ps1"
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$PLUGINSDIR\stop-homework.ps1"'
+  Pop $0
   Delete "$INSTDIR\*.vsix"
   Delete "$INSTDIR\il.lamerhav.dsviz_*.jar"
   Delete "$INSTDIR\dsviz.jar"
@@ -1131,6 +1134,10 @@ SectionEnd
 ; אסור להוסיף כאן (או ב-"-core", שרץ בכל התקנה ובכל עדכון /S /UPDATE) מחיקה של התיקיות האלה, או RMDir /r על $INSTDIR / ‎.dsviz‎ —
 ; tools/test/access/Golden.java סורק את installer/ ונכשל על שורה כזו.
 Section "Uninstall"
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\stop-homework.ps1" "stop-homework.ps1"
+  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$PLUGINSDIR\stop-homework.ps1"'
+  Pop $0
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DSVizUpdate"
   ; "מודלים חישוביים": סוגרים, מוחקים את הקבצים ואת הקיצורים. ‎automata-data‎ (העבודה שנשמרה בדף) נשאר — כמו תיקיות התרגילים
   ${If} ${FileExists} "$INSTDIR\automata.ps1"

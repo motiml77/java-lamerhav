@@ -236,6 +236,28 @@ public class SubmitIt {
         return p.exitValue() + " " + text(badge);
     }
 
+    /** התהליך שרץ ליד Visual Studio / IntelliJ / VS Code (HomeworkCheck watch); openMs — כמה זמן יש לפתוח במחשב מעבדה */
+    static Process homeworkWatch(File badge, long openMs) throws Exception {
+        List<String> cmd = new ArrayList<String>();
+        cmd.add(new File(System.getProperty("java.home"), "bin/java").getPath());
+        for (String k : System.getProperties().stringPropertyNames())
+            if (k.startsWith("dsviz.") && !k.equals("dsviz.bankProgress") && !k.equals("dsviz.badgeFile")) cmd.add("-D" + k + "=" + System.getProperty(k));
+        cmd.addAll(java.util.Arrays.asList("-Duser.home=" + System.getProperty("user.home"), "-Ddsviz.bankProgress=" + new File(badge.getParentFile(), "progress.json"),
+                "-Ddsviz.badgeFile=" + badge, "-Ddsviz.labFile=" + new File(badge.getParentFile(), "lab.json"), "-Ddsviz.labOpenMs=" + openMs, "-Xmx64m", "-XX:+UseSerialGC",
+                "-XX:TieredStopAtLevel=1", "-cp", System.getProperty("java.class.path"), "il.lamerhav.dsviz.HomeworkCheck", "cs", "watch"));
+        return new ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(ProcessBuilder.Redirect.INHERIT).start();
+    }
+
+    /** כמה מילישניות עד שהקובץ מכיל את הטקסט, או -1 */
+    static long until(File f, String has, long ms) throws Exception {
+        long from = System.currentTimeMillis();
+        while (System.currentTimeMillis() - from < ms) {
+            if (text(f).contains(has)) return System.currentTimeMillis() - from;
+            Thread.sleep(50);
+        }
+        return -1;
+    }
+
     static String text(File f) throws Exception {
         return f.isFile() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8) : "(אין קובץ)";
     }
@@ -540,7 +562,28 @@ public class SubmitIt {
                 && ui(() -> { BankProgress.get().forgetStamp(); return Json.str(BankProgress.get().homeworkData().get("stamp")).isEmpty(); }), "");
         GateUi.shots = shots;
         GateUi.shot(ui(() -> BankVsWindow.current.frame), "s10-lab-homework-in-bank");
+        // "רענון" בתוך המאגר: שואל את השרת עכשיו, וכותב מה יש
+        final javax.swing.JButton refresh = (javax.swing.JButton) ui(() -> byId(BankVsWindow.current.frame, "hw-refresh"));
+        check("בתוך המאגר: הכפתור 'רענון'", refresh != null && ui(() -> refresh.isShowing()), "");
+        BankProgress.get().clearHomework();
+        ui(() -> { refresh.doClick(); return null; });
+        String said = "";
+        for (long stop = System.currentTimeMillis() + 8000; System.currentTimeMillis() < stop && !said.contains("להגשה"); Thread.sleep(50)) said = ui(() -> refresh.getText());
+        check("לחיצה: השאלות מהמורה הגיעו", said.contains("להגשה") && ui(() -> BankVsWindow.current.homework != null), said);
         ui(() -> { BankVsWindow.current.frame.dispose(); return null; });
+        // מגיע מיד: התהליך שרץ ליד התוכנה מחזיק חיבור פתוח. מחשב מעבדה: לא פתחו בזמן (כאן 9 שניות במקום 5 דקות) — נעלם
+        File live = new File(work, "live/homework-badge.json");
+        Process watch = homeworkWatch(live, 9000);
+        check("התהליך עלה וכתב את מה שכבר נשלח", until(live, "\"until\"", 20000) >= 0, text(live));
+        int had = ((Number) json(text(live)).get("count")).intValue();
+        Thread.sleep(1500);
+        AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"to\":\"stations\",\"classId\":\"\",\"items\":[\"tree-count-sum\"],\"title\":\"עכשיו\",\"due\":\"\"}");
+        long took = until(live, "\"count\":" + (had + 1), 6000);
+        check("המורה שלח — הנקודה הופיעה תוך " + took + " אלפיות שנייה", took >= 0 && took < 3000, text(live));
+        check("לא פתחו את המאגר בזמן — הנקודה נעלמה לבד", until(live, "\"count\":0", 16000) >= 0, text(live));
+        watch.getOutputStream().close();
+        check("התוכנה נסגרה — התהליך יצא", watch.waitFor(8, java.util.concurrent.TimeUnit.SECONDS), "");
+        watch.destroyForcibly();
         // שרת ישן (בלי features: submit — למשל לפני שהשרת עודכן): אין כפתור שלא עובד; בדיקה מול שרת חדש מחזירה אותו
         File sf = new File(Account.stationFileForTest().split(" \\| ")[0]);
         Map<String, Object> saved = Account.load(sf);

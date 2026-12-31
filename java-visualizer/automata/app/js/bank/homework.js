@@ -95,23 +95,30 @@
 
     /** טוען מחדש מהשרת (כשנפתח המאגר, ואחרי הגשה) */
     async refresh(light) {
-      if (!this.client || !this.mode) return;
-      this.at = Date.now();
+      if (!this.client || !this.mode) return false;
       const r = await (light && this.client.homeworkCheck ? this.client.homeworkCheck() : this.client.homework());
+      const was = light && JSON.stringify([this.list, this.teacher]);
       if (r && r.ok) {
         const B = root.AutomataBank;
         this.list = (r.homework || []).map((h) => Object.assign({}, h, { items: (h.items || []).filter((it) => !B || B.question(it.bankId)) }))
           .filter((h) => h.items.length);
         if (r.teacher) this.teacher = r.teacher;
       }
-      this.emit();
+      if (!light || was !== JSON.stringify([this.list, this.teacher])) this.emit();
+      return !!(r && r.ok);
     },
 
-    /** כל כמה דקות, כשהחלון מול העיניים: המורה שלח משהו חדש? (העיגול על הכפתור "מאגר שאלות") */
-    watch(everyMs = 5 * 60 * 1000, tickMs = 30000) {
-      const tick = () => { if (!root.document.hidden && this.mode && Date.now() - (this.at || 0) >= everyMs) this.refresh(true); };
+    /** המורה שלח משהו חדש? (העיגול על "מאגר שאלות"). שואלים רק את התוכנה שבמחשב — אליה זה מגיע מהשרת מיד (HomeworkLive) */
+    watch(everyMs = 3000) {
+      const tick = () => { if (!root.document.hidden && this.mode) this.refresh(true); };
       root.document.addEventListener('visibilitychange', tick);
-      return setInterval(tick, tickMs);
+      return setInterval(tick, everyMs);
+    },
+
+    /** פתחו את המאגר: במחשב מעבדה, מה שהמורה שלח נשאר עד שמגישים (אחרת הוא נעלם אחרי כמה דקות — LabHomework) */
+    async opened() {
+      if (this.client && this.mode && this.client.homeworkOpened) await this.client.homeworkOpened();
+      return this.refresh();
     },
 
     /** השאלות שמחכות להגשה (כל שאלה פעם אחת) — עד שמגישים, גם אם המועד עבר: { n, text } */

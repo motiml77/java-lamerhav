@@ -115,6 +115,11 @@ async function main() {
         fs.writeFileSync(bf, JSON.stringify({ count: 0, text: '' }));
         await wait(300);
         check('badge-off', ctxKeys[ctxKeys.length - 1] === 'dsviz.homework=false' && view.badge === undefined && ran > 0, 'הוגש — העיגול נעלם', ctxKeys.join());
+        fs.writeFileSync(bf, JSON.stringify({ count: 1, text: 'מעבדה', until: Date.now() + 600 }));
+        await wait(300);
+        const lab = !!view.badge;
+        await wait(600);
+        check('badge-lab', lab && view.badge === undefined, 'מחשב מעבדה: הזמן עבר — העיגול נעלם לבד', JSON.stringify(view.badge));
         h.dispose();
         // התהליך האמיתי, בלי כניסה: כותב 0 ויוצא, בלי חלון
         const rh = path.join(W, 'hw real');

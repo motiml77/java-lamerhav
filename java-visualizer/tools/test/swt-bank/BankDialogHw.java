@@ -110,6 +110,12 @@ public class BankDialogHw {
         dlg.open();
         pump(800);
         Shell s = dlg.getShell();
+        check("'רענון' בתוך המאגר", dlg.refresh != null && dlg.refresh.isVisible() && dlg.refresh.getText().contains(BankSubmit.REFRESH), dlg.refresh);
+        shot(s, "e0-swt-refresh");
+        dlg.refresh.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+        check("לחיצה: 'בודק…', ואי אפשר ללחוץ שוב", dlg.refresh.getText().equals(BankSubmit.REFRESHING) && !dlg.refresh.getEnabled(), dlg.refresh.getText());
+        check("אין שרת — כתוב שאין חיבור", until(() -> dlg.refresh.getText().startsWith("אין חיבור"), 8000), dlg.refresh.getText());
+        check("ואחרי כמה שניות — שוב כפתור", until(() -> dlg.refresh.getEnabled() && dlg.refresh.getText().contains(BankSubmit.REFRESH), 7000), dlg.refresh.getText());
         check("בלי שיעורי בית: אין כפתור (החלון כמו תמיד)", !dlg.hwButton.getVisible() && dlg.hwShown.isEmpty() && dlg.homework == null, dlg.hwShown);
         dlg.select("stack", "");
         check("ובעץ — בלי תגית ש״ב", !String.join("\n", dlg.treeShown).contains(" hw"), dlg.treeShown);

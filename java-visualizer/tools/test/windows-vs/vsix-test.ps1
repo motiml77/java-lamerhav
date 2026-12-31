@@ -145,7 +145,7 @@ if ($ready) {
     Check 'toolbar-buttons' (@($names | Select-Object -Unique).Count -ge 3) 'בסרגל הכלים של DSViz נמצאו הכפתורים (תרגיל חדש / הוספת מבנה נתונים ...)' (($names | Select-Object -Unique) -join ' ; ')
     # הכפתור "מאגר שאלות": האם הוא באמת נראה (קיים, מופעל ולא מחוץ למסך) — לא רק שהשם קיים בעץ
     function BankState([string]$name = 'מאגר שאלות') {
-        $els = @(VsElements $p.Id | Where-Object { (ElName $_) -eq $name })
+        $els = @(VsElements $p.Id | Where-Object { [string]::Equals((ElName $_), $name, [StringComparison]::Ordinal) })
         if ($els.Count -eq 0) { return 'absent' }
         $c = $els[0].Current
         return ("present enabled={0} offscreen={1} rect={2}" -f $c.IsEnabled, $c.IsOffscreen, $c.BoundingRectangle)
@@ -203,7 +203,7 @@ if ($ready) {
         }
         return "no | $a | $b"
     }
-    $hwName = 'מאגר · שיעורי בית'
+    $hwName = 'מאגר שאלות' + [char]0x200F   # אותו שם, עם סימן שלא רואים (HomeworkCaption)
     $hwNone = BankState $hwName
     Check 'homework-hidden' (-not ($hwNone -match 'offscreen=False')) 'בלי שיעורי בית — אין כפתור עם עיגול' $hwNone
     $hwOn = BadgeWait '{"count":2,"text":"2"}' $hwName 'מאגר שאלות'

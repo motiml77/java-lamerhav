@@ -50,7 +50,8 @@ public final class BankActions {
             super.update(e);
             boolean on = HomeworkBadge.count() > 0;
             e.getPresentation().setIcon(on ? NEW : PLAIN);
-            e.getPresentation().setText(on ? TEXT + " — " + HomeworkBadge.text() : TEXT, false);
+            e.getPresentation().setText(TEXT, false);
+            e.getPresentation().setDescription(on ? HomeworkBadge.text() : null);
         }
     }
 

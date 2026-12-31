@@ -354,7 +354,7 @@ namespace DsViz.VsExtension
                 foreach (dynamic ctl in bar.Controls)
                 {
                     string cap = ctl.Caption;
-                    if (cap != null && cap.Contains(caption))
+                    if (cap != null && cap.Contains(caption) && cap.EndsWith(HomeworkMark, StringComparison.Ordinal) == caption.EndsWith(HomeworkMark, StringComparison.Ordinal))
                     {
                         if (ctl.Visible != on) ctl.Visible = on;
                         found = true;

@@ -14,19 +14,16 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
 /**
- * העיגול הקטן על הכפתור "מאגר תרגילים" בסרגל של Eclipse (HomeworkBadge): המורה שלח שאלות שעוד לא הוגשו. בדיקה קלה מול השרת כמה
- * שניות אחרי שנפתח Eclipse, אחרי כניסה, ואחר כך כל חמש דקות — רק כש-Eclipse הוא החלון הפעיל.
+ * העיגול הקטן על הכפתור "מאגר תרגילים" בסרגל של Eclipse (HomeworkBadge): המורה שלח שאלות שעוד לא הוגשו. מתי הוא מופיע —
+ * HomeworkLive (מהרגע ש-Eclipse נפתח), ונעלם כשהכול הוגש.
  */
 final class BankBadge {
     private BankBadge() {}
 
     static final String COMMAND = "il.lamerhav.dsviz.bank";
-    private static final int TICK_MS = 30000;
-    private static final long EVERY_MS = 5 * 60 * 1000L;
     static final String PLAIN_TIP = "מאגר תרגילים: בוחרים נושא ושאלה (קל / בינוני / קשה) — ונוצר תרגיל מוכן, עם הצעה לפתרון לכל סעיף";
     private static boolean started;
     private static volatile boolean checking;
-    private static volatile long checkedAt;
     /** מה שמוצג עכשיו ("" — בלי עיגול) */
     private static volatile String shown = "";
 
@@ -37,22 +34,13 @@ final class BankBadge {
         Display d = PlatformUI.getWorkbench().getDisplay();
         BankProgress.get().listen(BankBadge::refresh);
         AccessGate.onChange(() -> { refresh(); check(); });
-        d.asyncExec(() -> { refresh(); d.timerExec(4000, () -> { check(); tick(d); }); });
-    }
-
-    private static void tick(Display d) {
-        if (d.isDisposed()) return;
-        d.timerExec(TICK_MS, () -> {
-            if (d.getActiveShell() != null && System.currentTimeMillis() - checkedAt >= EVERY_MS) check();
-            tick(d);
-        });
+        d.asyncExec(() -> { refresh(); d.timerExec(4000, () -> HomeworkBadge.watch(Power::on)); });
     }
 
     /** מול השרת, ברקע */
     static void check() {
         if (checking || !Power.on()) return;
         checking = true;
-        checkedAt = System.currentTimeMillis();
         Thread t = new Thread(() -> {
             try {
                 BankSubmit.syncBadge();

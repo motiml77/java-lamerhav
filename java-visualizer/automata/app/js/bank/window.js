@@ -202,7 +202,7 @@
       this.render();
       const s = this.el.querySelector('#bk-search');
       if (s) s.focus();
-      if (root.BankHomework) root.BankHomework.refresh();   // מה שהמורה שלח מאז
+      if (root.BankHomework) root.BankHomework.opened();   // מה שהמורה שלח מאז
     }
     close() { if (this.el) { this.el.remove(); this.el = null; } }
     isOpen() { return !!this.el; }
@@ -221,7 +221,7 @@
       const p = this.progress, all = B.questions;
       const bar = (done, n) => '<span class="bk-bar"><i style="width:' + (n ? Math.round((100 * done) / n) : 0) + '%"></i></span>';
       const levels = B.LEVELS.map((l) => { const qs = all.filter((q) => q.level === l.id), d = p.doneCount(qs); return '<div class="bk-lv"><span class="bk-lv-t ' + l.id + '">' + l.title + '</span>' + bar(d, qs.length) + '<span class="bk-lv-n">' + d + '/' + qs.length + '</span></div>'; }).join('');
-      return '<div class="bk-side-head"><h2>מאגר שאלות</h2><p>מודלים חישוביים</p></div>' + this.homeworkHTML() +
+      return '<div class="bk-side-head"><h2>מאגר שאלות</h2><p>מודלים חישוביים</p></div>' + this.homeworkHTML() + this.refreshHTML() +
         '<div class="bk-progress"><div class="bk-pr-head"><b>ההתקדמות שלי</b><span>' + p.doneCount(all) + ' מתוך ' + all.length + '</span></div>' + levels + '</div>' +
         '<input type="search" id="bk-search" class="bk-search" placeholder="חיפוש שאלה..." aria-label="חיפוש שאלה" autocomplete="off">' +
         '<div class="bk-chips" role="group" aria-label="רמה">' + [{ id: '', title: 'הכול' }].concat(B.LEVELS).map((l) => '<button type="button" class="bk-chip' + (this.level === l.id ? ' on' : '') + '" data-bk-level="' + l.id + '">' + l.title + '</button>').join('') + '</div>' +
@@ -242,6 +242,20 @@
             return '<button type="button" class="bk-q bk-hw-q' + (this.selected === q.id ? ' sel' : '') + '" data-bk-q="' + q.id + '">' + dot(q.level) +
               '<span class="bk-qname">' + rtl(q.title) + '</span>' + st + '</button>';
           }).join('') + '</div>').join('') + '</div>';
+    }
+
+    /** "רענון": התלמיד בודק עכשיו אם המורה שלח משהו (בדרך כלל זה מגיע לבד). רק לתלמיד של מורה ולמחשב מעבדה */
+    refreshHTML() {
+      const H = root.BankHomework;
+      if (!H || !H.mode) return '';
+      return '<button type="button" class="bk-refresh" data-bk="refresh"' + (this.refreshSaid ? ' disabled' : '') + '>' + I.get('redo', 14) + esc(this.refreshSaid || 'שאלות מהמורה — רענון') + '</button>';
+    }
+    async refreshHomework() {
+      const say = (t) => { this.refreshSaid = t; if (this.el) this.render(); };
+      say('בודק מול השרת…');
+      const ok = await root.BankHomework.opened(), n = root.BankHomework.pending().n;
+      say(!ok ? 'אין חיבור לשרת — נסו שוב' : n === 0 ? 'אין שאלות חדשות מהמורה' : n === 1 ? 'שאלה אחת להגשה' : n + ' שאלות להגשה');
+      setTimeout(() => say(''), 4000);
     }
 
     treeHTML() {
@@ -293,6 +307,7 @@
       if (!b) return;
       const act = b.dataset.bk, sel = this.selected && B.question(this.selected);
       if (act === 'close') this.close();
+      else if (act === 'refresh') this.refreshHomework();
       else if (act === 'random') {
         const pool = B.questions.filter((x) => B.matches(x, this.search, this.level) && x.id !== this.selected);
         const pick = pool[Math.floor(Math.random() * pool.length)];

@@ -1,8 +1,8 @@
 'use strict';
 /**
- * העיגול הקטן על הכפתור "מאגר תרגילים": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. כשנפתח VS Code ואחר כך כל חמש דקות
- * (רק כשהחלון פעיל) רצה בדיקה שקטה — il.lamerhav.dsviz.HomeworkCheck, בלי חלון — והתוצאה נכתבת ל-~/.dsviz/homework-badge.json:
- * {"count":2,"text":"..."}. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה".
+ * העיגול הקטן על הכפתור "מאגר תרגילים": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. כל עוד VS Code פתוח רץ לידו, בלי חלון,
+ * il.lamerhav.dsviz.HomeworkCheck watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkLive), וכותב ל-~/.dsviz/homework-badge.json: {"count":2,"text":"...",
+ * "until":ms}. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה". until — רק במחשב מעבדה: אחרי הרגע הזה אין עיגול.
  *
  * מה מוצג: בכותרת העורך — הכפתור עם העיגול במקום הרגיל (המפתח dsviz.homework: שתי פקודות, כי אי אפשר להחליף סמל של פקודה), ועל הסמל
  * של DSViz בסרגל הצד — עיגול עם המספר (TreeView.badge).
@@ -14,7 +14,7 @@ const cp = require('child_process');
 
 const MAIN = 'il.lamerhav.dsviz.HomeworkCheck';
 const CONTEXT = 'dsviz.homework';
-const EVERY_MS = 5 * 60 * 1000;
+const EVERY_MS = 5 * 60 * 1000;   // התהליך יצא (אין תלמיד או מחשב מעבדה מחובר) — מנסים שוב אחרי זה
 
 const badgeFile = home => path.join(home || os.homedir(), '.dsviz', 'homework-badge.json');
 
@@ -22,7 +22,7 @@ const badgeFile = home => path.join(home || os.homedir(), '.dsviz', 'homework-ba
 function read(file) {
     try {
         const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-        const count = Math.max(0, Math.floor(Number(j.count) || 0));
+        const count = j.until && Date.now() > j.until ? 0 : Math.max(0, Math.floor(Number(j.count) || 0));
         return { count, text: count ? String(j.text || '') : '' };
     } catch (e) { return { count: 0, text: '' }; }
 }
@@ -50,17 +50,18 @@ function start(deps) {
         const env = Object.assign({}, process.env);
         delete env.JAVA_TOOL_OPTIONS;
         try {
-            const p = proc = cp.spawn(t.java, ['-Xmx96m', '-XX:TieredStopAtLevel=1', '-cp', t.cp.join(path.delimiter), MAIN, t.key],
-                { cwd: t.dir, env, stdio: 'ignore', windowsHide: true, timeout: 60000 });
+            const p = proc = cp.spawn(t.java, ['-Xmx64m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-cp', t.cp.join(path.delimiter), MAIN, t.key, 'watch'],
+                { cwd: t.dir, env, stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
             const done = () => { if (proc === p) proc = null; refresh(); };
+            if (p.stdin) p.stdin.on('error', () => { /* כבר יצא */ });   // הקלט נסגר כש-VS Code נסגר, והתהליך יוצא
             p.on('error', done);
             p.on('exit', done);
         } catch (e) { proc = null; }
     };
     const tick = () => {
         refresh();
-        const focused = !vscode.window.state || vscode.window.state.focused;
-        if (focused && Date.now() - last >= (deps.everyMs || EVERY_MS)) check();
+        if (proc && !deps.isOn()) proc.kill();   // DSViz כבוי
+        if (Date.now() - last >= (deps.everyMs || EVERY_MS)) check();
     };
     refresh();
     const timer = setInterval(tick, deps.tickMs || 3000);

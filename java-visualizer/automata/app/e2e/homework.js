@@ -42,6 +42,9 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   await step('במאגר: "שיעורי בית מהמורה רונית כהן" עם השאלה, ו"להגשה"', async () => {
     await p.click('[data-cmd=bank]');
     await p.waitForSelector('#bk-hw .bk-hw-q');
+    assert.ok(launcher.homeworkOpened > 0, 'התוכנה יודעת שפתחו את המאגר');
+    await p.click('[data-bk=refresh]');
+    await p.waitForFunction(() => /שאלה אחת להגשה/.test(document.querySelector('.bk-refresh').textContent));
     const t = await p.textContent('#bk-hw');
     assert.match(t, /שיעורי בית מהמורה רונית כהן/);
     assert.match(t, /מספר זוגי של a/);

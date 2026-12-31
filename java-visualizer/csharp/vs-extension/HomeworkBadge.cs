@@ -1,8 +1,8 @@
 using System;
 using System.ComponentModel.Design;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -12,15 +12,20 @@ using Microsoft.VisualStudio.Shell.Interop;
 namespace DsViz.VsExtension
 {
     /// <summary>
-    /// העיגול הקטן על "מאגר שאלות": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. בפתיחת Visual Studio ואחר כך כל חמש דקות (רק
-    /// כש-Visual Studio הוא החלון הפעיל) רצה בדיקה שקטה — il.lamerhav.dsviz.HomeworkCheck, בלי חלון — והתוצאה נכתבת ל-
-    /// %USERPROFILE%\.dsviz\homework-badge.json: {"count":2,"text":"..."}. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה".
+    /// העיגול הקטן על "מאגר שאלות": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. כל עוד Visual Studio פתוח רץ לידו, בלי חלון,
+    /// il.lamerhav.dsviz.HomeworkCheck watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkLive: מחשב מעבדה — מיד, תלמיד — פעם בחצי שעה), וכותב ל-%USERPROFILE%\.dsviz\homework-badge.json:
+    /// {"count":2,"text":"...","until":ms}. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה". until — רק במחשב מעבדה:
+    /// אחרי הרגע הזה אין עיגול.
     /// </summary>
     public sealed partial class DsVizPackage
     {
-        internal const string HomeworkCaption = "מאגר · שיעורי בית";
-        const int HomeworkTickMs = 30000;
+        /// <summary>סימן כיוון (RLM) שלא רואים: שני הכפתורים נקראים "מאגר שאלות"</summary>
+        internal const string HomeworkMark = "\u200F";
+        internal const string HomeworkCaption = "מאגר שאלות" + HomeworkMark;
+        const int HomeworkTickMs = 5000;
+        /// <summary>התהליך יצא (אין תלמיד או מחשב מעבדה מחובר): מנסים שוב אחרי זה</summary>
         static readonly TimeSpan HomeworkEvery = TimeSpan.FromMinutes(5);
+        Process _homeworkProc;
 
         /// <summary>כמה שאלות מחכות להגשה (מהקובץ)</summary>
         volatile int _homework;
@@ -67,7 +72,9 @@ namespace DsViz.VsExtension
             try
             {
                 if (!File.Exists(HomeworkFile)) return 0;
-                Match m = Regex.Match(File.ReadAllText(HomeworkFile, Encoding.UTF8), "\"count\"\\s*:\\s*(\\d+)");
+                string json = File.ReadAllText(HomeworkFile, Encoding.UTF8);
+                Match m = Regex.Match(json, "\"count\"\\s*:\\s*(\\d+)"), u = Regex.Match(json, "\"until\"\\s*:\\s*([0-9.eE+]+)");
+                if (u.Success && double.Parse(u.Groups[1].Value, CultureInfo.InvariantCulture) < DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) return 0;
                 return m.Success ? int.Parse(m.Groups[1].Value) : 0;
             }
             catch (Exception) { return 0; }
@@ -98,49 +105,51 @@ namespace DsViz.VsExtension
         async Task HomeworkLoopAsync()
         {
             DateTime last = DateTime.MinValue;
-            await Task.Delay(8000);
+            try { await Task.Delay(4000, DisposalToken); }
+            catch (OperationCanceledException) { return; }
             while (!DisposalToken.IsCancellationRequested)
             {
                 try
                 {
-                    if (Power.On && DateTime.UtcNow - last >= HomeworkEvery && (last == DateTime.MinValue || InFront()))
+                    if (!Power.On) StopHomeworkWatch();
+                    else if ((_homeworkProc == null || _homeworkProc.HasExited) && DateTime.UtcNow - last >= HomeworkEvery)
                     {
                         last = DateTime.UtcNow;
-                        RunHomeworkCheck();
+                        StartHomeworkWatch();
                     }
+                    if (HomeworkPending && ReadHomework() == 0) HomeworkChanged();   // במחשב מעבדה: הזמן עבר
                 }
-                catch (Exception ex) { SolutionHints.Log("homework check failed: " + ex.Message); }
+                catch (Exception ex) { SolutionHints.Log("homework watch failed: " + ex.Message); }
                 try { await Task.Delay(HomeworkTickMs, DisposalToken); }
-                catch (OperationCanceledException) { return; }
+                catch (OperationCanceledException) { break; }
             }
+            StopHomeworkWatch();
         }
 
-        /// <summary>java.exe בלי חלון (CreateNoWindow). מאגר ישן בלי המחלקה — יוצא מיד עם שגיאה, ולא קורה כלום (javaw היה מציג הודעה)</summary>
-        static void RunHomeworkCheck()
+        /// <summary>
+        /// java.exe בלי חלון (CreateNoWindow). הקלט שלו מחובר ל-Visual Studio: כש-Visual Studio נסגר (גם אם נפל) הוא יוצא לבד. מאגר ישן בלי
+        /// המחלקה — יוצא מיד עם שגיאה, ולא קורה כלום (javaw היה מציג הודעה)
+        /// </summary>
+        void StartHomeworkWatch()
         {
+            StopHomeworkWatch();
             if (!File.Exists(BankJar)) return;
             string java = Path.Combine(InstallDir, "jdk", "bin", "java.exe");
             if (!File.Exists(java)) return;
             // נתיבים יחסיים מתוך תיקיית ההתקנה — כמו ב-Teacher()
-            var psi = new ProcessStartInfo(DsVizTool.AsciiJava(java)) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = InstallDir };
-            psi.Arguments = "-Xmx96m -XX:TieredStopAtLevel=1 -cp \"" + BankJarRelative + ";dsviz.jar\" il.lamerhav.dsviz.HomeworkCheck cs";
-            using (Process p = Process.Start(psi))
-            {
-                if (p != null && !p.WaitForExit(60000)) p.Kill();
-            }
+            var psi = new ProcessStartInfo(DsVizTool.AsciiJava(java)) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, WorkingDirectory = InstallDir };
+            psi.Arguments = "-Xmx64m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp \"" + BankJarRelative + ";dsviz.jar\" il.lamerhav.dsviz.HomeworkCheck cs watch";
+            _homeworkProc = Process.Start(psi);
         }
 
-        [DllImport("user32.dll")]
-        static extern IntPtr GetForegroundWindow();
-
-        [DllImport("user32.dll")]
-        static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-
-        static bool InFront()
+        void StopHomeworkWatch()
         {
-            uint pid;
-            GetWindowThreadProcessId(GetForegroundWindow(), out pid);
-            using (Process me = Process.GetCurrentProcess()) return pid == (uint)me.Id;
+            Process p = _homeworkProc;
+            _homeworkProc = null;
+            if (p == null) return;
+            try { p.StandardInput.Close(); }
+            catch (Exception) { /* כבר יצא */ }
+            p.Dispose();
         }
     }
 }

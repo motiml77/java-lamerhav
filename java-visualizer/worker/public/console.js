@@ -563,7 +563,7 @@ function composer() {
   box.append(h('div', { class: 'hw-fields' },
     h('label', { class: 'hw-f' }, h('span', null, 'למי'), h('div', { class: 'seg', role: 'tablist', 'aria-label': 'למי לשלוח', id: 'hw-to' },
       toBtn('students', `תלמידים (${data.students.filter(x => !x.left).length})`, 'התלמידים שהצטרפו אליך בקוד המורה — רואים את שיעורי הבית בכל מחשב שבו הם מחוברים'),
-      toBtn('stations', `מחשבי המעבדה (${data.stations.length})`, 'עמדות המחשב שלך — מי שיושב ליד המחשב רואה את השאלות, ומגיש עם השם שלו. ההגשות נשמרות עד סוף היום')))));
+      toBtn('stations', `מחשבי המעבדה (${data.stations.length})`, 'עמדות המחשב שלך — מי שיושב ליד המחשב רואה את השאלות, ומגיש עם השם שלו. השאלות מופיעות במחשבים מיד. מחשב שלא פתחו בו את המאגר תוך 5 דקות — הן יורדות ממנו, ואפשר לשלוח שוב. ההגשות נשמרות עד סוף היום')))));
   box.append(h('div', { class: 'hw-fields' },
     ed.to === 'stations' ? null : h('label', { class: 'hw-f' }, h('span', null, 'לכיתה'), cls),
     h('label', { class: 'hw-f' }, h('span', null, 'להגשה עד'), due),

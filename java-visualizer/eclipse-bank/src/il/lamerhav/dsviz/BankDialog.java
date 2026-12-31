@@ -67,6 +67,7 @@ public class BankDialog extends Dialog {
     private Composite tree, previewBody;
     private Canvas stats;
     private Label status;
+    org.eclipse.swt.widgets.Link refresh;   // "רענון" (לבדיקות)
     private Combo projectCombo;
     private Look.Round createButton, copyButton;
     private Composite buttons;
@@ -193,6 +194,7 @@ public class BankDialog extends Dialog {
         hwButton.addListener(SWT.MouseExit, e -> { hwHover = false; hwButton.redraw(); });
         hwButton.addListener(SWT.MouseUp, e -> { if (e.button == 1) homeworkClicked(); });
         refreshHomework(false);
+        refreshLink(side);
 
         Look.HintText searchBox = new Look.HintText(side, SWT.SINGLE | SWT.BORDER | SWT.RIGHT_TO_LEFT | SWT.SEARCH);
         searchBox.setHint("🔍  חיפוש שאלה…");
@@ -264,10 +266,11 @@ public class BankDialog extends Dialog {
         showPreview(selected);
         // הציונים ושיעורי הבית מהמורה — ברקע; הכפתור מתעדכן כשהתשובה מגיעה (BankProgress מודיע)
         try {
+            LabHomework.opened();   // מחשב מעבדה: פתחו — השאלות שהמורה שלח נשארות עד שמגישים
             Submit.flushAsync();   // הגשות שנשמרו במחשב כשלא היה אינטרנט — נשלחות עכשיו, ברקע
             BankSubmit.syncGradesLater();
             // המורה שלח באמצע השיעור, והמאגר כבר פתוח: כשחוזרים לחלון — בודקים שוב (לכל היותר פעם ב-30 שניות)
-            getShell().addListener(SWT.Activate, e -> BankSubmit.syncGradesLater());
+            getShell().addListener(SWT.Activate, e -> { LabHomework.opened(); BankSubmit.syncGradesLater(); });
         } catch (Throwable ignored) { /* בלי הכניסה — בלי שיעורי בית */ }
         // החלון חוזר (מוצג / לא ממוזער) — ההילה ממשיכה; אחרי שהשינוי נכנס (האירוע נשלח לפני שהחלון באמת מוצג)
         getShell().addListener(SWT.Deiconify, e -> d.asyncExec(this::hwAnimate));
@@ -565,10 +568,43 @@ public class BankDialog extends Dialog {
         return homework == null || !homework.has(id) ? 0 : homework.isPending(id) ? 2 : 1;
     }
 
+    /** "רענון": התלמיד בודק עכשיו אם המורה שלח משהו (בדרך כלל זה מגיע לבד). רק לתלמיד של מורה ולמחשב מעבדה */
+    private void refreshLink(Composite side) {
+        if (!BankSubmit.canRefresh()) return;
+        final org.eclipse.swt.widgets.Link b = refresh = new org.eclipse.swt.widgets.Link(side, SWT.NONE);
+        b.setBackground(Look.color(side.getDisplay(), Look.CARD));
+        b.setData("dsviz.id", "hw-refresh");
+        b.setText("<a>" + BankSubmit.REFRESH + "</a>");
+        b.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+        final Display d = b.getDisplay();
+        b.addListener(SWT.Selection, e -> {
+            b.setEnabled(false);
+            b.setText(BankSubmit.REFRESHING);
+            Thread t = new Thread(() -> {
+                final String said = BankSubmit.refreshNow();
+                if (d.isDisposed()) return;
+                d.asyncExec(() -> {
+                    if (b.isDisposed()) return;
+                    refreshHomework(true);
+                    rebuildTree();
+                    b.setText(said);
+                    d.timerExec(4000, () -> {
+                        if (b.isDisposed()) return;
+                        b.setText("<a>" + BankSubmit.REFRESH + "</a>");
+                        b.setEnabled(true);
+                    });
+                });
+            }, "dsviz-homework-refresh");
+            t.setDaemon(true);
+            t.start();
+        });
+    }
+
     /** שאלה אחת שעוד לא הוגשה — ישר לתרגיל שלה; אחרת (כמה, או שהכול הוגש) — הרשימה, ובחירה בה — ישר לתרגיל */
     void homeworkClicked() {
         BankHomework h = homework;
         if (h == null) return;
+        LabHomework.opened();
         List<BankHomework.Item> p = h.pending();
         if (p.size() == 1) { pickHomework(p.get(0).bankId); return; }
         if (hwMenu != null && !hwMenu.isDisposed()) hwMenu.dispose();

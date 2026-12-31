@@ -109,6 +109,7 @@ public final class AutomataLauncher {
             openWindow(url);
         }
         AccessWatch.listen(this::broadcast);
+        HomeworkLive.start(() -> homework(true), () -> true);   // המורה שלח — יודעים מיד
         Thread refresh = new Thread(() -> {   // בדיקה אחת מול השרת בהפעלה (כמו Eclipse): מורה שהושבת / כניסה שבוטלה
             try {
                 offline = "offline".equals(Account.refresh().status);
@@ -420,8 +421,12 @@ public final class AutomataLauncher {
             case "GET /api/homework":
                 json(out, 200, homework(false));
                 return;
-            case "GET /api/homework-check":   // הבדיקה הקלה של העיגול על "מאגר שאלות", כל כמה דקות
-                json(out, 200, homework(true));
+            case "POST /api/homework-opened":   // פתחו את המאגר: במחשב מעבדה השאלות שהמורה שלח נשארות (LabHomework)
+                LabHomework.opened();
+                json(out, 200, map("ok", true));
+                return;
+            case "GET /api/homework-check":   // העיגול על "מאגר שאלות": מה שכבר ידוע במחשב (HomeworkLive), בלי לשאול את השרת
+                json(out, 200, homeworkNow());
                 return;
             case "POST /api/submit":
                 json(out, 200, submit(body));
@@ -487,12 +492,33 @@ public final class AutomataLauncher {
         if (mode.isEmpty()) return map("ok", true, "mode", "", "teacher", "", "homework", new ArrayList<Object>());
         String stamp = light && lastHomework != null && System.currentTimeMillis() - homeworkAt < 60 * 60 * 1000L ? homeworkStamp : "";
         Account.Result r = "station".equals(mode) ? Account.stationHomework(stamp) : Account.studentWork(stamp);
-        if (r.ok() && Boolean.TRUE.equals(r.body.get("same")) && lastHomework != null) return lastHomework;
+        if (r.ok() && Boolean.TRUE.equals(r.body.get("same")) && lastHomework != null) return shown(lastHomework);
         if (!r.ok()) return map("ok", false, "mode", mode, "status", r.status, "message", r.message, "homework", new ArrayList<Object>());
         lastHomework = map("ok", true, "mode", mode, "teacher", Submit.teacher(), "homework", r.body.get("homework") == null ? new ArrayList<Object>() : r.body.get("homework"));
         homeworkStamp = Json.str(r.body.get("stamp"));
         homeworkAt = System.currentTimeMillis();
-        return lastHomework;
+        return shown(lastHomework);
+    }
+
+    /** מה שידוע עכשיו (HomeworkLive מעדכן ברגע שהמורה שולח). הדף שואל כל כמה שניות — רק את המחשב */
+    private synchronized Map<String, Object> homeworkNow() {
+        String mode = Submit.mode();
+        return lastHomework != null && mode.equals(lastHomework.get("mode")) && Submit.teacher().equals(lastHomework.get("teacher")) ? shown(lastHomework) : homework(false);
+    }
+
+    /** מחשב מעבדה: רק מה שנשלח לשיעור הזה ועוד לא הוגש (LabHomework) */
+    private static Map<String, Object> shown(Map<String, Object> all) {
+        if (!"station".equals(all.get("mode"))) return all;
+        List<Object> now = new ArrayList<Object>();
+        for (Object o : Json.arr(all.get("homework"))) {
+            Map<String, Object> h = Json.obj(o);
+            boolean open = false;
+            for (Object i : Json.arr(h.get("items"))) if (!Boolean.TRUE.equals(Json.obj(i).get("done"))) open = true;
+            if (open && LabHomework.until(Json.str(h.get("id")), Json.str(h.get("at"))) > 0) now.add(h);
+        }
+        Map<String, Object> m = new java.util.LinkedHashMap<String, Object>(all);
+        m.put("homework", now);
+        return m;
     }
 
     /**

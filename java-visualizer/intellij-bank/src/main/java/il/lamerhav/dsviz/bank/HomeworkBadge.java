@@ -18,20 +18,23 @@ import il.lamerhav.dsviz.intellij.Dsviz;
 import il.lamerhav.dsviz.intellij.JdkFinder;
 
 /**
- * העיגול הקטן על הכפתור "מאגר תרגילים": המורה שלח שאלות שעוד לא הוגשו. כשפרויקט נפתח ואחר כך כל חמש דקות (רק כש-IntelliJ הוא החלון
- * הפעיל) רצה בדיקה שקטה — il.lamerhav.dsviz.HomeworkCheck בתהליך נפרד — והתוצאה נקראת מ-‎~/.dsviz/homework-badge.json‎. גם חלון
- * המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה".
+ * העיגול הקטן על הכפתור "מאגר תרגילים": המורה שלח שאלות שעוד לא הוגשו. כל עוד IntelliJ פתוח רץ לידו, בלי חלון, il.lamerhav.dsviz.HomeworkCheck
+ * watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkLive), והתוצאה נקראת מ-‎~/.dsviz/homework-badge.json‎. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי
+ * "שלח תשובה". until בקובץ — רק במחשב מעבדה: אחרי הרגע הזה אין עיגול.
  */
 public final class HomeworkBadge implements StartupActivity.DumbAware {
     static final String MAIN = "il.lamerhav.dsviz.HomeworkCheck";
+    /** התהליך יצא (אין תלמיד או מחשב מעבדה מחובר) — מנסים שוב אחרי זה */
     private static final long EVERY_MS = 5 * 60 * 1000L;
-    private static final AtomicBoolean STARTED = new AtomicBoolean(), RUNNING = new AtomicBoolean();
+    private static final AtomicBoolean STARTED = new AtomicBoolean();
+    private static Process process;
+    private static volatile double until;
     private static volatile long checkedAt, fileAt = -1;
     private static volatile int count;
     private static volatile String text = "";
 
     static int count() {
-        return count;
+        return until > 0 && System.currentTimeMillis() > until ? 0 : count;
     }
 
     /** "שיעורי בית מהמורה דנה כהן: 2 שאלות להגשה" */
@@ -52,7 +55,10 @@ public final class HomeworkBadge implements StartupActivity.DumbAware {
     private static void tick() {
         try {
             read();
-            if (Dsviz.on() && System.currentTimeMillis() - checkedAt >= EVERY_MS && ApplicationManager.getApplication().isActive()) check();
+            boolean on = Dsviz.on(), alive = process != null && process.isAlive();
+            if (alive && !on) process.destroy();
+            if (on && !alive && System.currentTimeMillis() - checkedAt >= EVERY_MS) watch();
+            if (until > 0 && System.currentTimeMillis() > until) { until = 0; count = 0; text = ""; ActivityTracker.getInstance().inc(); }
         } catch (Throwable ignored) {
             // בפעם הבאה
         }
@@ -73,23 +79,18 @@ public final class HomeworkBadge implements StartupActivity.DumbAware {
         Matcher n = Pattern.compile("\"count\"\\s*:\\s*(\\d+)").matcher(json), t = Pattern.compile("\"text\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         text = t.find() ? t.group(1).replaceAll("\\\\(.)", "$1") : "";
         count = n.find() ? Integer.parseInt(n.group(1)) : 0;
+        Matcher u = Pattern.compile("\"until\"\\s*:\\s*([0-9.eE+]+)").matcher(json);
+        until = u.find() ? Double.parseDouble(u.group(1)) : 0;
     }
 
-    /** הבדיקה מול השרת — תהליך קצר, בלי חלון */
-    private static void check() throws Exception {
+    /** בלי חלון. הקלט שלו נשאר מחובר ל-IntelliJ: כש-IntelliJ נסגר (גם אם נפל) הוא יוצא לבד */
+    private static void watch() throws Exception {
+        checkedAt = System.currentTimeMillis();
         File lib = BankLauncher.libJar(), bank = BankLauncher.bankJar();
         JdkFinder.Found jdk = JdkFinder.find(null, 0);
-        checkedAt = System.currentTimeMillis();
-        if (lib == null || bank == null || jdk == null || !RUNNING.compareAndSet(false, true)) return;
-        try {
-            Process p = new ProcessBuilder(jdk.java(), "-Xmx96m", "-XX:TieredStopAtLevel=1", "-Dfile.encoding=UTF-8", "-cp",
-                    lib.getPath() + File.pathSeparator + bank.getPath(), MAIN, "ij")
-                    .redirectErrorStream(true).redirectOutput(new File(System.getProperty("java.io.tmpdir"), "dsviz-homework-ij.log")).start();
-            p.getOutputStream().close();
-            if (!p.waitFor(60, TimeUnit.SECONDS)) p.destroyForcibly();
-        } finally {
-            RUNNING.set(false);
-        }
-        read();
+        if (lib == null || bank == null || jdk == null) return;
+        process = new ProcessBuilder(jdk.java(), "-Xmx64m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-Dfile.encoding=UTF-8", "-cp",
+                lib.getPath() + File.pathSeparator + bank.getPath(), MAIN, "ij", "watch")
+                .redirectErrorStream(true).redirectOutput(new File(System.getProperty("java.io.tmpdir"), "dsviz-homework-ij.log")).start();
     }
 }

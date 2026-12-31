@@ -1525,6 +1525,22 @@ public final class Account {
         return post("/v1/station/homework", stampBody(stamp), headersOf(true));
     }
 
+    /** מחשב מעבדה: החיבור שנשאר פתוח, "המורה שלח שאלות" (HomeworkLive). beatMs — כמה זמן בלי שום שורה נחשב ניתוק */
+    static HttpURLConnection openLive(int beatMs) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(serverUrl() + "/v1/access/live").openConnection();
+        OsTrust.apply(c);
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(beatMs);
+        c.setRequestMethod("POST");
+        c.setRequestProperty("Accept", "text/event-stream");
+        c.setRequestProperty("User-Agent", client.get());
+        for (Map.Entry<String, String> h : headersOf(true).entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
+        c.setDoOutput(true);
+        c.setFixedLengthStreamingMode(0);
+        c.getOutputStream().close();
+        return c;
+    }
+
     /** פותח את עמדת הניהול של המורה בדפדפן */
     public static void openManagement() {
         String u = managementUrl();

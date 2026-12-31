@@ -71,6 +71,9 @@ function start(opts) {
           case 'POST /api/pay-check':   // בדיקה מול השרת: opts.payCheck(m) יכול לשנות את המצב (התשלום עבר)
             if (opts.payCheck) opts.payCheck(m);
             return json(res, 200, m.access);
+          case 'POST /api/homework-opened':
+            m.homeworkOpened = (m.homeworkOpened || 0) + 1;
+            return json(res, 200, { ok: true });
           case 'GET /api/homework-check':
           case 'GET /api/homework':   // שיעורי הבית (opts.homework), כמו AutomataLauncher.homework()
             return json(res, 200, { ok: true, mode: m.access.submit || '', teacher: m.access.submitTeacher || '', homework: m.homework || [] });

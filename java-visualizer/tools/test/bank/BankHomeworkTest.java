@@ -172,8 +172,25 @@ public final class BankHomeworkTest {
         check(HomeworkBadge.count(BankHomework.current()) == 0, "אחרי ההגשה — העיגול נעלם");
         BankHomework.teacherForTest = null;
 
+        // מחשב מעבדה: 5 דקות לפתוח, ואחרי שפתחו — עד שמגישים, ולכל היותר שיעור כפול; שליחה חוזרת מתחילה מהתחלה
+        java.io.File lab = java.io.File.createTempFile("lab", ".json");
+        System.setProperty("dsviz.labFile", lab.getPath());
+        long t = System.currentTimeMillis(), min = 60000;
+        lab(lab, "a@1", t - 4 * min, 0); check(LabHomework.until("a", "1") > 0, "מעבדה: אחרי 4 דקות — עוד מוצג");
+        lab(lab, "a@1", t - 6 * min, 0); check(LabHomework.until("a", "1") == 0, "מעבדה: 6 דקות בלי שפתחו — נעלם");
+        LabHomework.until("a", "2"); check(LabHomework.until("a", "2") > t + 4 * min, "המורה שלח שוב — מופיע מחדש");
+        lab(lab, "a@1", t - 6 * min, 0); LabHomework.opened(); check(LabHomework.until("a", "1") == 0, "פתיחה אחרי שנעלם — לא מחזירה (תלמידים אחרים)");
+        lab(lab, "a@1", t - 4 * min, 0); LabHomework.opened(); check(LabHomework.until("a", "1") > t + 80 * min, "פתחו בזמן — נשאר");
+        lab(lab, "a@1", t - 60 * min, t - 58 * min); check(LabHomework.until("a", "1") > 0, "פתחו, ועברה שעה — עוד מוצג");
+        lab(lab, "a@1", t - 100 * min, t - 98 * min); check(LabHomework.until("a", "1") == 0, "השיעור נגמר — נעלם");
+        lab.delete();
+
         System.out.println(fails == 0 ? "שיעורי בית (הלוגיקה): " + oks + " בדיקות תקינות" : "שיעורי בית: " + fails + " בעיות");
         System.exit(fails == 0 ? 0 : 1);
+    }
+
+    private static void lab(java.io.File f, String key, long seen, long opened) throws Exception {
+        java.nio.file.Files.write(f.toPath(), ("{\"" + key + "\":{\"seen\":" + seen + (opened > 0 ? ",\"opened\":" + opened : "") + "}}").getBytes("UTF-8"));
     }
 
     private static void check(boolean ok, String what) {

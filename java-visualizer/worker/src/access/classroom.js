@@ -32,6 +32,7 @@ import { db, timeId } from './firestore.js';
 import { ASSETS } from './assets.gen.js';
 import { sha256Hex, normalizeCode } from './crypto.js';
 import { webUser, readJson, log, settings, resolveToken, badCodeLimit, phoneNorm, teacherUnpaid } from './index.js';
+import { listen, notify } from './live.js';
 import { WAIT } from './alerts.js';
 
 const nowIso = () => new Date().toISOString();
@@ -721,7 +722,7 @@ async function classOp(request, env) {
       for (const h of homework) w.remove('homework/' + h._id);
       w.remove('classes/' + c._id);
     });
-    if (homework.length) await touchHomework(store, u.email);
+    if (homework.length) await touchHomework(env, u.email);
     await log(store, u.email, 'class.delete', c.name, 'הכיתה נמחקה עם התלמידים וההגשות שלהם' + (homework.length ? ` ועם ${homework.length} שיעורי בית` : ''));
     return { ok: true, done: true, removed };
   }
@@ -894,9 +895,19 @@ async function sameStamp(request, stamp) {
   return !!b && b.stamp === stamp;
 }
 
-/** שיעורי הבית של המורה השתנו (homeworkStamp). נכשל — לא מפיל את הפעולה: התוכנות עושות בדיקה מלאה פעם בשעה */
-async function touchHomework(store, teacher) {
-  await store.merge('teachers/' + teacher, { homeworkAt: nowIso() }).catch(() => {});
+/** שיעורי הבית של המורה השתנו: החותמת (homeworkStamp), והודעה מיידית לתוכנות הפתוחות (live.js). נכשל — לא מפיל את הפעולה */
+async function touchHomework(env, teacher) {
+  await db(env).merge('teachers/' + teacher, { homeworkAt: nowIso() }).catch(() => {});
+  await notify(env, teacher);
+}
+
+/** החיבור הפתוח של מחשב מעבדה: "המורה שלח" מגיע מיד (live.js). תלמיד עם מייל בודק בפתיחה, פעם בחצי שעה וב"רענון" */
+export async function live(request, env) {
+  const r = await pluginUser(request, env);
+  if (r.kind !== 'station' || !r.station) throw new Fail(403, 'station', 'הפעולה הזו לעמדת מחשב של כיתה.');
+  const res = await listen(env, r.station.teacher);
+  if (!res) throw new Fail(503, 'live', 'אין כרגע חיבור מיידי.');
+  return res;
 }
 
 // ------------------------------------------------------------------ שיעורי בית
@@ -994,7 +1005,7 @@ async function homeworkOp(request, env) {
   if (b.op === 'delete') {
     const h = await mine();
     await store.remove('homework/' + id);
-    await touchHomework(store, u.email);
+    await touchHomework(env, u.email);
     await log(store, u.email, 'homework.delete', homeworkTitle(h), `${(h.items || []).length} שאלות`);
     return { ok: true };
   }
@@ -1022,14 +1033,14 @@ async function homeworkOp(request, env) {
   if (id) {
     await mine();
     await store.update('homework/' + id, { to, classId, items, title, due, app, updatedAt: at });
-    await touchHomework(store, u.email);
+    await touchHomework(env, u.email);
     return { ok: true, id };
   }
   const all = await store.query('homework', { where: [['teacher', '==', u.email]] });
   if (all.length >= HW_MAX) throw new Fail(400, 'limit', `אפשר לשמור עד ${HW_MAX} שיעורי בית. מוחקים שיעורי בית ישנים (ההגשות והציונים נשארים) — ואז יוצרים חדשים.`);
   const nid = timeId();
   await store.set('homework/' + nid, { teacher: u.email, to, classId, items, title, due, app, createdAt: at, updatedAt: at });
-  await touchHomework(store, u.email);
+  await touchHomework(env, u.email);
   await log(store, u.email, 'homework.create', title || 'שיעורי בית', `${items.length} שאלות` + (to === 'stations' ? ' · למחשבי המעבדה' : classId ? '' : ' · לכל התלמידים'));
   return { ok: true, id: nid };
 }
@@ -1190,8 +1201,15 @@ function hwTo(h) {
 }
 
 /**
+ * מחשב מעבדה: כל שיעור יושבים בו תלמידים אחרים. התוכנה מציגה שאלות שנשלחו רק אם פותחים אותן תוך כמה דקות (LabHomework — נשמר במחשב,
+ * לפי "at"); כאן — שמחשב שהיה כבוי, או שחוזר למצב הקודם בכל הדלקה, לא יקבל שאלות ישנות. שלושה ימים: שולחים גם לפני סוף שבוע
+ */
+const LAB_DAYS = 3;
+const recent = h => Date.now() - Date.parse(h.updatedAt || h.createdAt || '') < LAB_DAYS * 86400000;
+
+/**
  * עמדת מחשב (מחשב במעבדה שמחובר בקוד המורה): שיעורי הבית שהמורה שלה שלח למחשבי המעבדה, מהחדש לישן. "הוגשה" — יש מהעמדה הזו הגשה
- * של אותה שאלה שעוד לא נמחקה (הגשות מעמדה נשמרות עד סוף היום). הנוסח — מהעותק של המאגר בשרת
+ * של אותה שאלה מאז שהמורה שלח (ולא של הכיתה הקודמת שישבה כאן היום, כשאותה שאלה נשלחת שוב), שעוד לא נמחקה (סוף היום). הנוסח — מהעותק של המאגר בשרת
  */
 async function stationHomework(request, env) {
   const r = await pluginUser(request, env);
@@ -1207,15 +1225,16 @@ async function stationHomework(request, env) {
     store.query('submissions', { where: [['teacher', '==', teacher], ['station', '==', r.station.id]] }),
   ]);
   const done = new Map();
-  for (const x of subs) if (!expired(x) && x.exercise && x.exercise.bankId && !done.has(x.exercise.bankId)) done.set(x.exercise.bankId, x.createdAt || '');
+  for (const x of subs) if (!expired(x) && x.exercise && x.exercise.bankId && String(x.createdAt || '') > (done.get(x.exercise.bankId) || '')) done.set(x.exercise.bankId, x.createdAt);
+  const sentAt = h => h.updatedAt || h.createdAt || '', doneAt = (id, h) => (done.get(id) || '') >= sentAt(h) ? done.get(id) || '' : '';
   const bank = bankIndex();
   return {
     ok: true, stamp, teacher: { name: (t && t.name) || '', school: (t && t.school) || '' },
-    homework: list.filter(h => hwTo(h) === 'stations' && hwApp(h) === askingApp(request)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(h => ({
-      id: h._id, title: homeworkTitle(h), due: h.due || '', app: hwApp(h),
+    homework: list.filter(h => hwTo(h) === 'stations' && hwApp(h) === askingApp(request) && recent(h)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(h => ({
+      id: h._id, title: homeworkTitle(h), due: h.due || '', app: hwApp(h), at: sentAt(h),
       items: (Array.isArray(h.items) ? h.items : []).map(id => {
-        const q = bank.get(id) || { title: id, topic: '', level: '' };
-        return { bankId: id, title: q.title, topic: q.topic, level: q.level, done: done.has(id), at: done.get(id) || '', grade: null };
+        const q = bank.get(id) || { title: id, topic: '', level: '' }, at = doneAt(id, h);
+        return { bankId: id, title: q.title, topic: q.topic, level: q.level, done: !!at, at, grade: null };
       }),
     })),
   };

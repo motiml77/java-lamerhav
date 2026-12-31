@@ -166,9 +166,14 @@ export const DSVizAccess = {
     return call('GET', '/api/homework');
   },
 
-  /** אותה תשובה, בבדיקה קלה (כל כמה דקות, לעיגול על "מאגר שאלות"): השרת קורא את שיעורי הבית רק אם המורה שינה משהו */
+  /** אותה תשובה, ממה שכבר ידוע במחשב (כל כמה שניות, לעיגול על "מאגר שאלות") — בלי לשאול את השרת */
   async homeworkCheck() {
     return call('GET', '/api/homework-check');
+  },
+
+  /** פתחו את המאגר: במחשב מעבדה, השאלות שהמורה שלח נשארות עד שמגישים (אחרת הן נעלמות אחרי כמה דקות) */
+  async homeworkOpened() {
+    return call('POST', '/api/homework-opened', {});
   },
 
   /** "שלח תשובה": { bankId, title, topic, level, who, files: { 'שם.txt': 'תוכן' }, main, check: { outputMatch, output } } → { ok, status, message } */

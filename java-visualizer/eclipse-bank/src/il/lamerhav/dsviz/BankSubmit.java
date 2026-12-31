@@ -50,15 +50,33 @@ final class BankSubmit {
         sync(age >= 0 && age < FULL_MS ? Json.str(h.get("stamp")) : "");
     }
 
-    private static void sync(String stamp) {
+    /** @return השרת ענה */
+    private static boolean sync(String stamp) {
         try {
             String mode = Submit.mode();
-            if ("station".equals(mode)) { applyStation(Account.stationHomework(stamp), Submit.teacher()); return; }
-            if (!"student".equals(mode)) return;
-            applyWork(Account.studentWork(stamp));
+            if (mode.isEmpty()) return false;
+            Account.Result r = "station".equals(mode) ? Account.stationHomework(stamp) : Account.studentWork(stamp);
+            if ("station".equals(mode)) applyStation(r, Submit.teacher()); else applyWork(r);
+            return r.ok() || "none".equals(r.status);
         } catch (Throwable ignored) {
-            // בפעם הבאה
+            return false;   // בפעם הבאה
         }
+    }
+
+    static final String REFRESH = "שאלות מהמורה — רענון", REFRESHING = "בודק מול השרת…";
+
+    /** מי רואה את "רענון": תלמיד שמשויך למורה, ומחשב מעבדה */
+    static boolean canRefresh() {
+        return BankHomework.teacherForTest != null || Submit.available();
+    }
+
+    /** הכפתור "רענון" שבתוך המאגר: שואל את השרת עכשיו, ומחזיר מה לכתוב במקומו לכמה שניות. חוסם (לא בחוט של המסך) */
+    static String refreshNow() {
+        LabHomework.opened();
+        gradesAt = System.currentTimeMillis();
+        if (!sync("")) return "אין חיבור לשרת — נסו שוב";
+        int n = HomeworkBadge.count();
+        return n == 0 ? "אין שאלות חדשות מהמורה" : n == 1 ? "שאלה אחת להגשה" : n + " שאלות להגשה";
     }
 
     /**
