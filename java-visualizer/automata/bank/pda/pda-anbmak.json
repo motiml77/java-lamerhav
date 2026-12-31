@@ -6,14 +6,14 @@
   "title": "aⁿbᵐaᵏ עם m > n ו-n + k > m",
   "alphabet": ["a", "b"],
   "question": {
-    "intro": "לפניכם השפה L מעל הא\"ב {a, b}:",
+    "intro": "נתונה השפה L מעל הא\"ב {a, b}: L = { aⁿbᵐaᵏ | n ≥ 1, m > n, n + k > m }",
     "sections": [
       {
         "label": "א",
         "kind": "build",
         "machine": "pda",
         "language": "a^n b^m a^k | n >= 1, m > n, n + k > m",
-        "text": "בנו אוטומט מחסנית שיקבל את השפה L.\nדוגמאות למילים ששייכות לשפה L:\nabbaa, aabbbaa\nדוגמאות למילים שאינן שייכות לשפה L:\nbaa, aba, abba",
+        "text": "בנו אוטומט מחסנית המקבל את השפה L.\nדוגמאות למילים ששייכות לשפה L:\nabbaa, aabbbaa\nדוגמאות למילים שאינן שייכות לשפה L:\nbaa, aba, abba",
         "hint": "נכתוב m = n + p. מה התנאי n + k > m אומר על k ועל p? אפשר לראות את המילה כשלושה חלקים. אילו חלקים צריכים את המחסנית?",
         "examples": {
           "in": ["abbaa", "aabbbaa", "abbbaaa", "abbaaa"],

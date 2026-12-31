@@ -6,14 +6,14 @@
   "title": "a²bᵏaⁿ עם n < k",
   "alphabet": ["a", "b"],
   "question": {
-    "intro": "נתון הא\"ב Σ = {a, b}.",
+    "intro": "נתונה השפה L מעל הא\"ב Σ = {a, b}: L = { a²bᵏaⁿ | n ≥ 1, k > n }",
     "sections": [
       {
         "label": "א",
         "kind": "build",
         "machine": "pda",
         "language": "aa b^k a^n | n >= 1, k > n",
-        "text": "בנו אוטומט מחסנית בעבור השפה L.",
+        "text": "בנו אוטומט מחסנית המקבל את השפה L.",
         "hint": "את שני ה-a הראשונים רק קוראים. אם כל b דוחף סמל וכל a שאחריהם שולף, מה צריך להישאר במחסנית כדי ש-n < k? מה עושים כשה-a מגיע לסמל שבתחתית?",
         "examples": {
           "in": ["aabba", "aabbba", "aabbbaa"],

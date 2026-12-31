@@ -4,7 +4,7 @@
   "level": "hard",
   "title": "עץ טרינארי: הערך הגדול ולכל היותר שני בנים",
   "question": {
-    "intro": "עץ טרינארי הוא עץ שיש בו לכל היותר שלושה בנים לכל צומת: בן שמאלי, בן אמצעי ובן ימני.\nהמחלקה TriTreeNode<T> (\"צומת טרינארי\") מגדירה צומת טרינארי שבו ערך מטיפוס T ושלוש הפניות לצמתים טרינאריים. המחלקה נתונה (בקובץ TriTreeNode).\nלפניך ממשק חלקי של המחלקה:\nTriTreeNode(T x)\nהפעולה בונה צומת טרינארי שערכו x, וערך שלוש ההפניות שלו null\nTriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\nהפעולה בונה צומת טרינארי שערכו x. left — הפניה לבן השמאלי, middle — הפניה לבן האמצעי, right — הפניה לבן הימני. ערכי ההפניות יכולים להיות null\nT getInfo()\nהפעולה מחזירה את הערך של הצומת\nvoid setInfo(T x)\nהפעולה משנה את הערך השמור בצומת ל-x\nTriTreeNode<T> getLeft()\nTriTreeNode<T> getMiddle()\nTriTreeNode<T> getRight()\nהפעולות מחזירות את הבן השמאלי, את הבן האמצעי ואת הבן הימני של הצומת. אם אין בן כזה — הן מחזירות null\nעץ ריק הוא null.\nאתה יכול להשתמש בפעולות המחלקה TriTreeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.\nדוגמה לעץ טרינארי t:\nבשורש הערך 5, ויש לו שלושה בנים: 8 (שמאלי), 2 (אמצעי) ו-7 (ימני)\nלצומת 2 יש בן אמצעי אחד: 12\nלצומת 7 יש שני בנים: 1 (שמאלי) ו-3 (ימני)",
+    "intro": "\"עץ טרינארי\" הוא עץ שבו לכל צומת יש לכל היותר שלושה בנים: בן שמאלי, בן אמצעי ובן ימני.\nהמחלקה TriTreeNode<T> (\"צומת טרינארי\") מגדירה צומת טרינארי שבו ערך מטיפוס T ושלוש הפניות לצמתים טרינאריים. המחלקה נתונה (בקובץ TriTreeNode).\nלפניך ממשק חלקי של המחלקה:\nפעולה בונה, היוצרת צומת טרינארי שערכו x, ושלוש ההפניות שלו הן null:\nTriTreeNode(T x)\nפעולה בונה, היוצרת צומת טרינארי שערכו x, עם הפניות לבן השמאלי left, לבן האמצעי middle ולבן הימני right (כל הפניה יכולה להיות null):\nTriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\nפעולה המחזירה את הערך של הצומת:\nT getInfo()\nפעולה המשנה את הערך של הצומת ל-x:\nvoid setInfo(T x)\nפעולות המחזירות את הבן השמאלי, את הבן האמצעי ואת הבן הימני של הצומת. אם אין בן כזה, הן מחזירות null:\nTriTreeNode<T> getLeft()\nTriTreeNode<T> getMiddle()\nTriTreeNode<T> getRight()\nעץ ריק הוא null.\nאפשר להשתמש בפעולות של המחלקה TriTreeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.\nדוגמה לעץ טרינארי t:\n• בשורש נמצא הערך 5, ויש לו שלושה בנים: 8 (שמאלי), 2 (אמצעי) ו-7 (ימני)\n• לצומת 2 יש בן אמצעי אחד: 12\n• לצומת 7 יש שני בנים: 1 (שמאלי) ו-3 (ימני)",
     "sections": [
       {
         "label": "א",
@@ -12,7 +12,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה חיצונית ששמה noThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static boolean noThree(TriTreeNode<Integer> tr)"
+        "text": "כתוב פעולה חיצונית ששמה noThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם לכל צומת בעץ יש לכל היותר שני בנים, אחרת — false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static boolean noThree(TriTreeNode<Integer> tr)"
       }
     ]
   },
@@ -58,7 +58,7 @@
             "name": "tr"
           }
         ],
-        "instructions": "כתוב פעולה חיצונית ששמה noThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static boolean noThree(TriTreeNode<Integer> tr)",
+        "instructions": "כתוב פעולה חיצונית ששמה noThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם לכל צומת בעץ יש לכל היותר שני בנים, אחרת — false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static boolean noThree(TriTreeNode<Integer> tr)",
         "solution": "public static boolean noThree(TriTreeNode<Integer> tr) {\n    if (tr == null) {\n        return true;\n    }\n    if (tr.getLeft() != null && tr.getMiddle() != null && tr.getRight() != null) {\n        return false;   // לצומת הזה שלושה בנים\n    }\n    return noThree(tr.getLeft()) && noThree(tr.getMiddle()) && noThree(tr.getRight());\n}"
       }
     ],
@@ -75,7 +75,7 @@
   "csharp": {
     "manual": true,
     "question": {
-      "intro": "עץ טרינארי הוא עץ שיש בו לכל היותר שלושה בנים לכל צומת: בן שמאלי, בן אמצעי ובן ימני.\nהמחלקה TriTreeNode<T> (\"צומת טרינארי\") מגדירה צומת טרינארי שבו ערך מטיפוס T ושלוש הפניות לצמתים טרינאריים. המחלקה נתונה (בקובץ TriTreeNode).\nלפניך ממשק חלקי של המחלקה:\nTriTreeNode(T x)\nהפעולה בונה צומת טרינארי שערכו x, וערך שלוש ההפניות שלו null\nTriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\nהפעולה בונה צומת טרינארי שערכו x. left — הפניה לבן השמאלי, middle — הפניה לבן האמצעי, right — הפניה לבן הימני. ערכי ההפניות יכולים להיות null\nT GetInfo()\nהפעולה מחזירה את הערך של הצומת\nvoid SetInfo(T x)\nהפעולה משנה את הערך השמור בצומת ל-x\nTriTreeNode<T> GetLeft()\nTriTreeNode<T> GetMiddle()\nTriTreeNode<T> GetRight()\nהפעולות מחזירות את הבן השמאלי, את הבן האמצעי ואת הבן הימני של הצומת. אם אין בן כזה — הן מחזירות null\nעץ ריק הוא null.\nאתה יכול להשתמש בפעולות המחלקה TriTreeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.\nדוגמה לעץ טרינארי t:\nבשורש הערך 5, ויש לו שלושה בנים: 8 (שמאלי), 2 (אמצעי) ו-7 (ימני)\nלצומת 2 יש בן אמצעי אחד: 12\nלצומת 7 יש שני בנים: 1 (שמאלי) ו-3 (ימני)",
+      "intro": "\"עץ טרינארי\" הוא עץ שבו לכל צומת יש לכל היותר שלושה בנים: בן שמאלי, בן אמצעי ובן ימני.\nהמחלקה TriTreeNode<T> (\"צומת טרינארי\") מגדירה צומת טרינארי שבו ערך מטיפוס T ושלוש הפניות לצמתים טרינאריים. המחלקה נתונה (בקובץ TriTreeNode).\nלפניך ממשק חלקי של המחלקה:\nפעולה בונה, היוצרת צומת טרינארי שערכו x, ושלוש ההפניות שלו הן null:\nTriTreeNode(T x)\nפעולה בונה, היוצרת צומת טרינארי שערכו x, עם הפניות לבן השמאלי left, לבן האמצעי middle ולבן הימני right (כל הפניה יכולה להיות null):\nTriTreeNode(TriTreeNode<T> left, TriTreeNode<T> middle, TriTreeNode<T> right, T x)\nפעולה המחזירה את הערך של הצומת:\nT GetInfo()\nפעולה המשנה את הערך של הצומת ל-x:\nvoid SetInfo(T x)\nפעולות המחזירות את הבן השמאלי, את הבן האמצעי ואת הבן הימני של הצומת. אם אין בן כזה, הן מחזירות null:\nTriTreeNode<T> GetLeft()\nTriTreeNode<T> GetMiddle()\nTriTreeNode<T> GetRight()\nעץ ריק הוא null.\nאפשר להשתמש בפעולות של המחלקה TriTreeNode בלי לממש אותן. אם אתה משתמש בפעולות נוספות, עליך לממש אותן.\nדוגמה לעץ טרינארי t:\n• בשורש נמצא הערך 5, ויש לו שלושה בנים: 8 (שמאלי), 2 (אמצעי) ו-7 (ימני)\n• לצומת 2 יש בן אמצעי אחד: 12\n• לצומת 7 יש שני בנים: 1 (שמאלי) ו-3 (ימני)",
       "sections": [
         {
           "label": "א",
@@ -83,7 +83,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה חיצונית ששמה NoThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static bool NoThree(TriTreeNode<int> tr)"
+          "text": "כתוב פעולה חיצונית ששמה NoThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם לכל צומת בעץ יש לכל היותר שני בנים, אחרת — false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static bool NoThree(TriTreeNode<int> tr)"
         }
       ]
     },
@@ -129,7 +129,7 @@
               "name": "tr"
             }
           ],
-          "instructions": "כתוב פעולה חיצונית ששמה NoThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם בכל אחד מהצמתים שבעץ יש לכל היותר שני בנים. אחרת — הפעולה מחזירה false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static bool NoThree(TriTreeNode<int> tr)",
+          "instructions": "כתוב פעולה חיצונית ששמה NoThree, המקבלת עץ טרינארי tr של מספרים שלמים, ומחזירה true אם לכל צומת בעץ יש לכל היותר שני בנים, אחרת — false.\nאם העץ ריק, הפעולה תחזיר true\nלדוגמה: עבור העץ t שבדוגמה הפעולה תחזיר false, כי לשורש יש שלושה בנים.\nכותרת הפעולה:\npublic static bool NoThree(TriTreeNode<int> tr)",
           "solution": "public static bool NoThree(TriTreeNode<int> tr)\n{\n    if (tr == null)\n    {\n        return true;\n    }\n    if (tr.GetLeft() != null && tr.GetMiddle() != null && tr.GetRight() != null)\n    {\n        return false;   // לצומת הזה שלושה בנים\n    }\n    return NoThree(tr.GetLeft()) && NoThree(tr.GetMiddle()) && NoThree(tr.GetRight());\n}"
         }
       ],

@@ -4,11 +4,11 @@
   "level": "hard",
   "title": "עץ טווחים מסודר",
   "question": {
-    "intro": "נתונה המחלקה Range (טווח) שיש לה שתי תכונות:\nlow: מטיפוס שלם\nhigh: מטיפוס שלם, גדול מ-low\nלכל תכונה הוגדרו פעולות get ו-set.\nבמעטפת יש למחלקה גם פעולה בונה Range(int low, int high), ופעולה toString שמחזירה את הטווח כמחרוזת בצורה: \"[1,10]\"\n\"עץ טווחים\" הוא עץ בינארי שהצמתים שלו הם מטיפוס Range.\n\"עץ טווחים מסודר\" הוא עץ ריק, או עץ טווחים שבו לכל צומת מתקיימים התנאים האלה:\n• אם יש לצומת בן שמאלי: ערך low של הצומת שווה לערך low של הבן השמאלי, וערך high של הצומת גדול או שווה לערך high של הבן השמאלי.\n• אם יש לצומת בן ימני: ערך high של הצומת שווה לערך high של הבן הימני, וערך low של הצומת קטן או שווה לערך low של הבן הימני.\n• אם יש לצומת שני בנים: ערך high של הבן השמאלי קטן מערך low של הבן הימני.\nלדוגמה: העץ tree שבציור הוא עץ טווחים מסודר",
+    "intro": "נתונה המחלקה Range (טווח), ולה שתי תכונות:\nlow: תחילת הטווח, מטיפוס שלם\nhigh: סוף הטווח, מטיפוס שלם (גדול מ-low)\nלכל תכונה הוגדרו פעולות get ו-set.\nבתרגיל יש למחלקה גם פעולה בונה Range(int low, int high), ופעולה toString שמחזירה את הטווח כמחרוזת בצורה: \"[1,10]\"\n\"עץ טווחים\" הוא עץ בינארי שהצמתים שלו הם מטיפוס Range.\n\"עץ טווחים מסודר\" הוא עץ ריק, או עץ טווחים שבו מתקיימים בכל צומת התנאים האלה:\n• אם יש לצומת בן שמאלי: ערך low של הצומת שווה לערך low של הבן השמאלי, וערך high של הצומת גדול מערך high של הבן השמאלי או שווה לו.\n• אם יש לצומת בן ימני: ערך high של הצומת שווה לערך high של הבן הימני, וערך low של הצומת קטן מערך low של הבן הימני או שווה לו.\n• אם יש לצומת שני בנים: ערך high של הבן השמאלי קטן מערך low של הבן הימני.\nלדוגמה: העץ tree שבציור של סעיף א הוא עץ טווחים מסודר",
     "sections": [
       {
         "label": "א",
-        "text": "כתוב פעולה חיצונית בוליאנית order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת הפעולה תחזיר false.\nלדוגמה:\nעבור העץ tree שבציור הפעולה תחזיר true",
+        "text": "כתוב פעולה חיצונית בוליאנית ששמה order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת — false.\nלדוגמה:\nעבור העץ tree שבציור הפעולה תחזיר true",
         "figures": [
           {
             "type": "tree",
@@ -53,7 +53,7 @@
             "name": "t"
           }
         ],
-        "instructions": "כתוב פעולה חיצונית בוליאנית order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת הפעולה תחזיר false.",
+        "instructions": "כתוב פעולה חיצונית בוליאנית ששמה order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת — false.",
         "solution": "public static boolean order(BinNode<Range> t) {\n    if (t == null) {\n        return true;\n    }\n    Range r = t.getValue();\n    if (t.hasLeft()) {\n        Range left = t.getLeft().getValue();\n        if (r.getLow() != left.getLow() || r.getHigh() < left.getHigh()) {\n            return false;\n        }\n    }\n    if (t.hasRight()) {\n        Range right = t.getRight().getValue();\n        if (r.getHigh() != right.getHigh() || r.getLow() > right.getLow()) {\n            return false;\n        }\n    }\n    if (t.hasLeft() && t.hasRight()) {\n        if (t.getLeft().getValue().getHigh() >= t.getRight().getValue().getLow()) {\n            return false;\n        }\n    }\n    return order(t.getLeft()) && order(t.getRight());\n}"
       }
     ],
@@ -69,11 +69,11 @@
   },
   "csharp": {
     "question": {
-      "intro": "נתונה המחלקה Range (טווח) שיש לה שתי תכונות:\nlow: מטיפוס שלם\nhigh: מטיפוס שלם, גדול מ-low\nלכל תכונה הוגדרו פעולות get ו-set.\nבמעטפת יש למחלקה גם פעולה בונה Range(int low, int high), ופעולה ToString שמחזירה את הטווח כמחרוזת בצורה: \"[1,10]\"\n\"עץ טווחים\" הוא עץ בינארי שהצמתים שלו הם מטיפוס Range.\n\"עץ טווחים מסודר\" הוא עץ ריק, או עץ טווחים שבו לכל צומת מתקיימים התנאים האלה:\n• אם יש לצומת בן שמאלי: ערך low של הצומת שווה לערך low של הבן השמאלי, וערך high של הצומת גדול או שווה לערך high של הבן השמאלי.\n• אם יש לצומת בן ימני: ערך high של הצומת שווה לערך high של הבן הימני, וערך low של הצומת קטן או שווה לערך low של הבן הימני.\n• אם יש לצומת שני בנים: ערך high של הבן השמאלי קטן מערך low של הבן הימני.\nלדוגמה: העץ tree שבציור הוא עץ טווחים מסודר",
+      "intro": "נתונה המחלקה Range (טווח), ולה שתי תכונות:\nlow: תחילת הטווח, מטיפוס שלם\nhigh: סוף הטווח, מטיפוס שלם (גדול מ-low)\nלכל תכונה הוגדרו פעולות get ו-set.\nבתרגיל יש למחלקה גם פעולה בונה Range(int low, int high), ופעולה ToString שמחזירה את הטווח כמחרוזת בצורה: \"[1,10]\"\n\"עץ טווחים\" הוא עץ בינארי שהצמתים שלו הם מטיפוס Range.\n\"עץ טווחים מסודר\" הוא עץ ריק, או עץ טווחים שבו מתקיימים בכל צומת התנאים האלה:\n• אם יש לצומת בן שמאלי: ערך low של הצומת שווה לערך low של הבן השמאלי, וערך high של הצומת גדול מערך high של הבן השמאלי או שווה לו.\n• אם יש לצומת בן ימני: ערך high של הצומת שווה לערך high של הבן הימני, וערך low של הצומת קטן מערך low של הבן הימני או שווה לו.\n• אם יש לצומת שני בנים: ערך high של הבן השמאלי קטן מערך low של הבן הימני.\nלדוגמה: העץ tree שבציור של סעיף א הוא עץ טווחים מסודר",
       "sections": [
         {
           "label": "א",
-          "text": "כתוב פעולה חיצונית בוליאנית Order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת הפעולה תחזיר false.\nלדוגמה:\nעבור העץ tree שבציור הפעולה תחזיר true",
+          "text": "כתוב פעולה חיצונית בוליאנית ששמה Order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת — false.\nלדוגמה:\nעבור העץ tree שבציור הפעולה תחזיר true",
           "figures": [
             {
               "type": "tree",
@@ -118,7 +118,7 @@
               "name": "t"
             }
           ],
-          "instructions": "כתוב פעולה חיצונית בוליאנית Order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת הפעולה תחזיר false.",
+          "instructions": "כתוב פעולה חיצונית בוליאנית ששמה Order, המקבלת עץ טווחים או עץ ריק (BinNode<Range>).\nהפעולה תחזיר true אם העץ הוא עץ טווחים מסודר, אחרת — false.",
           "solution": "public static bool Order(BinNode<Range> t)\n{\n    if (t == null)\n    {\n        return true;\n    }\n    Range r = t.GetValue();\n    if (t.HasLeft())\n    {\n        Range left = t.GetLeft().GetValue();\n        if (r.GetLow() != left.GetLow() || r.GetHigh() < left.GetHigh())\n        {\n            return false;\n        }\n    }\n    if (t.HasRight())\n    {\n        Range right = t.GetRight().GetValue();\n        if (r.GetHigh() != right.GetHigh() || r.GetLow() > right.GetLow())\n        {\n            return false;\n        }\n    }\n    if (t.HasLeft() && t.HasRight())\n    {\n        if (t.GetLeft().GetValue().GetHigh() >= t.GetRight().GetValue().GetLow())\n        {\n            return false;\n        }\n    }\n    return Order(t.GetLeft()) && Order(t.GetRight());\n}"
         }
       ],

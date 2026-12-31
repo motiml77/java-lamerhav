@@ -6,14 +6,14 @@
   "title": "(aba)ⁿc(bab)²ⁿ⁺¹",
   "alphabet": ["a", "b", "c"],
   "question": {
-    "intro": "לפניכם השפה L מעל הא\"ב {a, b, c}:",
+    "intro": "נתונה השפה L מעל הא\"ב {a, b, c}: L = { (aba)ⁿc(bab)²ⁿ⁺¹ | n ≥ 1 }",
     "sections": [
       {
         "label": "א",
         "kind": "build",
         "machine": "pda",
         "language": "(aba)^n c (bab)^(2n+1) | n >= 1",
-        "text": "בנו אוטומט מחסנית שיקבל את השפה L.\nלדוגמה:\nהמילה abacbabbabbab שייכת ל-L (n = 1)\nהמילה abacbabbab לא שייכת ל-L",
+        "text": "בנו אוטומט מחסנית המקבל את השפה L.\nלדוגמה:\nהמילה abacbabbabbab שייכת ל-L (n = 1)\nהמילה abacbabbab לא שייכת ל-L",
         "hint": "כמה פעמים bab יש על כל aba? אם כל aba דוחף סמלים למחסנית, כמה צריך לדחוף? ומה עושים עם ה-bab הנוסף (ה-\"+1\")?",
         "examples": {
           "in": ["abacbabbabbab", "abaabacbabbabbabbabbab"],

@@ -12,8 +12,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -30,7 +28,8 @@ import javax.swing.SwingConstants;
 /**
  * "מאגר תרגילים" ל-Visual Studio: הנוסח של שאלה — אותו מבנה כמו ב-Eclipse (BankQuestionPanel): כותרת עם נקודת הקושי, כרטיס פתיחה,
  * כרטיס לכל סעיף (טקסט, ציורים של המבנים, ובחלון הצף — "לפעולה של סעיף א" ו"הצעה לפתרון"), ו"כשהכול פתור נכון, התוכנית מדפיסה".
- * הכול מימין לשמאל; קוד בתוך משפט (SumStack, Stack<int>) — משמאל לימין בגופן mono (RtlDialog.paragraph), בלי שהעברית תתהפך.
+ * הנוסח עצמו — BankVsText: מיושר לשני הצדדים, דוגמאות בתיבה, קוד בבלוק (העימוד — BankText, אותו עימוד כמו ב-Eclipse).
+ * הכול מימין לשמאל; קוד בתוך משפט (SumStack, Stack<int>) — משמאל לימין בגופן mono, בלי שהעברית תתהפך.
  */
 final class BankVsPanel {
     private BankVsPanel() {}
@@ -77,7 +76,7 @@ final class BankVsPanel {
         AiScaffold.Exercise ex = AiScaffold.read(q.exercise);
         if (!q.intro.isEmpty() || !q.figures.isEmpty()) {
             JPanel c = column();
-            if (!q.intro.isEmpty()) c.add(text(q.intro, width - 32, RtlDialog.INK_2));
+            if (!q.intro.isEmpty()) c.add(new BankVsText(q.intro, width - 32, RtlDialog.INK));
             figures(c, q.figures, width - 32);
             col.add(card(c));
             col.add(RtlDialog.gap(10));
@@ -88,9 +87,9 @@ final class BankVsPanel {
             final int at = index++;
             JPanel c = column();
             String label = s.label.replaceAll("['׳]+$", "");
-            c.add(RtlDialog.label(label.isEmpty() ? "סעיף" : "סעיף " + label + "'", Theme.z(RtlDialog.bold().deriveFont(14f)), RtlDialog.ACCENT_2));
-            c.add(RtlDialog.gap(4));
-            c.add(text(s.text, width - 32, RtlDialog.INK));
+            c.add(RtlDialog.label(label.isEmpty() ? "סעיף" : "סעיף " + label + "'", Theme.z(RtlDialog.bold().deriveFont(15f)), RtlDialog.ACCENT_2));
+            c.add(RtlDialog.gap(5));
+            c.add(new BankVsText(s.text, width - 32, RtlDialog.INK));
             figures(c, s.figures, width - 32);
             final AiScaffold.Task task = taskOf(ex, s.label);
             if (actions != null && task != null && at >= ready) {
@@ -209,7 +208,7 @@ final class BankVsPanel {
         d.setAlignmentX(Component.CENTER_ALIGNMENT);
         one.add(d);
         if (!f.caption.isEmpty()) {
-            JLabel cap = new JLabel(caption(f.caption), SwingConstants.CENTER);
+            JLabel cap = new JLabel(BankText.caption(f.caption), SwingConstants.CENTER);
             cap.setFont(RtlDialog.small());
             cap.setForeground(RtlDialog.MUTED);
             cap.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -256,21 +255,6 @@ final class BankVsPanel {
         // צר מהחלון — המקום שבו הגלילה שמה אותו (מימין לשמאל: צמוד לימין); רחב — הקצה הימני שלו
         int x = view.width > extent.width ? view.width - extent.width : vp.getViewPosition().x;
         vp.setViewPosition(new java.awt.Point(x, 0));
-    }
-
-    /**
-     * כיתוב של ציור ("המחסנית s (4 בראש)"): כל השורה מימין לשמאל; כל קטע באנגלית (שם, או קריאה עם הסוגריים שלה) — יחידה אחת משמאל לימין,
-     * ו-RLM אחריו: בלעדיו מספר שבא אחריו נדבק לאנגלית ועובר לצד השני.
-     */
-    static String caption(String s) {
-        Matcher m = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*(\\([^()]*\\))?").matcher(s);
-        StringBuilder b = new StringBuilder("‏‫");
-        int last = 0;
-        while (m.find()) {
-            b.append(s, last, m.start()).append("‪").append(m.group()).append("‬‏");
-            last = m.end();
-        }
-        return b.append(s.substring(last)).append("‬").toString();
     }
 
     static JComponent text(String s, int width, Color color) {

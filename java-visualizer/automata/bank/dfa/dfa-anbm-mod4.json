@@ -6,12 +6,12 @@
   "title": "aⁿbᵐ עם m % 4 = n % 2",
   "alphabet": ["a", "b"],
   "question": {
-    "intro": "נתונה השפה L מעל הא\"ב {a, b}: L = { aⁿbᵐ | n > 0, m ≥ 0, m % 4 = n % 2 }\n(% היא שארית החלוקה.)",
+    "intro": "נתונה השפה L מעל הא\"ב {a, b}: L = { aⁿbᵐ | n > 0, m ≥ 0, m % 4 = n % 2 }\nהסימן % מציין את שארית החלוקה.",
     "sections": [
       {
         "label": "א",
         "kind": "explain",
-        "text": "לפניכם 10 מילים. בעבור כל אחת מהן, ציינו אם המילה שייכת לשפה L, ונמקו.\na, ab, aaabbb, aaabbbbb, aabb, aaab, aa, bbbb, aaaa, abbb",
+        "text": "לפניכם 10 מילים. לכל אחת מהן, ציינו אם היא שייכת לשפה L, ונמקו.\na, ab, aaabbb, aaabbbbb, aabb, aaab, aa, bbbb, aaaa, abbb",
         "hint": "כש-n אי-זוגי צריך m % 4 = 1, וכש-n זוגי צריך m % 4 = 0",
         "answer": "כש-n אי-זוגי, צריך m % 4 = 1. כש-n זוגי, צריך m % 4 = 0\nשייכות: ab (n = 1, m = 1), aaabbbbb (n = 3, m = 5), aaab (n = 3, m = 1), aa (n = 2, m = 0), aaaa (n = 4, m = 0)\nלא שייכות: a (n = 1, m = 0), aaabbb (n = 3, m = 3), aabb (n = 2, m = 2), abbb (n = 1, m = 3)\nגם bbbb לא שייכת: n = 0, וצריך n > 0"
       },

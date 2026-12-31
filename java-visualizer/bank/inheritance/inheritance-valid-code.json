@@ -4,35 +4,35 @@
   "level": "medium",
   "title": "האם קטע הקוד תקין?",
   "question": {
-    "intro": "ארבע מחלקות של חיות — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nכלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיה (Animal).\nבתוכנית הוגדרו שלושה משתנים:\nAnimal a = new Dog(\"Rexy\", 0.5, 3);\nMammal m = new Mammal(\"Numa\", 2.5);\nObject obj = m;\nבכל סעיף יש שורה אחת שבאה מיד אחרי ההגדרות (כל סעיף לבד).\nמה יקרה בכל שורה?\n• תקין — התוכנית מתקמפלת, והשורה רצה בלי בעיה\n• שגיאת הידור — התוכנית לא מתקמפלת\n• שגיאת ריצה — התוכנית מתקמפלת, אבל נעצרת בשורה הזאת\nטיפ: שורה תקינה או עם שגיאת ריצה אפשר להוסיף ל-main ולהריץ בהרצה הוויזואלית — רואים את ההמרה, ואיפה התוכנית נעצרת.",
+    "intro": "נתונות ארבע מחלקות של חיות. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\nכל כלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיות (Animal).\nבתוכנית הוגדרו שלושת המשתנים האלה:\nAnimal a = new Dog(\"Rexy\", 0.5, 3);\nMammal m = new Mammal(\"Numa\", 2.5);\nObject obj = m;\nבכל סעיף יש שורה אחת, שבאה מיד אחרי ההגדרות. כל סעיף עומד בפני עצמו.\nמה יקרה בכל שורה? יש שלוש תשובות אפשריות:\n• תקין — התוכנית מתקמפלת, והשורה רצה בלי בעיה\n• שגיאת הידור — התוכנית לא מתקמפלת\n• שגיאת ריצה — התוכנית מתקמפלת, אבל נעצרת בשורה הזאת\nטיפ: שורה תקינה, או שורה עם שגיאת ריצה, אפשר להוסיף ל-main ולהריץ בהרצה הוויזואלית. כך רואים את ההמרה, ואיפה התוכנית נעצרת.",
     "sections": [
       {
         "label": "א",
-        "text": "השורה:\nDog d1 = a;\nכתבו בפעולה answerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\nDog d1 = a;\nכתוב בפעולה answerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       },
       {
         "label": "ב",
-        "text": "השורה:\nDog d2 = (Dog) a;\nכתבו בפעולה answerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\nDog d2 = (Dog) a;\nכתוב בפעולה answerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       },
       {
         "label": "ג",
-        "text": "השורה:\nBird b1 = (Bird) a;\nכתבו בפעולה answerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\nBird b1 = (Bird) a;\nכתוב בפעולה answerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       },
       {
         "label": "ד",
-        "text": "השורה:\ndouble x = a.getMilk();\nכתבו בפעולה answerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\ndouble x = a.getMilk();\nכתוב בפעולה answerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       },
       {
         "label": "ה",
-        "text": "השורה:\nBird b2 = (Bird) m;\nכתבו בפעולה answerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\nBird b2 = (Bird) m;\nכתוב בפעולה answerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       },
       {
         "label": "ו",
-        "text": "השורה:\nDog d3 = (Dog) m;\nכתבו בפעולה answerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\nDog d3 = (Dog) m;\nכתוב בפעולה answerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       },
       {
         "label": "ז",
-        "text": "השורה:\nAnimal a2 = (Animal) obj;\nכתבו בפעולה answerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+        "text": "השורה:\nAnimal a2 = (Animal) obj;\nכתוב בפעולה answerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
       }
     ],
     "figures": [
@@ -81,7 +81,7 @@
         "returnType": "String",
         "methodName": "answerA",
         "parameters": [],
-        "instructions": "השורה:\nDog d1 = a;\nכתבו בפעולה answerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\nDog d1 = a;\nכתוב בפעולה answerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerA() {\n    return \"שגיאת הידור\";\n}"
       },
       {
@@ -92,7 +92,7 @@
         "returnType": "String",
         "methodName": "answerB",
         "parameters": [],
-        "instructions": "השורה:\nDog d2 = (Dog) a;\nכתבו בפעולה answerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\nDog d2 = (Dog) a;\nכתוב בפעולה answerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerB() {\n    return \"תקין\";\n}"
       },
       {
@@ -103,7 +103,7 @@
         "returnType": "String",
         "methodName": "answerC",
         "parameters": [],
-        "instructions": "השורה:\nBird b1 = (Bird) a;\nכתבו בפעולה answerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\nBird b1 = (Bird) a;\nכתוב בפעולה answerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerC() {\n    return \"שגיאת ריצה\";\n}"
       },
       {
@@ -114,7 +114,7 @@
         "returnType": "String",
         "methodName": "answerD",
         "parameters": [],
-        "instructions": "השורה:\ndouble x = a.getMilk();\nכתבו בפעולה answerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\ndouble x = a.getMilk();\nכתוב בפעולה answerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerD() {\n    return \"שגיאת הידור\";\n}"
       },
       {
@@ -125,7 +125,7 @@
         "returnType": "String",
         "methodName": "answerE",
         "parameters": [],
-        "instructions": "השורה:\nBird b2 = (Bird) m;\nכתבו בפעולה answerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\nBird b2 = (Bird) m;\nכתוב בפעולה answerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerE() {\n    return \"שגיאת הידור\";\n}"
       },
       {
@@ -136,7 +136,7 @@
         "returnType": "String",
         "methodName": "answerF",
         "parameters": [],
-        "instructions": "השורה:\nDog d3 = (Dog) m;\nכתבו בפעולה answerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\nDog d3 = (Dog) m;\nכתוב בפעולה answerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerF() {\n    return \"שגיאת ריצה\";\n}"
       },
       {
@@ -147,7 +147,7 @@
         "returnType": "String",
         "methodName": "answerG",
         "parameters": [],
-        "instructions": "השורה:\nAnimal a2 = (Animal) obj;\nכתבו בפעולה answerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+        "instructions": "השורה:\nAnimal a2 = (Animal) obj;\nכתוב בפעולה answerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
         "solution": "public static String answerG() {\n    return \"תקין\";\n}"
       }
     ],
@@ -164,35 +164,35 @@
   "csharp": {
     "manual": true,
     "question": {
-      "intro": "ארבע מחלקות של חיות — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nכלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיה (Animal).\nבתוכנית הוגדרו שלושה משתנים:\nAnimal a = new Dog(\"Rexy\", 0.5, 3);\nMammal m = new Mammal(\"Numa\", 2.5);\nobject obj = m;\nבכל סעיף יש שורה אחת שבאה מיד אחרי ההגדרות (כל סעיף לבד).\nמה יקרה בכל שורה?\n• תקין — התוכנית נבנית, והשורה רצה בלי בעיה\n• שגיאת הידור — התוכנית לא נבנית\n• שגיאת ריצה — התוכנית נבנית, אבל נעצרת בשורה הזאת\nטיפ: שורה תקינה או עם שגיאת ריצה אפשר להוסיף ל-Main ולהריץ בהרצה הוויזואלית — רואים את ההמרה, ואיפה התוכנית נעצרת.",
+      "intro": "נתונות ארבע מחלקות של חיות. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\nכל כלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיות (Animal).\nבתוכנית הוגדרו שלושת המשתנים האלה:\nAnimal a = new Dog(\"Rexy\", 0.5, 3);\nMammal m = new Mammal(\"Numa\", 2.5);\nobject obj = m;\nבכל סעיף יש שורה אחת, שבאה מיד אחרי ההגדרות. כל סעיף עומד בפני עצמו.\nמה יקרה בכל שורה? יש שלוש תשובות אפשריות:\n• תקין — התוכנית נבנית, והשורה רצה בלי בעיה\n• שגיאת הידור — התוכנית לא נבנית\n• שגיאת ריצה — התוכנית נבנית, אבל נעצרת בשורה הזאת\nטיפ: שורה תקינה, או שורה עם שגיאת ריצה, אפשר להוסיף ל-Main ולהריץ בהרצה הוויזואלית. כך רואים את ההמרה, ואיפה התוכנית נעצרת.",
       "sections": [
         {
           "label": "א",
-          "text": "השורה:\nDog d1 = a;\nכתבו בפעולה AnswerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\nDog d1 = a;\nכתוב בפעולה AnswerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         },
         {
           "label": "ב",
-          "text": "השורה:\nDog d2 = (Dog) a;\nכתבו בפעולה AnswerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\nDog d2 = (Dog) a;\nכתוב בפעולה AnswerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         },
         {
           "label": "ג",
-          "text": "השורה:\nBird b1 = (Bird) a;\nכתבו בפעולה AnswerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\nBird b1 = (Bird) a;\nכתוב בפעולה AnswerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         },
         {
           "label": "ד",
-          "text": "השורה:\ndouble x = a.GetMilk();\nכתבו בפעולה AnswerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\ndouble x = a.GetMilk();\nכתוב בפעולה AnswerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         },
         {
           "label": "ה",
-          "text": "השורה:\nBird b2 = (Bird) m;\nכתבו בפעולה AnswerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\nBird b2 = (Bird) m;\nכתוב בפעולה AnswerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         },
         {
           "label": "ו",
-          "text": "השורה:\nDog d3 = (Dog) m;\nכתבו בפעולה AnswerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\nDog d3 = (Dog) m;\nכתוב בפעולה AnswerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         },
         {
           "label": "ז",
-          "text": "השורה:\nAnimal a2 = (Animal) obj;\nכתבו בפעולה AnswerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
+          "text": "השורה:\nAnimal a2 = (Animal) obj;\nכתוב בפעולה AnswerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\"."
         }
       ],
       "figures": [
@@ -241,7 +241,7 @@
           "returnType": "string",
           "methodName": "AnswerA",
           "parameters": [],
-          "instructions": "השורה:\nDog d1 = a;\nכתבו בפעולה AnswerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\nDog d1 = a;\nכתוב בפעולה AnswerA את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerA()\n{\n    return \"שגיאת הידור\";\n}"
         },
         {
@@ -252,7 +252,7 @@
           "returnType": "string",
           "methodName": "AnswerB",
           "parameters": [],
-          "instructions": "השורה:\nDog d2 = (Dog) a;\nכתבו בפעולה AnswerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\nDog d2 = (Dog) a;\nכתוב בפעולה AnswerB את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerB()\n{\n    return \"תקין\";\n}"
         },
         {
@@ -263,7 +263,7 @@
           "returnType": "string",
           "methodName": "AnswerC",
           "parameters": [],
-          "instructions": "השורה:\nBird b1 = (Bird) a;\nכתבו בפעולה AnswerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\nBird b1 = (Bird) a;\nכתוב בפעולה AnswerC את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerC()\n{\n    return \"שגיאת ריצה\";\n}"
         },
         {
@@ -274,7 +274,7 @@
           "returnType": "string",
           "methodName": "AnswerD",
           "parameters": [],
-          "instructions": "השורה:\ndouble x = a.GetMilk();\nכתבו בפעולה AnswerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\ndouble x = a.GetMilk();\nכתוב בפעולה AnswerD את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerD()\n{\n    return \"שגיאת הידור\";\n}"
         },
         {
@@ -285,7 +285,7 @@
           "returnType": "string",
           "methodName": "AnswerE",
           "parameters": [],
-          "instructions": "השורה:\nBird b2 = (Bird) m;\nכתבו בפעולה AnswerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\nBird b2 = (Bird) m;\nכתוב בפעולה AnswerE את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerE()\n{\n    return \"שגיאת הידור\";\n}"
         },
         {
@@ -296,7 +296,7 @@
           "returnType": "string",
           "methodName": "AnswerF",
           "parameters": [],
-          "instructions": "השורה:\nDog d3 = (Dog) m;\nכתבו בפעולה AnswerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\nDog d3 = (Dog) m;\nכתוב בפעולה AnswerF את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerF()\n{\n    return \"שגיאת ריצה\";\n}"
         },
         {
@@ -307,7 +307,7 @@
           "returnType": "string",
           "methodName": "AnswerG",
           "parameters": [],
-          "instructions": "השורה:\nAnimal a2 = (Animal) obj;\nכתבו בפעולה AnswerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
+          "instructions": "השורה:\nAnimal a2 = (Animal) obj;\nכתוב בפעולה AnswerG את התשובה: \"תקין\", \"שגיאת הידור\" או \"שגיאת ריצה\".",
           "solution": "public static string AnswerG()\n{\n    return \"תקין\";\n}"
         }
       ],

@@ -6,7 +6,7 @@
   "title": "aⁱ⁻ʲbⁱcʲ",
   "alphabet": ["a", "b", "c"],
   "question": {
-    "intro": "לפניכם השפה L מעל הא\"ב {a, b, c}:",
+    "intro": "נתונה השפה L מעל הא\"ב {a, b, c}: L = { aⁱ⁻ʲbⁱcʲ | j ≥ 1, i ≥ j }",
     "sections": [
       {
         "label": "א",
@@ -20,7 +20,7 @@
         "kind": "build",
         "machine": "pda",
         "language": "a^(i-j) b^i c^j | j >= 1, i >= j",
-        "text": "בנו אוטומט מחסנית שיקבל את השפה L.",
+        "text": "בנו אוטומט מחסנית המקבל את השפה L.",
         "hint": "נסמן n = i − j. אפשר לכתוב את המילה כ-aⁿbⁿ ואחריו bʲcʲ. איך יודעים מתי נגמר החלק הראשון ומתחיל השני? ומה קורה כשאין אף a?",
         "examples": {
           "in": ["bc", "abbc", "bbcc", "aabbbbcc"],
