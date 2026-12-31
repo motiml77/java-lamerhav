@@ -45,6 +45,8 @@ final class BankFloat {
     private final Shell shell;
     private final ScrolledComposite scroll;
     private final Composite body;
+    /** שורה קבועה בתחתית, מחוץ לאזור הנגלל: "שלח תשובה", מה קרה עם ההגשה, ו"סיימתי" — נראים תמיד, גם בשאלה ארוכה */
+    private final Composite foot;
     private String questionId;
     /** "סיימתי את התרגיל" נלחץ: הנוסח של האישור (מוצג בחלון במקום השאלה), או null */
     private String confirm;
@@ -164,6 +166,19 @@ final class BankFloat {
         scroll = Look.scroll(shell, bl, c);
         body = c[0];
         body.setOrientation(SWT.RIGHT_TO_LEFT);
+        foot = new Composite(shell, SWT.RIGHT_TO_LEFT);
+        foot.setBackground(Look.color(d, Look.BG));
+        foot.setBackgroundMode(SWT.INHERIT_DEFAULT);
+        GridLayout fl = new GridLayout(1, false);
+        fl.marginWidth = 12;
+        fl.marginHeight = 10;
+        fl.verticalSpacing = 6;
+        foot.setLayout(fl);
+        foot.setLayoutData(new GridData(SWT.FILL, SWT.BOTTOM, true, false));
+        foot.addListener(SWT.Paint, e -> {   // קו דק שמפריד מהשאלה
+            e.gc.setForeground(Look.color(d, 0xDDE1E8));
+            e.gc.drawLine(0, 0, foot.getSize().x, 0);
+        });
         // מקום: האחרון, ואם אין — בצד ימין של חלון Eclipse, בערך שליש מהרוחב
         Rectangle pb = parent.getBounds();
         Rectangle b = usable(lastBounds) ? lastBounds : defaultBounds(pb);
@@ -229,6 +244,7 @@ final class BankFloat {
         body.setRedraw(false);
         try {
             for (Control k : body.getChildren()) k.dispose();
+            for (Control k : foot.getChildren()) k.dispose();
             shown.clear();
             if ("student".equals(Submit.mode())) BankSubmit.syncGradesLater();   // הציון מהמורה — ברקע; החלון מתעדכן כשהוא מגיע
             BankStore store = BankStore.load();
@@ -281,37 +297,33 @@ final class BankFloat {
                     BankSubmit.Strip strip = BankSubmit.strip(q, note, submitNoteQueued || note.contains("נשמרה במחשב"));
                     boolean sent = strip.kind == BankSubmit.Strip.SENT || strip.kind == BankSubmit.Strip.QUEUED;
                     if (strip.kind != BankSubmit.Strip.NONE) {
-                        int ink = strip.kind == BankSubmit.Strip.SENT ? Look.OK : strip.kind == BankSubmit.Strip.TODO ? 0x8A5A00 : 0x9A3412;
-                        BankQuestionPanel.text(body, (strip.kind == BankSubmit.Strip.SENT ? "✓ " : "") + strip.title, 0, SWT.BOLD, ink, null);
-                        if (!strip.detail.isEmpty()) BankQuestionPanel.text(body, strip.detail, 0, SWT.NORMAL, Look.INK2, null);
+                        stripPanel(strip);
                         shown.add("SUBMIT-STRIP " + (strip.kind == BankSubmit.Strip.TODO ? "todo" : strip.kind == BankSubmit.Strip.SENT ? "sent" : "queued") + " " + (strip.title + " " + strip.detail).trim());
                     }
-                    Look.Round send = new Look.Round(body, sent ? "תיקנת משהו? שלח תשובה שוב" : Submit.label(), !sent, () -> openSubmit(q, false, false));
+                    Look.Round send = new Look.Round(foot, sent ? "תיקנת משהו? שלח תשובה שוב" : Submit.label(), !sent, () -> openSubmit(q, false, false));
                     send.setData("dsviz.id", "submit-open");
                     send.setToolTipText("בודקים שהקוד רץ, ושולחים אותו למורה");
                     GridData sg = new GridData(SWT.FILL, SWT.TOP, true, false);
-                    sg.verticalIndent = 6;
                     if (!sent) sg.heightHint = Math.max(38, send.computeSize(SWT.DEFAULT, SWT.DEFAULT).y);
                     send.setLayoutData(sg);
                     // הציון שהמורה נתן (נשמר במחשב מהבדיקה האחרונה מול השרת — BankSubmit.syncGradesLater)
                     String grade = "student".equals(Submit.mode()) ? BankProgress.get().gradeNote(q.id) : "";
                     if (!grade.isEmpty()) {
-                        BankQuestionPanel.text(body, grade, 0, SWT.BOLD, 0x3F3A8F, null);
+                        BankQuestionPanel.text(foot, grade, 0, SWT.BOLD, 0x3F3A8F, null);
                         shown.add("SUBMIT-GRADE " + grade);
                     }
                 } else if (joinHint(q)) {
                     // תלמיד שעוד לא הצטרף למורה: במקום שבו היה מופיע "שלח תשובה" — הצטרפות עם קוד המורה (החלון "המורה שלי")
-                    Look.Round join = new Look.Round(body, "רוצים להגיש למורה? מצטרפים עם קוד המורה", false, () -> AccessGate.showMyTeacher(null));
+                    Look.Round join = new Look.Round(foot, "רוצים להגיש למורה? מצטרפים עם קוד המורה", false, () -> AccessGate.showMyTeacher(null));
                     join.setData("dsviz.id", "submit-join");
                     GridData jg = new GridData(SWT.FILL, SWT.TOP, true, false);
-                    jg.verticalIndent = 6;
                     join.setLayoutData(jg);
                     shown.add("SUBMIT-JOIN");
                 }
                 if (submitResult != null) shown.add("SUBMIT-RESULT " + submitResult);
                 if (submitAuto != null) shown.add("SUBMIT-AUTO " + submitAuto);
                 final boolean done = BankProgress.get().done(q.id);
-                DoneButton db = new DoneButton(body, done, () -> {
+                DoneButton db = new DoneButton(foot, done, () -> {
                     if (done) BankProgress.get().setDone(q.id, false);
                     else {
                         // סיימתי: שואלים בתוך החלון עצמו (במקום השאלה) — בלי חלון נוסף שמכסה אותו
@@ -326,11 +338,14 @@ final class BankFloat {
                     }
                 });
                 GridData dg = new GridData(SWT.FILL, SWT.TOP, true, false);
-                dg.verticalIndent = 4;
                 db.setLayoutData(dg);
                 shown.add("DONE " + done);
                 }
             }
+            boolean any = foot.getChildren().length > 0;   // בדף ההגשה ובדף "סיימתי" הכפתורים בכרטיס עצמו — בלי שורה ריקה למטה
+            foot.setVisible(any);
+            ((GridData) foot.getLayoutData()).exclude = !any;
+            shell.layout(true, true);
             body.layout(true, true);
             Look.updateScroll(scroll);
             Look.wheel(scroll);
@@ -338,8 +353,38 @@ final class BankFloat {
             body.setRedraw(true);
         }
         Display d = body.getDisplay();
-        d.asyncExec(() -> BankQuestionPanel.restoreColors(body, Look.BG));
-        d.timerExec(400, () -> BankQuestionPanel.restoreColors(body, Look.BG));
+        Runnable colors = () -> {
+            BankQuestionPanel.restoreColors(body, Look.BG);
+            BankQuestionPanel.restoreColors(foot, Look.BG);
+        };
+        d.asyncExec(colors);
+        d.timerExec(400, colors);
+    }
+
+    /** השורות הצבעוניות שמעל "שלח תשובה": שיעורי בית (צהוב), התקבל אצל המורה (ירוק), נשמר במחשב (כתום) */
+    private void stripPanel(BankSubmit.Strip s) {
+        final boolean sent = s.kind == BankSubmit.Strip.SENT, todo = s.kind == BankSubmit.Strip.TODO;
+        final int fill = sent ? 0xE9F7EF : todo ? 0xFFF6DC : 0xFFF1E6, line = sent ? 0xB5E0C6 : todo ? 0xF2D78A : 0xF6CBA6;
+        final Composite box = new Composite(foot, SWT.RIGHT_TO_LEFT | SWT.DOUBLE_BUFFERED);
+        box.setData("dsviz.id", "submit-strip");
+        box.setData("dsviz.panel", new int[] { fill });   // restoreColors: הרקע של הטקסטים שבפנים
+        GridLayout l = new GridLayout(1, false);
+        l.marginWidth = 12;
+        l.marginHeight = 8;
+        l.verticalSpacing = 2;
+        box.setLayout(l);
+        box.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+        box.addListener(SWT.Paint, e -> {
+            org.eclipse.swt.graphics.Point z = box.getSize();
+            e.gc.setAntialias(SWT.ON);
+            e.gc.setBackground(Look.color(box.getDisplay(), fill));
+            e.gc.fillRoundRectangle(0, 0, z.x - 1, z.y - 1, 12, 12);
+            e.gc.setForeground(Look.color(box.getDisplay(), line));
+            e.gc.drawRoundRectangle(0, 0, z.x - 1, z.y - 1, 12, 12);
+        });
+        int ink = sent ? 0x1B6B3C : todo ? 0x8A5A00 : 0x9A3412;
+        BankQuestionPanel.text(box, (sent ? "✓ " : "") + s.title, 0, SWT.BOLD, ink, null).setBackground(Look.color(box.getDisplay(), fill));
+        if (!s.detail.isEmpty()) BankQuestionPanel.text(box, s.detail, 0, SWT.NORMAL, Look.INK2, null).setBackground(Look.color(box.getDisplay(), fill));
     }
 
     /**

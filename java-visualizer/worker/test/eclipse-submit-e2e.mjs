@@ -70,6 +70,8 @@ function check(name, ok, got) {
 }
 check('Eclipse: המחשב התחבר כעמדה בקוד המורה, ו"שלח תשובה" מגישה כעמדה למורה שרה כהן', /^ok mode=station teacher=שרה כהן$/.test(line('CLAIM')), line('CLAIM'));
 check('בחלון הצף "השאלה": הכפתור "שלח תשובה למורה שרה כהן"', line('SHOWN').includes('SUBMIT-BUTTON שלח תשובה למורה שרה כהן'), line('SHOWN'));
+check('הכפתור "שלח תשובה" נראה בלי לגלול', line('SEND-VISIBLE') === 'true', line('SEND-VISIBLE'));
+check('אחרי השליחה: "התשובה התקבלה אצל המורה" נראה בלי לגלול', line('RECEIVED-VISIBLE') === 'true', line('RECEIVED-VISIBLE'));
 check('"שלח תשובה" — דף ההגשה, ובדיקת ההרצה הסתיימה', line('OPEN') === 'true' && /SUBMIT-PAGE (bad|warn|good)/.test(line('PAGE')) && /SUBMIT-CHECK/.test(line('PAGE')), line('PAGE'));
 check('בלי "שם המגיש" — "הגשה" לא פעיל; עם שם — פעיל', line('YES-BEFORE-NAME') === 'enabled=false' && line('YES-AFTER-NAME') === 'enabled=true' && line('WHO') === 'נועה לוי', [line('YES-BEFORE-NAME'), line('WHO'), line('YES-AFTER-NAME')]);
 check('"הגשה" — נשלח, וחוזרים לשאלה עם "התשובה התקבלה אצל המורה ב-…"', line('RESULT') === 'ok' && /SUBMIT-NOTE התשובה התקבלה אצל המורה ב-\d{1,2}:\d{2}/.test(line('AFTER')), [line('RESULT'), line('AFTER')]);
