@@ -12,7 +12,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\"."
+        "text": "כתוב פעולה ששמה reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\"."
       }
     ]
   },
@@ -57,7 +57,7 @@
             "name": "str"
           }
         ],
-        "instructions": "כתוב פעולה ששמה reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\".",
+        "instructions": "כתוב פעולה ששמה reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\".",
         "solution": "public static String reverse(String str) {\n    String result = \"\";\n    for (int i = str.length() - 1; i >= 0; i--) {\n        result = result + str.charAt(i);\n    }\n    return result;\n}"
       }
     ],
@@ -76,7 +76,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה Reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\"."
+          "text": "כתוב פעולה ששמה Reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\"."
         }
       ]
     },
@@ -121,7 +121,7 @@
               "name": "str"
             }
           ],
-          "instructions": "כתוב פעולה ששמה Reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\".",
+          "instructions": "כתוב פעולה ששמה Reverse, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, ובה התווים של str בסדר הפוך.\nלדוגמה: עבור \"java\" הפעולה תחזיר \"avaj\".",
           "solution": "public static string Reverse(string str)\n{\n    string result = \"\";\n    for (int i = str.Length - 1; i >= 0; i--)\n    {\n        result = result + str[i];\n    }\n    return result;\n}"
         }
       ],

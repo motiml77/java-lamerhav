@@ -4,15 +4,15 @@
   "level": "medium",
   "title": "אנגרמות",
   "question": {
-    "intro": "שתי מחרוזות הן אנגרמה זו של זו אם הן בנויות מאותן אותיות בדיוק, וכל אות מופיעה בשתיהן אותו מספר פעמים (הסדר יכול להיות שונה).\nלדוגמה, \"listen\" ו-\"silent\" הן אנגרמות.",
+    "intro": "שתי מחרוזות הן אנגרמה זו של זו אם הן בנויות בדיוק מאותן אותיות, וכל אות מופיעה בשתיהן אותו מספר פעמים. סדר האותיות יכול להיות שונה.\nלדוגמה, \"listen\" ו-\"silent\" הן אנגרמות.",
     "sections": [
       {
         "label": "א",
-        "text": "כתוב פעולה ששמה removeFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר. אם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\"."
+        "text": "כתוב פעולה ששמה removeFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר.\nאם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\"."
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה isAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false. מומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false."
+        "text": "כתוב פעולה ששמה isAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false.\nמומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false."
       }
     ]
   },
@@ -41,7 +41,7 @@
             "name": "ch"
           }
         ],
-        "instructions": "כתוב פעולה ששמה removeFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר. אם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\".",
+        "instructions": "כתוב פעולה ששמה removeFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר.\nאם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\".",
         "solution": "public static String removeFirst(String str, char ch) {\n    int i = str.indexOf(ch);\n    if (i == -1) {\n        return str;\n    }\n    return str.substring(0, i) + str.substring(i + 1);\n}"
       },
       {
@@ -61,7 +61,7 @@
             "name": "s2"
           }
         ],
-        "instructions": "כתוב פעולה ששמה isAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false. מומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false.",
+        "instructions": "כתוב פעולה ששמה isAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false.\nמומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false.",
         "solution": "public static boolean isAnagram(String s1, String s2) {\n    if (s1.length() != s2.length()) {\n        return false;\n    }\n    for (int i = 0; i < s1.length(); i++) {\n        String shorter = removeFirst(s2, s1.charAt(i));\n        if (shorter.length() == s2.length()) {\n            return false;\n        }\n        s2 = shorter;\n    }\n    return true;\n}"
       }
     ],
@@ -77,15 +77,15 @@
   },
   "csharp": {
     "question": {
-      "intro": "שתי מחרוזות הן אנגרמה זו של זו אם הן בנויות מאותן אותיות בדיוק, וכל אות מופיעה בשתיהן אותו מספר פעמים (הסדר יכול להיות שונה).\nלדוגמה, \"listen\" ו-\"silent\" הן אנגרמות.",
+      "intro": "שתי מחרוזות הן אנגרמה זו של זו אם הן בנויות בדיוק מאותן אותיות, וכל אות מופיעה בשתיהן אותו מספר פעמים. סדר האותיות יכול להיות שונה.\nלדוגמה, \"listen\" ו-\"silent\" הן אנגרמות.",
       "sections": [
         {
           "label": "א",
-          "text": "כתוב פעולה ששמה RemoveFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר. אם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\"."
+          "text": "כתוב פעולה ששמה RemoveFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר.\nאם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\"."
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה IsAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false. מומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false."
+          "text": "כתוב פעולה ששמה IsAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false.\nמומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false."
         }
       ]
     },
@@ -114,7 +114,7 @@
               "name": "ch"
             }
           ],
-          "instructions": "כתוב פעולה ששמה RemoveFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר. אם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\".",
+          "instructions": "כתוב פעולה ששמה RemoveFirst, המקבלת מחרוזת str ותו ch, ומחזירה מחרוזת חדשה שבה המופע הראשון של ch הוסר.\nאם ch אינו מופיע ב-str — הפעולה תחזיר את str כמו שהיא.\nלדוגמה: עבור \"banana\" והתו 'n' הפעולה תחזיר \"baana\".",
           "solution": "public static string RemoveFirst(string str, char ch)\n{\n    int i = str.IndexOf(ch);\n    if (i == -1)\n    {\n        return str;\n    }\n    return str.Substring(0, i) + str.Substring(i + 1);\n}"
         },
         {
@@ -134,7 +134,7 @@
               "name": "s2"
             }
           ],
-          "instructions": "כתוב פעולה ששמה IsAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false. מומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false.",
+          "instructions": "כתוב פעולה ששמה IsAnagram, המקבלת שתי מחרוזות s1 ו-s2, ומחזירה true אם הן אנגרמה זו של זו, אחרת — false.\nמומלץ להשתמש בפעולה מסעיף א.\nלדוגמה:\nעבור \"listen\" ו-\"silent\" הפעולה תחזיר true.\nעבור \"aab\" ו-\"abb\" הפעולה תחזיר false.",
           "solution": "public static bool IsAnagram(string s1, string s2)\n{\n    if (s1.Length != s2.Length)\n    {\n        return false;\n    }\n    for (int i = 0; i < s1.Length; i++)\n    {\n        string shorter = RemoveFirst(s2, s1[i]);\n        if (shorter.Length == s2.Length)\n        {\n            return false;\n        }\n        s2 = shorter;\n    }\n    return true;\n}"
         }
       ],

@@ -4,15 +4,15 @@
   "level": "easy",
   "title": "המחלקה Student — מצטיינים",
   "question": {
-    "intro": "נתונה המחלקה Student (תלמיד), ובה התכונות name (שם) ו-grade (ציון), פעולה בונה ופעולות get.",
+    "intro": "נתונה המחלקה Student (תלמיד). יש לה התכונות name (שם) ו-grade (ציון), פעולה בונה ופעולות get.",
     "sections": [
       {
         "label": "א",
-        "text": "הוסף למחלקה Student פעולה ששמה isExcellent, המחזירה true אם הציון של התלמיד הוא 90 ומעלה, אחרת — false."
+        "text": "הוסף למחלקה Student פעולה ששמה isExcellent, המחזירה true אם התלמיד מצטיין, כלומר הציון שלו הוא 90 ומעלה, אחרת — false."
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה חיצונית ששמה countExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים. השתמש בפעולה מסעיף א."
+        "text": "כתוב פעולה חיצונית ששמה countExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים.\nהשתמש בפעולה מסעיף א."
       }
     ]
   },
@@ -37,7 +37,7 @@
         "returnType": "boolean",
         "methodName": "isExcellent",
         "parameters": [],
-        "instructions": "הוסף למחלקה Student פעולה ששמה isExcellent, המחזירה true אם הציון של התלמיד הוא 90 ומעלה, אחרת — false.",
+        "instructions": "הוסף למחלקה Student פעולה ששמה isExcellent, המחזירה true אם התלמיד מצטיין, כלומר הציון שלו הוא 90 ומעלה, אחרת — false.",
         "solution": "public boolean isExcellent() {\n    return grade >= 90;\n}"
       },
       {
@@ -53,7 +53,7 @@
             "name": "students"
           }
         ],
-        "instructions": "כתוב פעולה חיצונית ששמה countExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים. השתמש בפעולה מסעיף א.",
+        "instructions": "כתוב פעולה חיצונית ששמה countExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים.\nהשתמש בפעולה מסעיף א.",
         "solution": "public static int countExcellent(Student[] students) {\n    int count = 0;\n    for (int i = 0; i < students.length; i++) {\n        if (students[i].isExcellent()) {\n            count++;\n        }\n    }\n    return count;\n}"
       }
     ],
@@ -64,15 +64,15 @@
   },
   "csharp": {
     "question": {
-      "intro": "נתונה המחלקה Student (תלמיד), ובה התכונות name (שם) ו-grade (ציון), פעולה בונה ופעולות get.",
+      "intro": "נתונה המחלקה Student (תלמיד). יש לה התכונות name (שם) ו-grade (ציון), פעולה בונה ופעולות get.",
       "sections": [
         {
           "label": "א",
-          "text": "הוסף למחלקה Student פעולה ששמה IsExcellent, המחזירה true אם הציון של התלמיד הוא 90 ומעלה, אחרת — false."
+          "text": "הוסף למחלקה Student פעולה ששמה IsExcellent, המחזירה true אם התלמיד מצטיין, כלומר הציון שלו הוא 90 ומעלה, אחרת — false."
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה חיצונית ששמה CountExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים. השתמש בפעולה מסעיף א."
+          "text": "כתוב פעולה חיצונית ששמה CountExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים.\nהשתמש בפעולה מסעיף א."
         }
       ]
     },
@@ -97,7 +97,7 @@
           "returnType": "bool",
           "methodName": "IsExcellent",
           "parameters": [],
-          "instructions": "הוסף למחלקה Student פעולה ששמה IsExcellent, המחזירה true אם הציון של התלמיד הוא 90 ומעלה, אחרת — false.",
+          "instructions": "הוסף למחלקה Student פעולה ששמה IsExcellent, המחזירה true אם התלמיד מצטיין, כלומר הציון שלו הוא 90 ומעלה, אחרת — false.",
           "solution": "public bool IsExcellent()\n{\n    return grade >= 90;\n}"
         },
         {
@@ -113,7 +113,7 @@
               "name": "students"
             }
           ],
-          "instructions": "כתוב פעולה חיצונית ששמה CountExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים. השתמש בפעולה מסעיף א.",
+          "instructions": "כתוב פעולה חיצונית ששמה CountExcellent, המקבלת מערך של תלמידים ומחזירה כמה מהם מצטיינים.\nהשתמש בפעולה מסעיף א.",
           "solution": "public static int CountExcellent(Student[] students)\n{\n    int count = 0;\n    for (int i = 0; i < students.Length; i++)\n    {\n        if (students[i].IsExcellent())\n        {\n            count++;\n        }\n    }\n    return count;\n}"
         }
       ],

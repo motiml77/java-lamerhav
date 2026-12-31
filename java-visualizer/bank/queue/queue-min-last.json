@@ -24,7 +24,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה lastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nעבור התור שבציור הפעולה תחזיר 4"
+        "text": "כתוב פעולה ששמה lastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 4"
       }
     ]
   },
@@ -65,7 +65,7 @@
             "name": "q"
           }
         ],
-        "instructions": "כתוב פעולה ששמה lastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nעבור התור שבציור הפעולה תחזיר 4",
+        "instructions": "כתוב פעולה ששמה lastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 4",
         "solution": "public static int lastValue(Queue<Integer> q) {\n    Queue<Integer> temp = new Queue<Integer>();\n    int last = 0;\n    while (!q.isEmpty()) {\n        last = q.remove();\n        temp.insert(last);\n    }\n    // מחזירים את האיברים — התור חוזר להיות כמו בהתחלה\n    while (!temp.isEmpty()) {\n        q.insert(temp.remove());\n    }\n    return last;\n}"
       }
     ],
@@ -96,7 +96,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה LastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nעבור התור שבציור הפעולה תחזיר 4"
+          "text": "כתוב פעולה ששמה LastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 4"
         }
       ]
     },
@@ -137,7 +137,7 @@
               "name": "q"
             }
           ],
-          "instructions": "כתוב פעולה ששמה LastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nעבור התור שבציור הפעולה תחזיר 4",
+          "instructions": "כתוב פעולה ששמה LastValue, המקבלת תור q ומחזירה את הערך שנמצא בסוף התור (האיבר שהוכנס אחרון).\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 4",
           "solution": "public static int LastValue(Queue<int> q)\n{\n    Queue<int> temp = new Queue<int>();\n    int last = 0;\n    while (!q.IsEmpty())\n    {\n        last = q.Remove();\n        temp.Insert(last);\n    }\n    // מחזירים את האיברים — התור חוזר להיות כמו בהתחלה\n    while (!temp.IsEmpty())\n    {\n        q.Insert(temp.Remove());\n    }\n    return last;\n}"
         }
       ],

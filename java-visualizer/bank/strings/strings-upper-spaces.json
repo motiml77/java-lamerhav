@@ -12,7 +12,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה removeSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה זהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\"."
+        "text": "כתוב פעולה ששמה removeSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, הזהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\"."
       }
     ]
   },
@@ -53,7 +53,7 @@
             "name": "str"
           }
         ],
-        "instructions": "כתוב פעולה ששמה removeSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה זהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\".",
+        "instructions": "כתוב פעולה ששמה removeSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, הזהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\".",
         "solution": "public static String removeSpaces(String str) {\n    String result = \"\";\n    for (int i = 0; i < str.length(); i++) {\n        if (str.charAt(i) != ' ') {\n            result = result + str.charAt(i);\n        }\n    }\n    return result;\n}"
       }
     ],
@@ -72,7 +72,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה RemoveSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה זהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\"."
+          "text": "כתוב פעולה ששמה RemoveSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, הזהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\"."
         }
       ]
     },
@@ -113,7 +113,7 @@
               "name": "str"
             }
           ],
-          "instructions": "כתוב פעולה ששמה RemoveSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה זהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\".",
+          "instructions": "כתוב פעולה ששמה RemoveSpaces, המקבלת מחרוזת str ומחזירה מחרוזת חדשה, הזהה ל-str אבל בלי הרווחים.\nלדוגמה: עבור \"a b  c\" הפעולה תחזיר \"abc\".",
           "solution": "public static string RemoveSpaces(string str)\n{\n    string result = \"\";\n    for (int i = 0; i < str.Length; i++)\n    {\n        if (str[i] != ' ')\n        {\n            result = result + str[i];\n        }\n    }\n    return result;\n}"
         }
       ],

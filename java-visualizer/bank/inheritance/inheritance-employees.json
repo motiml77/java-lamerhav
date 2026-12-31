@@ -4,19 +4,19 @@
   "level": "medium",
   "title": "עובדים, מנהלים ומתמחים",
   "question": {
-    "intro": "שלוש מחלקות של עובדים — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nעובד (Employee): שם ומשכורת בסיס. הפעולה salary מחזירה את משכורת הבסיס.\nמנהל (Manager) יורשת מ-Employee, ויש לו גם בונוס.\nמתמחה (Intern) יורשת מ-Employee ודורסת את salary: מתמחה מקבל חצי ממשכורת הבסיס.",
+    "intro": "נתונות שלוש מחלקות של עובדים. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\n• Employee (עובד): לכל עובד יש שם ומשכורת בסיס. הפעולה salary מחזירה את משכורת הבסיס.\n• Manager (מנהל): יורשת מ-Employee, ולכל מנהל יש גם בונוס.\n• Intern (מתמחה): יורשת מ-Employee ודורסת את salary. מתמחה מקבל חצי ממשכורת הבסיס.",
     "sections": [
       {
         "label": "א",
-        "text": "הוסיפו למחלקה Manager פעולה salary שדורסת את salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: super.salary()\nלדוגמה: מנהל עם משכורת בסיס 10000 ובונוס 3000 — הפעולה תחזיר 13000"
+        "text": "הוסף למחלקה Manager פעולה ששמה salary, הדורסת את salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: super.salary()\nלדוגמה: עבור מנהל עם משכורת בסיס 10000 ובונוס 3000 הפעולה תחזיר 13000"
       },
       {
         "label": "ב",
-        "text": "כתבו פעולה countManagers המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו."
+        "text": "כתוב פעולה ששמה countManagers, המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו."
       },
       {
         "label": "ג",
-        "text": "כתבו פעולה totalSalary המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל עובד מקבל לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג — מספיק לזמן salary, ורצה הגרסה של המחלקה של העצם."
+        "text": "כתוב פעולה ששמה totalSalary, המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל אחד מקבל משכורת לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג. מספיק לזמן את salary, ותרוץ הגרסה של המחלקה של העצם."
       }
     ],
     "figures": [
@@ -60,7 +60,7 @@
         "returnType": "int",
         "methodName": "salary",
         "parameters": [],
-        "instructions": "הוסיפו למחלקה Manager פעולה salary שדורסת את salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: super.salary()\nלדוגמה: מנהל עם משכורת בסיס 10000 ובונוס 3000 — הפעולה תחזיר 13000",
+        "instructions": "הוסף למחלקה Manager פעולה ששמה salary, הדורסת את salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: super.salary()\nלדוגמה: עבור מנהל עם משכורת בסיס 10000 ובונוס 3000 הפעולה תחזיר 13000",
         "solution": "public int salary() {\n    return super.salary() + bonus;\n}"
       },
       {
@@ -76,7 +76,7 @@
             "name": "staff"
           }
         ],
-        "instructions": "כתבו פעולה countManagers המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו.",
+        "instructions": "כתוב פעולה ששמה countManagers, המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו.",
         "solution": "public static int countManagers(Employee[] staff) {\n    int count = 0;\n    for (int i = 0; i < staff.length; i++) {\n        if (staff[i] instanceof Manager) {\n            count++;\n        }\n    }\n    return count;\n}"
       },
       {
@@ -92,7 +92,7 @@
             "name": "staff"
           }
         ],
-        "instructions": "כתבו פעולה totalSalary המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל עובד מקבל לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג — מספיק לזמן salary, ורצה הגרסה של המחלקה של העצם.",
+        "instructions": "כתוב פעולה ששמה totalSalary, המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל אחד מקבל משכורת לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג. מספיק לזמן את salary, ותרוץ הגרסה של המחלקה של העצם.",
         "solution": "public static int totalSalary(Employee[] staff) {\n    int sum = 0;\n    for (int i = 0; i < staff.length; i++) {\n        sum += staff[i].salary();\n    }\n    return sum;\n}"
       }
     ],
@@ -109,19 +109,19 @@
   "csharp": {
     "manual": true,
     "question": {
-      "intro": "שלוש מחלקות של עובדים — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nעובד (Employee): שם ומשכורת בסיס. הפעולה Salary מחזירה את משכורת הבסיס.\nמנהל (Manager) יורשת מ-Employee, ויש לו גם בונוס.\nמתמחה (Intern) יורשת מ-Employee ודורסת את Salary: מתמחה מקבל חצי ממשכורת הבסיס.",
+      "intro": "נתונות שלוש מחלקות של עובדים. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\n• Employee (עובד): לכל עובד יש שם ומשכורת בסיס. הפעולה Salary מחזירה את משכורת הבסיס.\n• Manager (מנהל): יורשת מ-Employee, ולכל מנהל יש גם בונוס.\n• Intern (מתמחה): יורשת מ-Employee ודורסת את Salary. מתמחה מקבל חצי ממשכורת הבסיס.",
       "sections": [
         {
           "label": "א",
-          "text": "הוסיפו למחלקה Manager פעולה Salary שדורסת (override) את Salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: base.Salary()\nלדוגמה: מנהל עם משכורת בסיס 10000 ובונוס 3000 — הפעולה תחזיר 13000"
+          "text": "הוסף למחלקה Manager פעולה ששמה Salary, הדורסת (override) את Salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: base.Salary()\nלדוגמה: עבור מנהל עם משכורת בסיס 10000 ובונוס 3000 הפעולה תחזיר 13000"
         },
         {
           "label": "ב",
-          "text": "כתבו פעולה CountManagers המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו."
+          "text": "כתוב פעולה ששמה CountManagers, המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו."
         },
         {
           "label": "ג",
-          "text": "כתבו פעולה TotalSalary המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל עובד מקבל לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג — מספיק לזמן Salary, ורצה הגרסה של המחלקה של העצם."
+          "text": "כתוב פעולה ששמה TotalSalary, המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל אחד מקבל משכורת לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג. מספיק לזמן את Salary, ותרוץ הגרסה של המחלקה של העצם."
         }
       ],
       "figures": [
@@ -165,7 +165,7 @@
           "returnType": "int",
           "methodName": "Salary",
           "parameters": [],
-          "instructions": "הוסיפו למחלקה Manager פעולה Salary שדורסת (override) את Salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: base.Salary()\nלדוגמה: מנהל עם משכורת בסיס 10000 ובונוס 3000 — הפעולה תחזיר 13000",
+          "instructions": "הוסף למחלקה Manager פעולה ששמה Salary, הדורסת (override) את Salary של Employee.\nהמשכורת של מנהל: משכורת הבסיס ועוד הבונוס.\nחובה לזמן את הפעולה של מחלקת העל: base.Salary()\nלדוגמה: עבור מנהל עם משכורת בסיס 10000 ובונוס 3000 הפעולה תחזיר 13000",
           "solution": "public override int Salary()\n{\n    return base.Salary() + bonus;\n}",
           "modifier": "override"
         },
@@ -182,7 +182,7 @@
               "name": "staff"
             }
           ],
-          "instructions": "כתבו פעולה CountManagers המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו.",
+          "instructions": "כתוב פעולה ששמה CountManagers, המקבלת מערך staff מטיפוס Employee[] ומחזירה כמה מנהלים יש בו.",
           "solution": "public static int CountManagers(Employee[] staff)\n{\n    int count = 0;\n    for (int i = 0; i < staff.Length; i++)\n    {\n        if (staff[i] is Manager)\n        {\n            count++;\n        }\n    }\n    return count;\n}"
         },
         {
@@ -198,7 +198,7 @@
               "name": "staff"
             }
           ],
-          "instructions": "כתבו פעולה TotalSalary המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל עובד מקבל לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג — מספיק לזמן Salary, ורצה הגרסה של המחלקה של העצם.",
+          "instructions": "כתוב פעולה ששמה TotalSalary, המקבלת מערך staff מטיפוס Employee[] ומחזירה את סכום המשכורות של כל העובדים בו.\nכל אחד מקבל משכורת לפי הסוג שלו: עובד, מנהל או מתמחה.\nרמז: לא צריך לבדוק את הסוג. מספיק לזמן את Salary, ותרוץ הגרסה של המחלקה של העצם.",
           "solution": "public static int TotalSalary(Employee[] staff)\n{\n    int sum = 0;\n    for (int i = 0; i < staff.Length; i++)\n    {\n        sum += staff[i].Salary();\n    }\n    return sum;\n}"
         }
       ],

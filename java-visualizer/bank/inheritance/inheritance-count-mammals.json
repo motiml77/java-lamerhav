@@ -4,15 +4,15 @@
   "level": "easy",
   "title": "כמה יונקים בגן החיות",
   "question": {
-    "intro": "ארבע מחלקות של חיות — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nכלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיה (Animal).\nלכל יונק יש פעולה getMilk שמחזירה את כמות החלב שלו. לחיה כללית ולציפור אין פעולה כזו.",
+    "intro": "נתונות ארבע מחלקות של חיות. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\nכל כלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיות (Animal).\nלכל יונק יש פעולה getMilk שמחזירה את כמות החלב שלו. לחיה כללית ולציפור אין פעולה כזו.",
     "sections": [
       {
         "label": "א",
-        "text": "כתבו פעולה countMammals המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של Mammal או של מחלקה שיורשת ממנה — גם כלב נספר.\nרמז: instanceof"
+        "text": "כתוב פעולה ששמה countMammals, המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של המחלקה Mammal או של מחלקה שיורשת ממנה, ולכן גם כלב נספר.\nרמז: instanceof"
       },
       {
         "label": "ב",
-        "text": "כתבו פעולה totalMilk המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום החלב (getMilk) של כל היונקים בו.\nשימו לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את getMilk.\nקודם בודקים שהעצם הוא יונק, ואז ממירים: (Mammal) zoo[i]"
+        "text": "כתוב פעולה ששמה totalMilk, המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום כמויות החלב (getMilk) של כל היונקים שבו.\nשים לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את getMilk.\nקודם בודקים שהעצם הוא יונק, ורק אז ממירים: (Mammal) zoo[i]"
       }
     ],
     "figures": [
@@ -66,7 +66,7 @@
             "name": "zoo"
           }
         ],
-        "instructions": "כתבו פעולה countMammals המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של Mammal או של מחלקה שיורשת ממנה — גם כלב נספר.\nרמז: instanceof",
+        "instructions": "כתוב פעולה ששמה countMammals, המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של המחלקה Mammal או של מחלקה שיורשת ממנה, ולכן גם כלב נספר.\nרמז: instanceof",
         "solution": "public static int countMammals(Animal[] zoo) {\n    int count = 0;\n    for (int i = 0; i < zoo.length; i++) {\n        if (zoo[i] instanceof Mammal) {\n            count++;\n        }\n    }\n    return count;\n}"
       },
       {
@@ -82,7 +82,7 @@
             "name": "zoo"
           }
         ],
-        "instructions": "כתבו פעולה totalMilk המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום החלב (getMilk) של כל היונקים בו.\nשימו לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את getMilk.\nקודם בודקים שהעצם הוא יונק, ואז ממירים: (Mammal) zoo[i]",
+        "instructions": "כתוב פעולה ששמה totalMilk, המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום כמויות החלב (getMilk) של כל היונקים שבו.\nשים לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את getMilk.\nקודם בודקים שהעצם הוא יונק, ורק אז ממירים: (Mammal) zoo[i]",
         "solution": "public static double totalMilk(Animal[] zoo) {\n    double sum = 0;\n    for (int i = 0; i < zoo.length; i++) {\n        if (zoo[i] instanceof Mammal) {\n            Mammal m = (Mammal) zoo[i];\n            sum += m.getMilk();\n        }\n    }\n    return sum;\n}"
       }
     ],
@@ -99,15 +99,15 @@
   "csharp": {
     "manual": true,
     "question": {
-      "intro": "ארבע מחלקות של חיות — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nכלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיה (Animal).\nלכל יונק יש פעולה GetMilk שמחזירה את כמות החלב שלו. לחיה כללית ולציפור אין פעולה כזו.",
+      "intro": "נתונות ארבע מחלקות של חיות. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\nכל כלב (Dog) הוא גם יונק (Mammal), וכל יונק וכל ציפור (Bird) הם חיות (Animal).\nלכל יונק יש פעולה GetMilk שמחזירה את כמות החלב שלו. לחיה כללית ולציפור אין פעולה כזו.",
       "sections": [
         {
           "label": "א",
-          "text": "כתבו פעולה CountMammals המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של Mammal או של מחלקה שיורשת ממנה — גם כלב נספר.\nרמז: is"
+          "text": "כתוב פעולה ששמה CountMammals, המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של המחלקה Mammal או של מחלקה שיורשת ממנה, ולכן גם כלב נספר.\nרמז: is"
         },
         {
           "label": "ב",
-          "text": "כתבו פעולה TotalMilk המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום החלב (GetMilk) של כל היונקים בו.\nשימו לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את GetMilk.\nקודם בודקים שהעצם הוא יונק, ואז ממירים: (Mammal) zoo[i]"
+          "text": "כתוב פעולה ששמה TotalMilk, המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום כמויות החלב (GetMilk) של כל היונקים שבו.\nשים לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את GetMilk.\nקודם בודקים שהעצם הוא יונק, ורק אז ממירים: (Mammal) zoo[i]"
         }
       ],
       "figures": [
@@ -161,7 +161,7 @@
               "name": "zoo"
             }
           ],
-          "instructions": "כתבו פעולה CountMammals המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של Mammal או של מחלקה שיורשת ממנה — גם כלב נספר.\nרמז: is",
+          "instructions": "כתוב פעולה ששמה CountMammals, המקבלת מערך zoo מטיפוס Animal[] ומחזירה כמה יונקים יש בו.\nיונק הוא עצם של המחלקה Mammal או של מחלקה שיורשת ממנה, ולכן גם כלב נספר.\nרמז: is",
           "solution": "public static int CountMammals(Animal[] zoo)\n{\n    int count = 0;\n    for (int i = 0; i < zoo.Length; i++)\n    {\n        if (zoo[i] is Mammal)\n        {\n            count++;\n        }\n    }\n    return count;\n}"
         },
         {
@@ -177,7 +177,7 @@
               "name": "zoo"
             }
           ],
-          "instructions": "כתבו פעולה TotalMilk המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום החלב (GetMilk) של כל היונקים בו.\nשימו לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את GetMilk.\nקודם בודקים שהעצם הוא יונק, ואז ממירים: (Mammal) zoo[i]",
+          "instructions": "כתוב פעולה ששמה TotalMilk, המקבלת מערך zoo מטיפוס Animal[] ומחזירה את סכום כמויות החלב (GetMilk) של כל היונקים שבו.\nשים לב: דרך הפניה מטיפוס Animal אי אפשר לזמן את GetMilk.\nקודם בודקים שהעצם הוא יונק, ורק אז ממירים: (Mammal) zoo[i]",
           "solution": "public static double TotalMilk(Animal[] zoo)\n{\n    double sum = 0;\n    for (int i = 0; i < zoo.Length; i++)\n    {\n        if (zoo[i] is Mammal)\n        {\n            Mammal m = (Mammal) zoo[i];\n            sum += m.GetMilk();\n        }\n    }\n    return sum;\n}"
         }
       ],
