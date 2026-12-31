@@ -1,7 +1,7 @@
 {
-  "version": "1.0.21",
-  "number": 21,
-  "build": 202612301850,
+  "version": "1.0.22",
+  "number": 22,
+  "build": 202612311256,
   "url": "https://raw.githubusercontent.com/motiml77/java-lamerhav/master/java-visualizer/release/DSViz-Setup.exe",
-  "sha256": "1cfe1635f6d3e79b017d8c04b50d2e671ff4e34090ad6da955758b1d563f57b7"
+  "sha256": "06463edb422b3d025c31e59eb160dbb2f0394bef3d8617074a50618a7c06c3ab"
 }
