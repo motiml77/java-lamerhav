@@ -114,12 +114,10 @@
       return setInterval(tick, tickMs);
     },
 
-    /** השאלות שמחכות להגשה (כל שאלה פעם אחת), בלי שיעורי בית שהמועד שלהם עבר: { n, text } */
-    pending(now = new Date()) {
-      const p = (x) => String(x).padStart(2, '0');
-      const today = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate());
+    /** השאלות שמחכות להגשה (כל שאלה פעם אחת) — עד שמגישים, גם אם המועד עבר: { n, text } */
+    pending() {
       const ids = new Set();
-      for (const h of this.mode ? this.list : []) if (!h.due || h.due >= today) for (const it of h.items) if (!it.done) ids.add(it.bankId);
+      for (const h of this.mode ? this.list : []) for (const it of h.items) if (!it.done) ids.add(it.bankId);
       const n = ids.size;
       return { n, text: n ? 'שיעורי בית' + (this.teacher ? ' מהמורה ' + this.teacher : '') + ': ' + (n === 1 ? 'שאלה אחת' : n + ' שאלות') + ' להגשה' : '' };
     },

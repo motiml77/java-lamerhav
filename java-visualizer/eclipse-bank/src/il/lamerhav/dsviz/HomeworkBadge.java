@@ -5,9 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * העיגול הקטן על הכפתור "מאגר שאלות": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. לוחצים — המאגר נפתח, ובראש הרשימה
@@ -20,19 +18,13 @@ import java.util.Set;
 final class HomeworkBadge {
     private HomeworkBadge() {}
 
-    /** כמה שאלות מחכות להגשה (כל שאלה פעם אחת). שיעורי בית שהמועד שלהם עבר — לא: אחרת העיגול היה נשאר לתמיד */
+    /** כמה שאלות מחכות להגשה (כל שאלה פעם אחת) — עד שמגישים, גם אם המועד עבר */
     static int count() {
         return count(BankHomework.current());
     }
 
     static int count(BankHomework h) {
-        if (h == null) return 0;
-        Set<String> ids = new LinkedHashSet<String>();
-        for (BankHomework.Sheet s : h.sheets) {
-            if (s.past(h.now)) continue;
-            for (BankHomework.Item i : s.items) if (!i.done && !i.waiting) ids.add(i.bankId);
-        }
-        return ids.size();
+        return h == null ? 0 : h.pending().size();
     }
 
     /** ההסבר ליד הכפתור: "שיעורי בית מהמורה דנה כהן: 2 שאלות להגשה", או "" כשאין */

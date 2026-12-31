@@ -161,6 +161,15 @@ public final class BankHomeworkTest {
         check(BankHomework.current() == null, "לא תלמיד משויך (כאן: אף אחד לא מחובר) — current() מחזיר null, גם כשיש שיעורי בית בקובץ");
         BankHomework.teacherForTest = "שרה כהן";
         check(BankHomework.current() != null, "תלמיד משויך (בבדיקה) — מוצג");
+        // העיגול על "מאגר שאלות" והשאלה ברשימה נשארים עד שמגישים — גם כשהמועד עבר
+        Map<String, Object> late = Json.obj(Json.parse("{\"teacher\":{\"name\":\"שרה כהן\"},\"work\":[],\"homework\":[{\"id\":\"late\",\"title\":\"באיחור\",\"due\":\"" + past
+                + "\",\"items\":[{\"bankId\":\"late-question\",\"title\":\"שאלה\",\"done\":false}]}]}"));
+        BankSubmit.applyWork(new Account.Result("ok", "", late));
+        BankHomework lh = BankHomework.current();
+        check(HomeworkBadge.count(lh) == 1 && lh.sheets.size() == 1 && HomeworkBadge.text(lh).contains("שאלה אחת להגשה"), "המועד עבר ועוד לא הוגש — העיגול והשאלה ברשימה נשארים");
+        Thread.sleep(5);
+        BankProgress.get().submitted("late-question", "שרה כהן", false);
+        check(HomeworkBadge.count(BankHomework.current()) == 0, "אחרי ההגשה — העיגול נעלם");
         BankHomework.teacherForTest = null;
 
         System.out.println(fails == 0 ? "שיעורי בית (הלוגיקה): " + oks + " בדיקות תקינות" : "שיעורי בית: " + fails + " בעיות");
