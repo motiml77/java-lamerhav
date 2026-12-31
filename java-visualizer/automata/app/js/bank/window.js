@@ -53,6 +53,41 @@
     return out.replace(UPS, (x) => '<sup>' + [...x].map((ch) => UP[ch]).join('') + '</sup>').replace(DOWNS, (x) => '<sub>' + [...x].map((ch) => DOWN[ch]).join('') + '</sub>');
   }
   const rtl = (t) => String(t || '').split('\n').map((line) => line.split(RUN).map((x, i) => (i % 2 ? runHTML(x) : esc(x))).join('')).join('<br>');
+
+  /*
+   * הנוסח של פתיחה או של סעיף, באותו מבנה כמו במאגר של Java ו-C# (eclipse-bank/.../BankText.java): כל שורה היא פסקה, מיושרת לשני הצדדים;
+   * "לדוגמה" והעובדות שאחריה בתיבה אחת, עובדה בכל שורה; פריטים (•, (i)) בהזחה; ונוסחה ארוכה בסוף שורה ("...: L = { ... }") בשורה משלה,
+   * משמאל לימין. קטע משמאל לימין הוא יחידה אחת: לא נמתח ולא נשבר, והאות או סימן הפיסוק שצמודים אליו נשארים איתו (bk-nb).
+   */
+  const HEB = /[\u0590-\u05FF]/;
+  const EXAMPLE = /^(לדוגמה|דוגמה|דוגמאות)(?=[ :,])/;
+  const AFTER_EXAMPLE = /^(בנו|רשמו|הסבירו|כתבו|קבעו|מצאו|הוכיחו|נתונ|נגדיר|נסמן|לפניכם|המכונה|בכלי|בשרטוט|שימו לב|הערה|רמז|רישא|בשאלה|כש-?x|\(אין|\(בסעיף)/;
+  const LEAD = /^((?:לדוגמה|דוגמה|דוגמאות)[^:,]{0,45}[:,]|(?:שימו לב|הערה|רמז):)\s*(.*)$/;
+  const MARK = /^(•|\((?:\d|i{1,3}|iv|v)\))\s+(.*)$/;
+  const nb = (html) => html.replace(/[^\s<>]*(?:<bdi [^>]*>[\s\S]*?<\/bdi>[^\s<>]*)+/g, (x) => '<span class="bk-nb">' + x + '</span>');
+  const inline = (t) => nb(rtl(t));
+  function qtext(t) {
+    let out = '', box = false;
+    const close = () => { if (box) { out += '</div>'; box = false; } };
+    const line = (x, cls) => {
+      const long = /^(.*[\u0590-\u05FF][^:]*:)\s+([^\u0590-\u05FF]*[={|][^\u0590-\u05FF]{12,})$/.exec(x);   // נוסחה ארוכה — בשורה משלה
+      if (long) return '<p class="' + cls + '">' + inline(long[1]) + '</p>' + values(long[2]);
+      return '<p class="' + cls + '">' + inline(x) + '</p>';
+    };
+    const values = (x) => '<div class="bk-vals"><bdi dir="ltr" class="bk-sym' + (math(x) === esc(x) ? '' : ' bk-math') + '">' + math(x.trim()) + '</bdi></div>';
+    for (const raw of String(t || '').split('\n')) {
+      const l = raw.trim();
+      if (!l) continue;
+      if (EXAMPLE.test(l)) { if (!box) { out += '<div class="bk-exbox">'; box = true; } } else if (box && AFTER_EXAMPLE.test(l)) close();
+      const m = MARK.exec(l), lead = LEAD.exec(l);
+      if (m) out += '<div class="bk-item"><span class="bk-mark" dir="ltr">' + esc(m[1]) + '</span>' + (HEB.test(m[2]) ? '<div>' + inline(m[2]) + '</div>' : values(m[2])) + '</div>';
+      else if (!HEB.test(l)) out += values(l);
+      else if (lead) out += '<p class="bk-p"><b class="bk-cue">' + inline(lead[1]) + '</b>' + (lead[2] ? ' ' + inline(lead[2]) : '') + '</p>';
+      else out += line(l, 'bk-p');
+    }
+    close();
+    return '<div class="bk-qt">' + out + '</div>';
+  }
   const formula = (s) => { try { return L.pretty(L.parse(s)).html; } catch (e) { return esc(s); } };
   const word = (w) => (w === '' ? 'ε' : esc(w));
   const chips = (ws, cls) => '<span class="bk-words" dir="ltr">' + ws.map((w) => '<span class="w-chip ' + cls + '">' + word(w) + '</span>').join('') + '</span>';
@@ -109,7 +144,7 @@
   /** הכרטיס של סעיף (בחלון המאגר ובחלון הצף). extra: מה שבא אחרי הנוסח (כפתורים, בדיקה) */
   function sectionBody(q, s) {
     s = B.sec(s);        // מסעי ε דלוקים: הנוסח של פעם (עם ε), אם יש לסעיף
-    let h = '<div class="bk-text">' + rtl(s.text) + '</div>' + givenHTML(q, s);
+    let h = '<div class="bk-text">' + qtext(s.text) + '</div>' + givenHTML(q, s);
     if (s.language) {
       // display: כתיבה קריאה של שפה שהנוסחה שלה ארוכה מדי לתצוגה (למשל ביטוי רגולרי מקונן). הבדיקה תמיד מול language
       h += '<div class="bk-lang"><div class="bk-formula" dir="ltr">' + (s.display ? '<span class="bk-display" dir="rtl">' + rtl(s.display) + '</span>' : formula(s.language)) + '</div>' +
@@ -131,9 +166,9 @@
   /** הפתיחה של שאלה: הנוסח, ואחריו המכונה הנתונה של השאלה (אם יש) */
   /** קוד שמופיע בשאלה (למשל אותה פעולה ב-Java וב-C#), זה לצד זה, משמאל לימין */
   const codeHTML = (q) => (q.question.code ? '<div class="bk-code">' + q.question.code.map((c) => '<figure><figcaption>' + esc(c.lang) + '</figcaption><pre dir="ltr"><code>' + esc(c.text) + '</code></pre></figure>').join('') + '</div>' : '');
-  const introHTML = (q) => '<div class="bk-card bk-intro">' + rtl(q.question.intro) + codeHTML(q) + givenHTML(q, null) + '</div>';
+  const introHTML = (q) => '<div class="bk-card bk-intro">' + qtext(q.question.intro) + codeHTML(q) + givenHTML(q, null) + '</div>';
 
-  root.BankView = { esc, rtl, math, formula, word, chips, typeTag, dot, vMark, sectionBody, givenHTML, introHTML, zoom };
+  root.BankView = { esc, rtl, qtext, math, formula, word, chips, typeTag, dot, vMark, sectionBody, givenHTML, introHTML, zoom };
 
   class BankWindow {
     constructor(app) {

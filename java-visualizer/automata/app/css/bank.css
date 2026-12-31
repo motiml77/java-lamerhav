@@ -69,8 +69,22 @@
 .bk-qsub { margin: -6px 0 0; font-size: var(--fs-13); font-weight: 600; }
 .bk-qsub.easy { color: var(--lv-easy); } .bk-qsub.medium { color: var(--lv-medium); } .bk-qsub.hard { color: var(--lv-hard); }
 .bk-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); font-size: var(--fs-14); line-height: 1.65; }
-.bk-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: var(--fs-14); font-weight: 700; color: var(--accent-ink); }
+.bk-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--accent-ink); }
 .bk-intro { background: var(--sunk); }
+/* הנוסח (BankView.qtext): פסקאות מיושרות לשני הצדדים, בלי מילה בודדת בשורה האחרונה; קטע משמאל לימין הוא יחידה אחת, לא נמתח ולא נשבר */
+.bk-qt { display: grid; gap: 7px; max-width: 780px; font-size: calc(1em + 1px); line-height: 1.7; }
+.bk-qt p { margin: 0; text-align: justify; text-wrap: pretty; }
+.bk-nb { white-space: nowrap; }
+.bk-qt .bk-sym { display: inline-block; max-width: 100%; white-space: normal; text-align: left; line-height: 1.5; }
+.bk-qt .bk-item { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding-inline-start: 6px; margin-top: -3px; }
+.bk-qt .bk-item > div { text-align: justify; text-wrap: pretty; min-width: 0; }
+.bk-mark { color: var(--accent-ink); font-weight: 600; }
+.bk-vals { padding-inline-start: 18px; text-align: right; }
+.bk-item .bk-vals { padding-inline-start: 0; }
+.bk-cue { color: var(--accent-ink); font-weight: 700; }
+.bk-exbox { display: grid; gap: 3px; padding: 8px 14px 9px; border-radius: var(--r-md); border-inline-start: 3px solid var(--accent); background: var(--accent-soft); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.bk-exbox .bk-item { margin-top: 0; }
+.bk-exbox .bk-p + .bk-p:has(> .bk-cue) { margin-top: 5px; }
 .bk-sym { font-family: var(--mono); font-size: 0.94em; unicode-bidi: isolate; }
 /* נוסחה עם חזקות / אינדקסים: באותו גופן כמו התיבה של השפה, והמספרים הקטנים לא מרחיבים את השורה */
 .bk-sym.bk-math { font-family: inherit; font-size: 1.04em; }
@@ -116,6 +130,7 @@
 .bf-jump { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-full); border: 1px solid var(--line); font-size: var(--fs-12); font-weight: 600; color: var(--ink-2); background: var(--panel); }
 .bf-jump.on { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
 .bf-jump .bk-v { width: 15px; height: 15px; }
+.bf .bk-card h3 { font-size: var(--fs-14); margin-bottom: 6px; }
 .bf .bk-card { padding: 11px 12px; font-size: var(--fs-13); line-height: 1.6; }
 .bf .bk-formula { font-size: 14px; padding: 8px 10px; }
 .bf-sec.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
