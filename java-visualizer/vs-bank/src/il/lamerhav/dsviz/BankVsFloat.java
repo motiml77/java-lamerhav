@@ -256,7 +256,7 @@ final class BankVsFloat {
         final BankStore.Question q = question;
         if (f == null || q == null) return;
         shown.clear();
-        if ("student".equals(Submit.mode())) BankSubmit.syncGradesLater();   // הציון מהמורה — ברקע; החלון מתעדכן כשהוא מגיע
+        BankSubmit.syncGradesLater();   // הציון מהמורה — ברקע; החלון מתעדכן כשהוא מגיע
         JPanel page = new JPanel(new BorderLayout());
         page.setBackground(RtlDialog.PAGE);
         JPanel top = BankVsPanel.column();

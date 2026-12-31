@@ -475,6 +475,26 @@ public class SubmitIt {
         check("הגשה נוספת מאותה עמדה: השדה 'שם המגיש' ריק שוב (לא נזכר)", opened4 && who2 instanceof JTextField && ui(() -> ((JTextField) who2).getText()).isEmpty(), "");
         SwingUtilities.invokeAndWait(() -> ((JTextField) who2).setText("יואב כהן"));
         check("תלמיד אחר באותה עמדה, אותו תרגיל — הגשה נפרדת", "ok".equals(sendAndWait()) && submissions(teacherTok, "station=" + stationId).size() == 2, shown());
+        // המורה שולח שיעורי בית למחשבי המעבדה → התלמיד רק פותח את המאגר, ורואה אותם (בלי שום פעולה נוספת)
+        AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"to\":\"stations\",\"classId\":\"\",\"items\":[\"queue-sum-even\"],\"title\":\"תרגול בכיתה\",\"due\":\"\"}");
+        BankSubmit.resetGradesClock();
+        check("לפני שפותחים את המאגר: המחשב עוד לא יודע", BankHomework.current() == null, "");
+        ui(() -> { BankVsWindow.open(null, null); return null; });
+        boolean lab = false;
+        for (long until = System.currentTimeMillis() + 10000; !lab && System.currentTimeMillis() < until; Thread.sleep(150))
+            lab = ui(() -> BankVsWindow.current != null && BankVsWindow.current.homework != null && BankVsWindow.current.hwButton.isShowing());
+        check("מחשב מעבדה: פתיחת המאגר מביאה את שיעורי הבית מהמורה, והכפתור מופיע", lab && ui(() -> BankVsWindow.current.homework.pending().size()) == 1, "");
+        // המאגר נשאר פתוח, והמורה שולח עוד — חוזרים לחלון, וגם זה מופיע
+        AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"to\":\"stations\",\"classId\":\"\",\"items\":[\"list-evens-remove\"],\"title\":\"עוד תרגיל\",\"due\":\"\"}");
+        BankSubmit.resetGradesClock();
+        ui(() -> { java.awt.event.WindowEvent ev = new java.awt.event.WindowEvent(BankVsWindow.current.frame, java.awt.event.WindowEvent.WINDOW_ACTIVATED); for (java.awt.event.WindowListener l : BankVsWindow.current.frame.getWindowListeners()) l.windowActivated(ev); return null; });
+        boolean more = false;
+        for (long until = System.currentTimeMillis() + 10000; !more && System.currentTimeMillis() < until; Thread.sleep(150))
+            more = ui(() -> BankVsWindow.current.homework != null && BankVsWindow.current.homework.pending().size() == 2);
+        check("המאגר כבר פתוח והמורה שלח עוד: חוזרים לחלון — מופיע", more, "");
+        GateUi.shots = shots;
+        GateUi.shot(ui(() -> BankVsWindow.current.frame), "s10-lab-homework-in-bank");
+        ui(() -> { BankVsWindow.current.frame.dispose(); return null; });
         // שרת ישן (בלי features: submit — למשל לפני שהשרת עודכן): אין כפתור שלא עובד; בדיקה מול שרת חדש מחזירה אותו
         File sf = new File(Account.stationFileForTest().split(" \\| ")[0]);
         Map<String, Object> saved = Account.load(sf);
@@ -498,8 +518,10 @@ public class SubmitIt {
         // מה שהמורה רואה באמת, בחלון שלו: שיעורי הבית — התלמיד הגיש, הפלט תואם; לחיצה — הקוד שהתלמיד שלח
         final String kid = student;
         ui(() -> TeacherDesk.open(null, "hw"));
-        GateUi.waitUntil(() -> TeacherDesk.current != null && TeacherDesk.current.hws.size() == 1 && TeacherDesk.current.hwTable.getRowCount() == 1, 20000);
+        GateUi.waitUntil(() -> TeacherDesk.current != null && TeacherDesk.current.hws.size() == 3, 20000);
         final TeacherDesk desk = TeacherDesk.current;
+        ui(() -> { for (int i = 0; i < desk.hws.size(); i++) if ("חזרה למבחן".equals(TeacherDesk.hwTitle(desk.hws.get(i)))) desk.hwList.setSelectedIndex(i); return null; });
+        GateUi.waitUntil(() -> desk.hwTable.getRowCount() == 1, 10000);
         check("חלון המורה: ב'חזרה למבחן' התלמיד הגיש 1/1, עם ✓ (הפלט תואם)", desk != null && desk.hwTable.getRowCount() == 1 && "1/1".equals(ui(() -> desk.hwTable.getValueAt(0, 1)))
                 && String.valueOf(ui(() -> desk.hwTable.getValueAt(0, 2))).matches("✓( 100)?"), desk == null ? "" : ui(() -> desk.hwTable.getValueAt(0, 0) + " | " + desk.hwTable.getValueAt(0, 1) + " | " + desk.hwTable.getValueAt(0, 2)));
         GateUi.shots = shots;

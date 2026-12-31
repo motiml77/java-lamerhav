@@ -24,6 +24,7 @@ final class BankSubmit {
      * לבד. רק לתלמיד שמשויך למורה, לכל היותר פעם בחצי דקה; בלי אינטרנט — נשאר מה ששמור
      */
     static void syncGradesLater() {
+        if (Submit.mode().isEmpty()) return;   // תלמיד שמשויך למורה, או מחשב מעבדה (גם אליו המורה שולח שיעורי בית)
         if (System.currentTimeMillis() - gradesAt < 30000) return;
         gradesAt = System.currentTimeMillis();
         Thread t = new Thread(BankSubmit::syncGrades, "dsviz-grades");

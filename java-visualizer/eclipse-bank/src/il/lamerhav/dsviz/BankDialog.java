@@ -265,7 +265,9 @@ public class BankDialog extends Dialog {
         // הציונים ושיעורי הבית מהמורה — ברקע; הכפתור מתעדכן כשהתשובה מגיעה (BankProgress מודיע)
         try {
             Submit.flushAsync();   // הגשות שנשמרו במחשב כשלא היה אינטרנט — נשלחות עכשיו, ברקע
-            if ("student".equals(Submit.mode())) BankSubmit.syncGradesLater();
+            BankSubmit.syncGradesLater();
+            // המורה שלח באמצע השיעור, והמאגר כבר פתוח: כשחוזרים לחלון — בודקים שוב (לכל היותר פעם ב-30 שניות)
+            getShell().addListener(SWT.Activate, e -> BankSubmit.syncGradesLater());
         } catch (Throwable ignored) { /* בלי הכניסה — בלי שיעורי בית */ }
         // החלון חוזר (מוצג / לא ממוזער) — ההילה ממשיכה; אחרי שהשינוי נכנס (האירוע נשלח לפני שהחלון באמת מוצג)
         getShell().addListener(SWT.Deiconify, e -> d.asyncExec(this::hwAnimate));

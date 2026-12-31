@@ -246,7 +246,7 @@ final class BankFloat {
             for (Control k : body.getChildren()) k.dispose();
             for (Control k : foot.getChildren()) k.dispose();
             shown.clear();
-            if ("student".equals(Submit.mode())) BankSubmit.syncGradesLater();   // הציון מהמורה — ברקע; החלון מתעדכן כשהוא מגיע
+            BankSubmit.syncGradesLater();   // הציון מהמורה — ברקע; החלון מתעדכן כשהוא מגיע
             BankStore store = BankStore.load();
             BankStore.Question q = questionId == null ? null : store.find(questionId);
             if (q == null) {

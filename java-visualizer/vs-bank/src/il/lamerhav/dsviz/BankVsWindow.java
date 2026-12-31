@@ -126,11 +126,12 @@ final class BankVsWindow {
         if (current != null && current.frame.isDisplayable()) {
             current.frame.toFront();
             if (id != null) current.select(id);
+            BankSubmit.syncGradesLater();
             return;
         }
         current = new BankVsWindow();
         // הציונים ושיעורי הבית מהמורה — ברקע; הכפתור מופיע / מתעדכן כשהתשובה מגיעה (BankProgress מודיע)
-        if ("student".equals(Submit.mode())) BankSubmit.syncGradesLater();
+        BankSubmit.syncGradesLater();
         BankStore.Question first = null;
         for (BankStore.Question q : BankVs.store.questions) {
             if (id != null ? q.id.equals(id) : topic == null || q.topic.equals(topic)) {
@@ -286,6 +287,12 @@ final class BankVsWindow {
         });
         BankProgress.get().listen(onChange);
         frame.addWindowListener(new WindowAdapter() {
+            /** המורה שלח באמצע השיעור, והמאגר כבר פתוח: כשחוזרים לחלון — בודקים שוב (לכל היותר פעם ב-30 שניות) */
+            @Override
+            public void windowActivated(WindowEvent e) {
+                BankSubmit.syncGradesLater();
+            }
+
             @Override
             public void windowClosed(WindowEvent e) {
                 BankProgress.get().unlisten(onChange);
