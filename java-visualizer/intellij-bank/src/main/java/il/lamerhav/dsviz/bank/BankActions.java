@@ -36,8 +36,21 @@ public final class BankActions {
 
     /** חלון המאגר: נושאים, שאלות לפי קושי, "צור תרגיל" */
     public static final class Bank extends Base {
+        private static final javax.swing.Icon PLAIN = com.intellij.openapi.util.IconLoader.getIcon("/icons/bank.png", BankActions.class);
+        private static final javax.swing.Icon NEW = com.intellij.openapi.util.IconLoader.getIcon("/icons/bank-new.png", BankActions.class);
+        static final String TEXT = "מאגר תרגילים";
+
         String mode() {
             return "bank";
+        }
+
+        /** עיגול על הסמל כשהמורה שלח שאלות שעוד לא הוגשו (HomeworkBadge) */
+        @Override
+        public void update(AnActionEvent e) {
+            super.update(e);
+            boolean on = HomeworkBadge.count() > 0;
+            e.getPresentation().setIcon(on ? NEW : PLAIN);
+            e.getPresentation().setText(on ? TEXT + " — " + HomeworkBadge.text() : TEXT, false);
         }
     }
 

@@ -657,6 +657,7 @@ final class BankFloat {
                     submitNoteQueued = "queued".equals(res.status);
                     // נרשם במחשב (רק לתלמיד שמחובר בעצמו): גם מחר, כשפותחים את השאלה, רואים שהיא הוגשה
                     if ("student".equals(Submit.mode())) BankProgress.get().submitted(q.id, Submit.teacher(), "queued".equals(res.status));
+                    else if (!"queued".equals(res.status)) BankSubmit.stationSent();
                     if (st.thenComplete && BankHandler.complete(shell, q, false, st.keep)) shell.dispose();
                     else render();
                     return;

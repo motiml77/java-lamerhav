@@ -48,3 +48,15 @@ test('סעיף בלי מכונה — "אין מכונה", בלי קובץ', () =
   assert.deepStrictEqual(w.files, {});
   assert.match(w.check.output, /אין מכונה/);
 });
+
+test('העיגול על "מאגר שאלות": רק שאלות שעוד לא הוגשו, כל אחת פעם אחת, בלי שיעורי בית שהמועד שלהם עבר', () => {
+  const H2 = Object.assign(Object.create(H), { mode: 'student', teacher: 'רונית כהן', list: [
+    { due: '', items: [{ bankId: 'a', done: false }, { bankId: 'b', done: true }] },
+    { due: '2026-05-10', items: [{ bankId: 'a', done: false }, { bankId: 'c', done: false }] },
+    { due: '2026-05-01', items: [{ bankId: 'd', done: false }] },
+  ] });
+  const now = new Date(2026, 4, 10, 23, 0);
+  assert.deepStrictEqual(H2.pending(now), { n: 2, text: 'שיעורי בית מהמורה רונית כהן: 2 שאלות להגשה' });
+  assert.strictEqual(H2.pending(new Date(2026, 4, 11)).n, 1);
+  assert.deepStrictEqual(Object.assign(H2, { mode: '' }).pending(now), { n: 0, text: '' });
+});

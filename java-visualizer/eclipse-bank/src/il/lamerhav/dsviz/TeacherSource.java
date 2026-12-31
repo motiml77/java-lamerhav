@@ -34,6 +34,7 @@ public final class TeacherSource extends AbstractSourceProvider {
         }
         refresh();
         poll();
+        try { BankBadge.start(); } catch (Throwable ignored) { /* בלי העיגול */ }
         // בדיקה אחת מול השרת ברקע בהפעלת Eclipse: מורה שהושבת / כניסה שבוטלה — הכפתור נכבה (בלי אינטרנט לא משתנה כלום)
         Thread t = new Thread(() -> {
             try { if (!AccessGate.disabled()) Account.refresh(); } catch (Throwable ignored) { /* בפעם הבאה */ }

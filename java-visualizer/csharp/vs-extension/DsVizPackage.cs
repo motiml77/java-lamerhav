@@ -23,7 +23,7 @@ namespace DsViz.VsExtension
     [ProvideAutoLoad(VSConstants.UICONTEXT.NoSolution_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.SolutionExistsAndNotBuildingAndNotDebugging_string, PackageAutoLoadFlags.BackgroundLoad)]
     [Guid(PackageGuid)]
-    public sealed class DsVizPackage : AsyncPackage
+    public sealed partial class DsVizPackage : AsyncPackage
     {
         public const string PackageGuid = "7b2f4d1e-9c3a-4e68-b0d5-1a8c6f3e2d97";
         static readonly Guid CmdSet = new Guid("a1f6a3c2-5d9e-4b7a-8c11-3e7f2d9b6a40");
@@ -72,6 +72,7 @@ namespace DsViz.VsExtension
             Safe("new", () => Add(mcs, 0x0101, () => Tool("new")));
             Safe("insert", () => Add(mcs, 0x0102, () => Tool("insert")));
             Safe("bank", () => AddBank(mcs));
+            Safe("homework badge", () => AddBankHomework(mcs));
             Safe("submit", () => Add(mcs, 0x0104, () => Tool("submit")));
             Safe("visual run", () => Add(mcs, 0x0106, VisualRun));
             Safe("help", () => Add(mcs, 0x0107, () => Tool("help")));
@@ -300,7 +301,7 @@ namespace DsViz.VsExtension
             {
                 bool on = Power.On;
                 var c = (OleMenuCommand)s;
-                c.Visible = on;
+                c.Visible = on && !HomeworkPending;   // יש שיעורי בית — במקומו הכפתור עם העיגול (AddBankHomework)
                 c.Enabled = on;
                 if (_bankOn != on)
                 {
@@ -333,7 +334,8 @@ namespace DsViz.VsExtension
         /// </summary>
         void SyncBankControl(bool on)
         {
-            SyncControl("מאגר שאלות", "bank", on);
+            SyncControl("מאגר שאלות", "bank", on && !HomeworkPending);
+            SyncControl(HomeworkCaption, "bank homework", on && HomeworkPending);
             SyncControl("השאלה", "question", on);
         }
 

@@ -26,7 +26,7 @@ mkdir -p "$LIB/unit4/collectionsLib/fonts"
 cp third-party/fonts/*.ttf "$LIB/unit4/collectionsLib/fonts/"
 (cd "$LIB" && unzip -qo "$R/third-party/flatlaf-3.5.4.jar" -x 'META-INF/MANIFEST.MF' 'META-INF/LICENSE' 'module-info.class')
 javac --release 8 -Xlint:-options -encoding UTF-8 -nowarn -cp "$LIB" -d "$VSB" $(find vs-bank/src -name '*.java') \
-    eclipse-bank/src/il/lamerhav/dsviz/BankStore.java eclipse-bank/src/il/lamerhav/dsviz/BankClasses.java eclipse-bank/src/il/lamerhav/dsviz/BankText.java eclipse-bank/src/il/lamerhav/dsviz/BankSubmit.java eclipse-bank/src/il/lamerhav/dsviz/BankProgress.java eclipse-bank/src/il/lamerhav/dsviz/BankSections.java eclipse-bank/src/il/lamerhav/dsviz/BankHomework.java \
+    eclipse-bank/src/il/lamerhav/dsviz/BankStore.java eclipse-bank/src/il/lamerhav/dsviz/BankClasses.java eclipse-bank/src/il/lamerhav/dsviz/BankText.java eclipse-bank/src/il/lamerhav/dsviz/BankSubmit.java eclipse-bank/src/il/lamerhav/dsviz/BankProgress.java eclipse-bank/src/il/lamerhav/dsviz/BankSections.java eclipse-bank/src/il/lamerhav/dsviz/BankHomework.java eclipse-bank/src/il/lamerhav/dsviz/HomeworkBadge.java \
     $E/CsSolution.java
 (cd "$VSB" && unzip -qo "$ACC" -x 'META-INF/*')
 javac -encoding UTF-8 -nowarn -cp "$LIB:$VSB" -d "$CLS" tools/test/access/*.java tools/test/bank/BankHomeworkTest.java

@@ -54,6 +54,12 @@
                 "icon": "media/bank.png"
             },
             {
+                "command": "dsviz.bankHomework",
+                "title": "מאגר תרגילים — המורה שלח שיעורי בית",
+                "category": "מבני נתונים",
+                "icon": "media/bank-new.png"
+            },
+            {
                 "command": "dsviz.bankQuestion",
                 "title": "השאלה (מאגר תרגילים)",
                 "category": "מבני נתונים",
@@ -272,7 +278,12 @@
                 },
                 {
                     "command": "dsviz.bank",
-                    "when": "(resourceLangId == java || resourceLangId == csharp) && !dsviz.off",
+                    "when": "(resourceLangId == java || resourceLangId == csharp) && !dsviz.off && !dsviz.homework",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "dsviz.bankHomework",
+                    "when": "(resourceLangId == java || resourceLangId == csharp) && !dsviz.off && dsviz.homework",
                     "group": "navigation@1"
                 },
                 {
@@ -537,6 +548,10 @@
                 {
                     "command": "dsviz.bank",
                     "when": "!dsviz.off"
+                },
+                {
+                    "command": "dsviz.bankHomework",
+                    "when": "!dsviz.off && false"
                 },
                 {
                     "command": "dsviz.bankQuestion",

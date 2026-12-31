@@ -65,6 +65,7 @@ const vscode = {
         setStatusBarMessage: m => { log.push("status: " + m); return { dispose() {} }; },
         showOpenDialog: async () => [],
         registerTreeDataProvider: () => ({ dispose() {} }),
+        createTreeView: () => ({ dispose() {} }),
         onDidChangeActiveTextEditor: () => ({ dispose() {} }),
         activeTextEditor: null,
         createOutputChannel: () => ({ clear() {}, appendLine() {}, show() {}, dispose() {} }),

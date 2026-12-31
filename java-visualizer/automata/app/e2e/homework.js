@@ -28,6 +28,17 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   await p.click('#guide [data-g=close]');
   const shot = async (name) => { await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove())); await p.screenshot({ path: path.join(OUT, name + '.png') }); };
 
+  // העיגול באמת מצויר: אדום, 9 פיקסלים, בתוך הכפתור
+  const dot = () => p.evaluate(() => {
+    const c = getComputedStyle(document.querySelector('.top-actions [data-cmd=bank]'), '::after');
+    return c.content !== 'none' && Math.round(parseFloat(c.width)) === 9 && c.backgroundColor === 'rgb(229, 40, 48)';
+  });
+  await step('עיגול על הכפתור "מאגר שאלות", עוד לפני שפותחים את המאגר, עם הסבר', async () => {
+    await p.waitForSelector('[data-cmd=bank].has-homework');
+    assert.ok(await dot(), 'העיגול מצויר');
+    assert.equal(await p.getAttribute('.top-actions [data-cmd=bank]', 'title'), 'שיעורי בית מהמורה רונית כהן: שאלה אחת להגשה');
+    await shot('hw-0-badge');
+  });
   await step('במאגר: "שיעורי בית מהמורה רונית כהן" עם השאלה, ו"להגשה"', async () => {
     await p.click('[data-cmd=bank]');
     await p.waitForSelector('#bk-hw .bk-hw-q');
@@ -72,9 +83,10 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.match(sub.check.output, /סעיף א'/);
     await p.click('[data-bf=send-close]');
   });
-  await step('במאגר: השאלה בשיעורי הבית מסומנת "הוגש"', async () => {
+  await step('במאגר: השאלה בשיעורי הבית מסומנת "הוגש", והעיגול על הכפתור נעלם', async () => {
     await p.click('[data-bf=bank]');
     await p.waitForFunction(() => /הוגש/.test((document.querySelector('#bk-hw') || {}).textContent || ''));
+    assert.equal(await dot(), false, 'הכול הוגש — בלי עיגול');
   });
   assert.deepEqual(errors, []);
   await browser.close();

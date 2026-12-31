@@ -835,6 +835,21 @@ await test('עמדת הניהול בתוכנה בלי דפדפן (כרטיס ה�
   assert.equal(forKids.status, 200);
   assert.ok((await call('POST', '/v1/student/work', { headers: plugin(noam), body: {} })).body.homework.some(h => h.id === forKids.body.id), 'אצל התלמיד');
   assert.deepEqual((await call('POST', '/v1/station/homework', { headers: plugin(lab), body: {} })).body.homework.map(h => h.id), [hs.body.id], 'לא במחשב המעבדה');
+  // הבדיקה הקלה (העיגול על "מאגר שאלות"): עם אותה חותמת — רק "אותו דבר"; המורה שלח / מחק — החותמת משתנה והתשובה מלאה
+  for (const [path, who] of [['/v1/station/homework', lab], ['/v1/student/work', noam]]) {
+    const ask = async stamp => (await call('POST', path, { headers: plugin(who), body: stamp ? { stamp } : {} })).body;
+    const full = await ask();
+    assert.ok(full.stamp, path);
+    assert.deepEqual(await ask(full.stamp), { ok: true, same: true, stamp: full.stamp }, path);
+    assert.ok((await ask('1|של מישהו אחר')).homework, 'חותמת אחרת — תשובה מלאה');
+    const extra = await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'save', to: path.includes('station') ? 'stations' : 'students', items: ['list-evens-remove'] } });
+    assert.equal(extra.status, 200, JSON.stringify(extra.body));
+    const more = await ask(full.stamp);
+    assert.ok(!more.same && more.homework.some(h => h.id === extra.body.id) && more.stamp !== full.stamp, 'המורה שלח עוד');
+    assert.equal((await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'delete', id: extra.body.id } })).status, 200);
+    const less = await ask(more.stamp);
+    assert.ok(!less.same && !less.homework.some(h => h.id === extra.body.id), 'המורה מחק');
+  }
   // הגשה מהמחשב במעבדה → "הוגשה" אצל המחשב, ואצל המורה ב-stationWork (מי, איזו שאלה) — והקוד נפתח מהתוכנה
   const sub = await call('POST', '/v1/submit', { headers: plugin(lab), body: { who: 'דנה לוי', exercise: { source: 'bank', bankId: 'queue-sum-even', title: 'סכום הזוגיים' },
     files: [{ path: 'T.java', text: 'class T {}' }], main: 'T.java', check: { ran: true, compiles: true, output: '4', expected: '4', outputMatch: true } } });

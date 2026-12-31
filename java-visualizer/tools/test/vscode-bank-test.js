@@ -98,6 +98,36 @@ async function main() {
         'הכלי נמצא בתיקיית ההתקנה, וה-classpath יחסי אליה (dsviz.jar + bank/dsviz-bank-vs.jar — אותה גרסה)', JSON.stringify(tool));
     check('find-none', bank.findTool({ readDsvizFile: () => null, MAC_DIR: null }, '', '') === null, 'בלי התקנה — null (והכפתור מסביר מה חסר)', '');
 
+    // ---- 0. העיגול על "מאגר תרגילים" (homework.js): הקובץ, המפתח, המספר על סמל DSViz, והבדיקה השקטה האמיתית
+    {
+        const hw = require(path.join(EXT, 'homework.js'));
+        const bf = hw.badgeFile(path.join(W, 'hw home'));
+        const ctxKeys = [], view = {};
+        let ran = 0;
+        const hv = { window: { state: { focused: true } }, commands: { executeCommand: (c, k, v) => { if (c === 'setContext') ctxKeys.push(k + '=' + v); } } };
+        const h = hw.start({ vscode: hv, view, isOn: () => true, file: bf, tickMs: 50, tool: () => { ran++; return null; } });
+        check('badge-none', ctxKeys.join() === 'dsviz.homework=false' && view.badge === undefined, 'בלי הקובץ — בלי עיגול', ctxKeys.join());
+        fs.mkdirSync(path.dirname(bf), { recursive: true });
+        fs.writeFileSync(bf, JSON.stringify({ count: 2, text: 'שיעורי בית מהמורה דנה כהן: 2 שאלות להגשה' }));
+        await wait(300);
+        check('badge-on', ctxKeys[ctxKeys.length - 1] === 'dsviz.homework=true' && view.badge && view.badge.value === 2 && /דנה כהן/.test(view.badge.tooltip),
+            'המורה שלח 2 שאלות — הכפתור עם העיגול, והמספר על הסמל של DSViz', JSON.stringify(view.badge));
+        fs.writeFileSync(bf, JSON.stringify({ count: 0, text: '' }));
+        await wait(300);
+        check('badge-off', ctxKeys[ctxKeys.length - 1] === 'dsviz.homework=false' && view.badge === undefined && ran > 0, 'הוגש — העיגול נעלם', ctxKeys.join());
+        h.dispose();
+        // התהליך האמיתי, בלי כניסה: כותב 0 ויוצא, בלי חלון
+        const rh = path.join(W, 'hw real');
+        fs.mkdirSync(rh, { recursive: true });
+        const r = require('child_process').spawnSync(JAVA, ['-Duser.home=' + rh, '-Ddsviz.home=' + path.join(rh, 'id'), '-Ddsviz.machineDir=' + path.join(rh, 'm'),
+            '-cp', [LIB, BANK].join(path.delimiter), hw.MAIN, 'vscode'], { encoding: 'utf8', env: Object.assign({}, process.env, { DISPLAY: '' }) });
+        check('badge-real', r.status === 0 && hw.read(hw.badgeFile(rh)).count === 0 && fs.existsSync(hw.badgeFile(rh)), 'הבדיקה האמיתית רצה בלי מסך וכותבת את הקובץ', r.status + ' ' + r.stderr);
+        const pkg = JSON.parse(fs.readFileSync(path.join(EXT, 'package.json'), 'utf8'));
+        const title = pkg.contributes.menus['editor/title'];
+        check('badge-menu', title.find(m => m.command === 'dsviz.bank').when.includes('!dsviz.homework') && / dsviz\.homework$/.test(title.find(m => m.command === 'dsviz.bankHomework').when)
+            && fs.existsSync(path.join(EXT, pkg.contributes.commands.find(c => c.command === 'dsviz.bankHomework').icon)), 'תמיד מוצג כפתור אחד בלבד מהשניים', '');
+    }
+
     // ---- 1. הגשר
     const cmds = {};
     let chosenRoot, chosenLang;

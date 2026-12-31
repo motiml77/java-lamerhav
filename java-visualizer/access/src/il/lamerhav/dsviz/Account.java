@@ -1516,8 +1516,13 @@ public final class Account {
      * יודע ("stationHomework"); אחרת — status "none"
      */
     public static Result stationHomework() {
+        return stationHomework("");
+    }
+
+    /** כמו stationHomework, עם החותמת מהתשובה הקודמת (body.stamp): אם דבר לא השתנה — התשובה רק body.same=true (בדיקה קלה) */
+    public static Result stationHomework(String stamp) {
         if (station() == null || !serverHas(true, "stationHomework")) return new Result("none", "", null);
-        return post("/v1/station/homework", new LinkedHashMap<String, Object>(), headersOf(true));
+        return post("/v1/station/homework", stampBody(stamp), headersOf(true));
     }
 
     /** פותח את עמדת הניהול של המורה בדפדפן */
@@ -1619,9 +1624,20 @@ public final class Account {
      * הגיש שוב אחרי הציון). רק כשהשרת יודע ("grades") ויש תלמיד משויך; אחרת status שאינו ok
      */
     public static Result studentWork() {
+        return studentWork("");
+    }
+
+    private static Map<String, Object> stampBody(String stamp) {
+        Map<String, Object> b = new LinkedHashMap<String, Object>();
+        if (stamp != null && !stamp.isEmpty()) b.put("stamp", stamp);
+        return b;
+    }
+
+    /** כמו studentWork, עם החותמת מהתשובה הקודמת (body.stamp): אם שיעורי הבית לא השתנו — התשובה רק body.same=true (בדיקה קלה) */
+    public static Result studentWork(String stamp) {
         Map<String, Object> st = studentInfo();
         if (st == null || Json.str(st.get("teacher")).isEmpty() || !serverHas(false, "grades")) return new Result("none", "", null);
-        return post("/v1/student/work", new LinkedHashMap<String, Object>(), headersOf(false));
+        return post("/v1/student/work", stampBody(stamp), headersOf(false));
     }
 
     /** התלמיד שמחובר במחשב הזה יוצא מהמורה שלו (מה שכבר הוגש נשאר אצל המורה). אחרי הצלחה המצב השמור מתעדכן */

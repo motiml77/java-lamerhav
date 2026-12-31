@@ -33,11 +33,29 @@ final class BankSubmit {
     }
 
     static void syncGrades() {
+        sync("");
+    }
+
+    /** בדיקה מלאה לפחות פעם בשעה, גם כשהחותמת לא השתנתה */
+    private static final long FULL_MS = 60 * 60 * 1000L;
+
+    /**
+     * הבדיקה הקלה לעיגול על הכפתור "מאגר שאלות" (HomeworkBadge), כל כמה דקות: אם מהבדיקה הקודמת המורה לא שינה כלום (החותמת אותה
+     * אחת) — השרת עונה "אותו דבר" ולא קורא את שיעורי הבית. חוסם (לא בחוט של המסך)
+     */
+    static void syncBadge() {
+        Map<String, Object> h = BankProgress.get().homeworkData();
+        double at = h.get("syncedAt") instanceof Number ? ((Number) h.get("syncedAt")).doubleValue() : 0;
+        double age = System.currentTimeMillis() - at;
+        sync(age >= 0 && age < FULL_MS ? Json.str(h.get("stamp")) : "");
+    }
+
+    private static void sync(String stamp) {
         try {
             String mode = Submit.mode();
-            if ("station".equals(mode)) { applyStation(Account.stationHomework(), Submit.teacher()); return; }
+            if ("station".equals(mode)) { applyStation(Account.stationHomework(stamp), Submit.teacher()); return; }
             if (!"student".equals(mode)) return;
-            applyWork(Account.studentWork());
+            applyWork(Account.studentWork(stamp));
         } catch (Throwable ignored) {
             // בפעם הבאה
         }
@@ -53,10 +71,10 @@ final class BankSubmit {
             if (BankHomework.STATION.equals(Json.str(BankProgress.get().homeworkData().get("student")))) BankProgress.get().clearHomework();
             return;
         }
-        if (!r.ok()) return;
+        if (!r.ok() || Boolean.TRUE.equals(r.body.get("same"))) return;
         if (r.body.get("homework") instanceof List) {
             String t = teacher == null || teacher.isEmpty() ? Json.str(Json.obj(r.body.get("teacher")).get("name")) : teacher;
-            BankProgress.get().syncHomework(t, BankHomework.STATION, Json.arr(r.body.get("homework")));
+            BankProgress.get().syncHomework(t, BankHomework.STATION, Json.str(r.body.get("stamp")), Json.arr(r.body.get("homework")));
         }
     }
 
@@ -64,7 +82,7 @@ final class BankSubmit {
     static void applyWork(Account.Result r) {
         // השרת אומר שאין למי (לא משויך יותר / שרת בלי ציונים) — גם אין שיעורי בית
         if ("none".equals(r.status)) { BankProgress.get().clearHomework(); return; }
-        if (!r.ok()) return;
+        if (!r.ok() || Boolean.TRUE.equals(r.body.get("same"))) return;
         Map<String, Object[]> grades = new LinkedHashMap<String, Object[]>();
         for (Object o : Json.arr(r.body.get("work"))) {
             Map<String, Object> w = Json.obj(o);
@@ -85,13 +103,23 @@ final class BankSubmit {
             } catch (Throwable ignored) {
                 // בלי הכניסה — בלי בדיקה
             }
-            BankProgress.get().syncHomework(teacher, student, Json.arr(r.body.get("homework")));
+            BankProgress.get().syncHomework(teacher, student, Json.str(r.body.get("stamp")), Json.arr(r.body.get("homework")));
         } else {
             BankProgress.get().clearHomework();
         }
     }
 
-    /** לבדיקות: לשאול שוב מיד */
+    /**
+     * הגשה ממחשב מעבדה נשלחה: היא לא נרשמת במחשב (כמה תלמידים עובדים עליו), ולכן שואלים את השרת מיד — השאלה מסומנת "הוגש", והעיגול
+     * על "מאגר שאלות" יורד. החותמת נמחקת קודם: גם אם התוכנה נסגרת עכשיו, הבדיקה הבאה (HomeworkBadge) תהיה מלאה
+     */
+    static void stationSent() {
+        BankProgress.get().forgetStamp();
+        resetGradesClock();
+        syncGradesLater();
+    }
+
+    /** לשאול שוב מיד (אחרי הגשה; וגם לבדיקות) */
     static void resetGradesClock() {
         gradesAt = 0;
     }

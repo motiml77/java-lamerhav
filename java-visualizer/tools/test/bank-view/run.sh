@@ -13,7 +13,7 @@ EB=eclipse-bank/src/il/lamerhav/dsviz; EP=eclipse-plugin/src/il/lamerhav/dsviz
 if [ "$KIND" = swing ]; then
     CP="$C:release/dsviz.jar"
     javac -encoding UTF-8 -nowarn -cp release/dsviz.jar -sourcepath access/src -d "$C" $(find vs-bank/src -name '*.java') \
-        $EB/BankStore.java $EB/BankClasses.java $EB/BankText.java $EB/BankSubmit.java $EB/BankProgress.java $EB/BankSections.java $EB/BankHomework.java \
+        $EB/BankStore.java $EB/BankClasses.java $EB/BankText.java $EB/BankSubmit.java $EB/BankProgress.java $EB/BankSections.java $EB/BankHomework.java $EB/HomeworkBadge.java \
         $EP/CsSolution.java $EP/RunCheck.java csharp/new-exercise/src/il/lamerhav/dsviz/VsDte.java access/src/il/lamerhav/dsviz/RtlText.java tools/test/bank-view/BankViewSwing.java
     MAIN=BankViewSwing
 else

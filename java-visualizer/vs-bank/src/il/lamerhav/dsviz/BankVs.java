@@ -105,6 +105,7 @@ public final class BankVs {
             System.exit(2);
         }
         configure(a);
+        HomeworkBadge.follow();   // העיגול על הכפתור "מאגר שאלות" בתוכנה שפתחה את הכלי
         final String[] fa = a;
         SwingUtilities.invokeAndWait(() -> {
             // הכניסה (מורה / עמדת מחשב / תלמיד) — אחרי כניסה אחת במחשב נפתח מיד, גם בלי אינטרנט

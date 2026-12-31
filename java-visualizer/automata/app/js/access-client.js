@@ -166,6 +166,11 @@ export const DSVizAccess = {
     return call('GET', '/api/homework');
   },
 
+  /** אותה תשובה, בבדיקה קלה (כל כמה דקות, לעיגול על "מאגר שאלות"): השרת קורא את שיעורי הבית רק אם המורה שינה משהו */
+  async homeworkCheck() {
+    return call('GET', '/api/homework-check');
+  },
+
   /** "שלח תשובה": { bankId, title, topic, level, who, files: { 'שם.txt': 'תוכן' }, main, check: { outputMatch, output } } → { ok, status, message } */
   async submit(work) {
     return call('POST', '/api/submit', work);

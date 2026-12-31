@@ -418,7 +418,10 @@ public final class AutomataLauncher {
                 json(out, 200, teacherPanel());
                 return;
             case "GET /api/homework":
-                json(out, 200, homework());
+                json(out, 200, homework(false));
+                return;
+            case "GET /api/homework-check":   // הבדיקה הקלה של העיגול על "מאגר שאלות", כל כמה דקות
+                json(out, 200, homework(true));
                 return;
             case "POST /api/submit":
                 json(out, 200, submit(body));
@@ -469,16 +472,27 @@ public final class AutomataLauncher {
         return m;
     }
 
+    /** התשובה האחרונה של השרת על שיעורי הבית, החותמת שלה, ומתי */
+    private Map<String, Object> lastHomework;
+    private String homeworkStamp = "";
+    private long homeworkAt;
+
     /**
      * שיעורי הבית של התלמיד / של עמדת המחשב (רק של "מודלים חישוביים" — השרת מסנן לפי התוכנה ששואלת):
      * { ok, mode, teacher, homework: [{ id, title, due, items: [{ bankId, title, topic, level, done, at, grade }] }] }
+     * light — עם החותמת מהפעם הקודמת: אם המורה לא שינה כלום מחזירים את מה שיש, והשרת לא קורא את שיעורי הבית (בדיקה מלאה פעם בשעה)
      */
-    Map<String, Object> homework() {
+    synchronized Map<String, Object> homework(boolean light) {
         String mode = Submit.mode();
         if (mode.isEmpty()) return map("ok", true, "mode", "", "teacher", "", "homework", new ArrayList<Object>());
-        Account.Result r = "station".equals(mode) ? Account.stationHomework() : Account.studentWork();
+        String stamp = light && lastHomework != null && System.currentTimeMillis() - homeworkAt < 60 * 60 * 1000L ? homeworkStamp : "";
+        Account.Result r = "station".equals(mode) ? Account.stationHomework(stamp) : Account.studentWork(stamp);
+        if (r.ok() && Boolean.TRUE.equals(r.body.get("same")) && lastHomework != null) return lastHomework;
         if (!r.ok()) return map("ok", false, "mode", mode, "status", r.status, "message", r.message, "homework", new ArrayList<Object>());
-        return map("ok", true, "mode", mode, "teacher", Submit.teacher(), "homework", r.body.get("homework") == null ? new ArrayList<Object>() : r.body.get("homework"));
+        lastHomework = map("ok", true, "mode", mode, "teacher", Submit.teacher(), "homework", r.body.get("homework") == null ? new ArrayList<Object>() : r.body.get("homework"));
+        homeworkStamp = Json.str(r.body.get("stamp"));
+        homeworkAt = System.currentTimeMillis();
+        return lastHomework;
     }
 
     /**

@@ -16,6 +16,7 @@ const help = require('./help');
 const submitModule = require('./submit');
 const ui = require('./ui');
 const powerModule = require('./power');
+const homeworkModule = require('./homework');
 const bankModule = require('./bank');
 
 /** התבניות של השפה שעובדים בה עכשיו (Java / C#) — נקבע בתחילת כל פעולה לפי השפה */
@@ -72,12 +73,17 @@ function activate(context) {
     reg('dsviz.submit', () => sub.submit());
     reg('dsviz.solution', entry => sub.showSolution(entry));
     // "מאגר תרגילים" ו"השאלה" — אותו כלי כמו ב-Visual Studio וב-IntelliJ (bank.js → dsviz-bank-vs.jar של ההתקנה, דרך גשר מקומי)
-    bankModule.register({ vscode, ctx: context, reg, chooseRoot, detectLanguage: root => detectLanguage(root), project, cs, runner, ui, store: sub.store });
+    const bank = bankModule.register({ vscode, ctx: context, reg, chooseRoot, detectLanguage: root => detectLanguage(root), project, cs, runner, ui, store: sub.store });
 
     // תצוגה בסרגל הצד — הכפתורים עצמם מוגדרים ב-package.json (viewsWelcome)
-    for (const view of ['dsviz.home', 'dsviz.insertView', 'dsviz.runView']) {
-        context.subscriptions.push(vscode.window.registerTreeDataProvider(view, { getChildren: () => [], getTreeItem: e => e }));
+    const empty = { getChildren: () => [], getTreeItem: e => e };
+    for (const view of ['dsviz.insertView', 'dsviz.runView']) {
+        context.subscriptions.push(vscode.window.registerTreeDataProvider(view, empty));
     }
+    const home = vscode.window.createTreeView('dsviz.home', { treeDataProvider: empty });
+    context.subscriptions.push(home);
+    // שיעורי בית מהמורה שעוד לא הוגשו: עיגול על הכפתור "מאגר תרגילים" ועל הסמל של DSViz בסרגל הצד
+    context.subscriptions.push(homeworkModule.start({ vscode, view: home, isOn: () => power.on, tool: bank.homeworkTool }));
 
     // כפתור "הרצה ויזואלית" בשורת המצב, כשפתוח קובץ Java או C#
     const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);

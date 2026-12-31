@@ -49,6 +49,16 @@
         <CommandFlag>IconAndText</CommandFlag>
         <Strings><ButtonText>מאגר שאלות</ButtonText></Strings>
       </Button>
+      <!-- אותו כפתור עם עיגול אדום: המורה שלח שאלות שעוד לא הוגשו (HomeworkBadge.cs). מוצג במקום הקודם; שני כפתורים, כי אי אפשר להחליף
+           סמל של פקודה בזמן ריצה (כמו כיבוי / הפעלה). הסמל: השלישי ברצועה Resources\PowerIcons.png -->
+      <Button guid="guidDsVizCmdSet" id="CmdBankHomework" priority="0x0301" type="Button">
+        <Parent guid="guidDsVizCmdSet" id="DsVizToolbarGroup" />
+        <Icon guid="guidDsVizPowerImages" id="bmpBankHomework" />
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>IconAndText</CommandFlag>
+        <Strings><ButtonText>מאגר · שיעורי בית</ButtonText></Strings>
+      </Button>
       <Button guid="guidDsVizCmdSet" id="CmdQuestion" priority="0x0350" type="Button">
         <Parent guid="guidDsVizCmdSet" id="DsVizToolbarGroup" />
         <Icon guid="ImageCatalogGuid" id="Document" />
@@ -113,7 +123,7 @@
     </Buttons>
 
     <Bitmaps>
-      <Bitmap guid="guidDsVizPowerImages" href="Resources\PowerIcons.png" usedList="bmpPowerOff, bmpPowerOn" />
+      <Bitmap guid="guidDsVizPowerImages" href="Resources\PowerIcons.png" usedList="bmpPowerOff, bmpPowerOn, bmpBankHomework" />
     </Bitmaps>
   </Commands>
 
@@ -132,10 +142,12 @@
       <IDSymbol name="CmdQuestion" value="0x0109" />
       <IDSymbol name="CmdPowerOff" value="0x010A" />
       <IDSymbol name="CmdPowerOn" value="0x010B" />
+      <IDSymbol name="CmdBankHomework" value="0x010C" />
     </GuidSymbol>
     <GuidSymbol name="guidDsVizPowerImages" value="{3c8e5b7a-2f14-4d69-9a0b-6e1d4c7f8a25}">
       <IDSymbol name="bmpPowerOff" value="1" />
       <IDSymbol name="bmpPowerOn" value="2" />
+      <IDSymbol name="bmpBankHomework" value="3" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

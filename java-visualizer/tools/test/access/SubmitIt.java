@@ -218,6 +218,28 @@ public class SubmitIt {
         Thread.sleep(700);
     }
 
+    /** HomeworkCheck האמיתי, בתהליך נפרד, עם הכניסה של המחשב הזה וקובץ התקדמות משלו. מחזיר את הקובץ שנכתב */
+    static String homeworkCheck(File badge) throws Exception {
+        List<String> cmd = new ArrayList<String>();
+        cmd.add(new File(System.getProperty("java.home"), "bin/java").getPath());
+        for (String k : System.getProperties().stringPropertyNames())
+            if (k.startsWith("dsviz.") && !k.equals("dsviz.bankProgress") && !k.equals("dsviz.badgeFile")) cmd.add("-D" + k + "=" + System.getProperty(k));
+        cmd.add("-Duser.home=" + System.getProperty("user.home"));
+        cmd.add("-Ddsviz.bankProgress=" + new File(badge.getParentFile(), "progress.json").getPath());
+        cmd.add("-Ddsviz.badgeFile=" + badge.getPath());
+        cmd.add("-cp");
+        cmd.add(System.getProperty("java.class.path"));
+        cmd.add("il.lamerhav.dsviz.HomeworkCheck");
+        cmd.add("cs");
+        Process p = new ProcessBuilder(cmd).inheritIO().start();
+        if (!p.waitFor(60, java.util.concurrent.TimeUnit.SECONDS)) { p.destroyForcibly(); return "TIMEOUT"; }
+        return p.exitValue() + " " + text(badge);
+    }
+
+    static String text(File f) throws Exception {
+        return f.isFile() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8) : "(אין קובץ)";
+    }
+
     /** דף ההגשה נפתח, ובדיקת ההרצה הסתיימה */
     static boolean openSubmitPage() throws Exception {
         ui(() -> { BankVsFloat.shown.clear(); return null; });
@@ -479,6 +501,18 @@ public class SubmitIt {
         AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"to\":\"stations\",\"classId\":\"\",\"items\":[\"queue-sum-even\"],\"title\":\"תרגול בכיתה\",\"due\":\"\"}");
         BankSubmit.resetGradesClock();
         check("לפני שפותחים את המאגר: המחשב עוד לא יודע", BankHomework.current() == null, "");
+        // העיגול על "מאגר שאלות" ב-Visual Studio / IntelliJ / VS Code: הבדיקה השקטה (תהליך נפרד, בלי חלון) כותבת את הקובץ
+        File badge = new File(work, "badge/homework-badge.json");
+        String b1 = homeworkCheck(badge);
+        check("הבדיקה השקטה: שאלה אחת להגשה, עם שם המורה", b1.contains("\"count\":1") && b1.contains("שאלה אחת להגשה") && b1.contains(Submit.teacher()), b1);
+        long badgeAt = badge.lastModified();
+        Thread.sleep(1100);
+        homeworkCheck(badge);
+        check("דבר לא השתנה — הקובץ לא נכתב שוב", badge.lastModified() == badgeAt, "");
+        Account.Result labHomework = Account.stationHomework();
+        String stamp = Json.str(labHomework.body.get("stamp"));
+        check("עם אותה חותמת השרת עונה רק 'אותו דבר'", !stamp.isEmpty() && Boolean.TRUE.equals(Account.stationHomework(stamp).body.get("same"))
+                && Account.stationHomework(stamp).body.get("homework") == null, stamp);
         ui(() -> { BankVsWindow.open(null, null); return null; });
         boolean lab = false;
         for (long until = System.currentTimeMillis() + 10000; !lab && System.currentTimeMillis() < until; Thread.sleep(150))
@@ -492,6 +526,18 @@ public class SubmitIt {
         for (long until = System.currentTimeMillis() + 10000; !more && System.currentTimeMillis() < until; Thread.sleep(150))
             more = ui(() -> BankVsWindow.current.homework != null && BankVsWindow.current.homework.pending().size() == 2);
         check("המאגר כבר פתוח והמורה שלח עוד: חוזרים לחלון — מופיע", more, "");
+        String b2 = homeworkCheck(badge);
+        check("והבדיקה השקטה: עכשיו 2 שאלות", b2.contains("\"count\":2") && b2.contains("2 שאלות להגשה"), b2);
+        // חלון המאגר הפתוח מעדכן את הקובץ בעצמו: "הוגש" → העיגול יורד מיד, בלי לחכות לבדיקה הבאה
+        System.setProperty("dsviz.badgeFile", badge.getPath());
+        HomeworkBadge.follow();
+        BankProgress.get().submitted("queue-sum-even", Submit.teacher(), false);
+        BankProgress.get().submitted("list-evens-remove", Submit.teacher(), false);
+        String b3 = text(badge);
+        System.clearProperty("dsviz.badgeFile");
+        check("אחרי 'שלח תשובה' לשתי השאלות: הקובץ מתעדכן מיד ל-0", b3.contains("\"count\":0") && b3.contains("\"text\":\"\""), b3);
+        check("הגשה ממחשב מעבדה מוחקת את החותמת — הבדיקה הבאה מלאה", !Json.str(BankProgress.get().homeworkData().get("stamp")).isEmpty()
+                && ui(() -> { BankProgress.get().forgetStamp(); return Json.str(BankProgress.get().homeworkData().get("stamp")).isEmpty(); }), "");
         GateUi.shots = shots;
         GateUi.shot(ui(() -> BankVsWindow.current.frame), "s10-lab-homework-in-bank");
         ui(() -> { BankVsWindow.current.frame.dispose(); return null; });

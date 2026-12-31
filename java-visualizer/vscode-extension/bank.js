@@ -254,6 +254,7 @@ function register(deps) {
     };
 
     deps.reg('dsviz.bank', () => open('bank'));
+    deps.reg('dsviz.bankHomework', () => open('bank'));   // אותו כפתור, עם העיגול של שיעורי הבית (homework.js)
     deps.reg('dsviz.bankQuestion', () => open('question'));
     // "עמדת ניהול" של המורה (הקוד, העמדות, ובדפדפן — התלמידים, הכיתות וההגשות): אותו כלי, במצב teacher (BankVs.teacher)
     deps.reg('dsviz.teacherPanel', () => open('teacher'));
@@ -266,7 +267,17 @@ function register(deps) {
             sessions.clear();
         }
     });
-    return { open, sessions, handlers, log };
+    // לבדיקה השקטה של שיעורי הבית (homework.js): Java, המאגר, וקובץ ההתקדמות של השפה בתיקייה הפתוחה. null — המאגר לא מותקן
+    const homeworkTool = () => {
+        const settings = vscode.workspace.getConfiguration('dsviz');
+        const tool = findTool(deps.runner, settings.get('bankJar'), path.join(ctx.extensionPath, 'resources', 'dsviz.jar'));
+        const jdk = tool && deps.runner.findJava(settings.get('javaHome'));
+        if (!jdk) return null;
+        const f = (vscode.workspace.workspaceFolders || [])[0];
+        const cs = f && f.uri && f.uri.fsPath && deps.detectLanguage(f.uri.fsPath) === 'csharp';
+        return { java: jdk.java, cp: tool.cp, dir: tool.dir, key: cs ? 'vscode-cs' : 'vscode' };
+    };
+    return { open, sessions, handlers, log, homeworkTool };
 }
 
 module.exports = { register, startBridge, toolArgs, command, findTool, deletedTabs, installDirs, logTail, MAIN, BANK_JAR };

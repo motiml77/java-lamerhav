@@ -51,6 +51,12 @@ code { font-family: var(--mono); font-size: 0.95em; background: var(--sunk); pad
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .btn .icon { flex: none; }
+/* העיגול על "מאגר שאלות": המורה שלח שיעורי בית שעוד לא הוגשו (על הפינה של הסמל, שהוא הראשון בכפתור) */
+.btn.has-homework { position: relative; }
+.btn.has-homework::after {
+  content: ''; position: absolute; top: 4px; inset-inline-start: 6px; width: 9px; height: 9px; border-radius: 50%;
+  background: #e52830; box-shadow: 0 0 0 2px var(--panel);
+}
 .btn .chev { opacity: 0.6; margin-inline-start: -2px; }
 .btn.icon { width: 32px; padding: 0; }
 .btn.sm { height: 28px; font-size: var(--fs-12); padding: 0 8px; }

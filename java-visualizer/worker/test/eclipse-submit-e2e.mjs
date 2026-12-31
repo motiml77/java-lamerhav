@@ -49,6 +49,8 @@ await api('POST', '/v1/admin/teacher', { create: true, email: 'sara.e@test.dev',
 const code = (await api('GET', '/v1/admin/teacher?email=sara.e@test.dev', null, admin)).teacher.code;
 writeFileSync(join(SHOTS, 'code.txt'), code);
 const sara = await idToken('sara.e@test.dev', 'שרה כהן');
+// שיעורי בית למחשבי המעבדה: העיגול על "מאגר תרגילים" בסרגל של Eclipse
+await api('POST', '/v1/me/homework', { op: 'save', to: 'stations', items: ['stack-sum-size'], title: 'תרגול בכיתה' }, sara);
 
 const log = createWriteStream(join(SHOTS, 'gate-sh.log'));
 eclipse = spawn('sh', [join(here, '../../tools/test/eclipse-it/gate.sh')], {
@@ -69,6 +71,10 @@ function check(name, ok, got) {
   if (ok) { passed++; console.log('✓ ' + name); } else { console.error('✗ ' + name + '  ← ' + got); process.exitCode = 1; }
 }
 check('Eclipse: המחשב התחבר כעמדה בקוד המורה, ו"שלח תשובה" מגישה כעמדה למורה שרה כהן', /^ok mode=station teacher=שרה כהן$/.test(line('CLAIM')), line('CLAIM'));
+check('לפני החיבור: הכפתור "מאגר תרגילים" בלי עיגול', line('BADGE-BEFORE') && !line('BADGE-BEFORE').includes('שיעורי בית'), line('BADGE-BEFORE'));
+check('אחרי החיבור: עיגול על "מאגר תרגילים", וההסבר "שיעורי בית מהמורה שרה כהן: שאלה אחת להגשה"',
+  /icon-changed=true/.test(line('BADGE-ON')) && line('BADGE-ON').includes('שיעורי בית מהמורה שרה כהן: שאלה אחת להגשה'), line('BADGE-ON'));
+check('אחרי "שלח תשובה": העיגול נעלם', /icon-same=true/.test(line('BADGE-OFF')) && !line('BADGE-OFF').includes('שיעורי בית'), line('BADGE-OFF'));
 check('בחלון הצף "השאלה": הכפתור "שלח תשובה למורה שרה כהן"', line('SHOWN').includes('SUBMIT-BUTTON שלח תשובה למורה שרה כהן'), line('SHOWN'));
 check('הכפתור "שלח תשובה" נראה בלי לגלול', line('SEND-VISIBLE') === 'true', line('SEND-VISIBLE'));
 check('אחרי השליחה: "התשובה התקבלה אצל המורה" נראה בלי לגלול', line('RECEIVED-VISIBLE') === 'true', line('RECEIVED-VISIBLE'));

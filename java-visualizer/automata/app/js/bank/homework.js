@@ -94,9 +94,10 @@
     },
 
     /** טוען מחדש מהשרת (כשנפתח המאגר, ואחרי הגשה) */
-    async refresh() {
+    async refresh(light) {
       if (!this.client || !this.mode) return;
-      const r = await this.client.homework();
+      this.at = Date.now();
+      const r = await (light && this.client.homeworkCheck ? this.client.homeworkCheck() : this.client.homework());
       if (r && r.ok) {
         const B = root.AutomataBank;
         this.list = (r.homework || []).map((h) => Object.assign({}, h, { items: (h.items || []).filter((it) => !B || B.question(it.bankId)) }))
@@ -104,6 +105,23 @@
         if (r.teacher) this.teacher = r.teacher;
       }
       this.emit();
+    },
+
+    /** כל כמה דקות, כשהחלון מול העיניים: המורה שלח משהו חדש? (העיגול על הכפתור "מאגר שאלות") */
+    watch(everyMs = 5 * 60 * 1000, tickMs = 30000) {
+      const tick = () => { if (!root.document.hidden && this.mode && Date.now() - (this.at || 0) >= everyMs) this.refresh(true); };
+      root.document.addEventListener('visibilitychange', tick);
+      return setInterval(tick, tickMs);
+    },
+
+    /** השאלות שמחכות להגשה (כל שאלה פעם אחת), בלי שיעורי בית שהמועד שלהם עבר: { n, text } */
+    pending(now = new Date()) {
+      const p = (x) => String(x).padStart(2, '0');
+      const today = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate());
+      const ids = new Set();
+      for (const h of this.mode ? this.list : []) if (!h.due || h.due >= today) for (const it of h.items) if (!it.done) ids.add(it.bankId);
+      const n = ids.size;
+      return { n, text: n ? 'שיעורי בית' + (this.teacher ? ' מהמורה ' + this.teacher : '') + ': ' + (n === 1 ? 'שאלה אחת' : n + ' שאלות') + ' להגשה' : '' };
     },
 
     canSubmit() { return !!this.mode; },

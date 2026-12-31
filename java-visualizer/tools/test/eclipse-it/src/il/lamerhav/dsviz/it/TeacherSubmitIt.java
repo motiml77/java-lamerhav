@@ -95,8 +95,15 @@ public class TeacherSubmitIt implements IApplication {
         File codeFile = new File(shots, "code.txt");
         for (int i = 0; i < 200 && !codeFile.isFile(); i++) sleep(300);
         String code = new String(Files.readAllBytes(codeFile.toPath()), StandardCharsets.UTF_8).trim();
+        final byte[] plain = icon();
+        out.println("BADGE-BEFORE tip=" + tip());
         Account.Result claim = Account.claimStation(code, "מעבדה · עמדה 7");
         out.println("CLAIM " + claim.status + " mode=" + Submit.mode() + " teacher=" + Submit.teacher());
+        // העיגול על "מאגר תרגילים": המורה כבר שלח שיעורי בית למחשבי המעבדה
+        for (int i = 0; i < 80 && !tip().contains("שיעורי בית"); i++) sleep(250);
+        sleep(700);
+        out.println("BADGE-ON icon-changed=" + !java.util.Arrays.equals(plain, icon()) + " tip=" + tip());
+        shot(ui(() -> PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell()), "e-0-badge.png");
         // 2. תרגיל מהמאגר, והחלון הצף
         @SuppressWarnings("unchecked")
         List<String> files = (List<String>) handler.getMethod("createForTest", String.class, String.class).invoke(null, Q, "Lab");
@@ -121,6 +128,9 @@ public class TeacherSubmitIt implements IApplication {
         out.println("RESULT " + waitResult());
         sleep(800);
         out.println("AFTER " + shown());
+        for (int i = 0; i < 40 && tip().contains("שיעורי בית"); i++) sleep(250);
+        sleep(500);
+        out.println("BADGE-OFF icon-same=" + java.util.Arrays.equals(plain, icon()) + " tip=" + tip());
         out.println("RECEIVED-VISIBLE " + inView(fl, "submit-strip"));
         shot(fl, "e-4-submitted.png");
         // 4. "סיימתי את התרגיל" — מגיש לפני המחיקה
@@ -167,6 +177,22 @@ public class TeacherSubmitIt implements IApplication {
             sleep(300);
         }
         return "TIMEOUT " + shown();
+    }
+
+    /** הכפתור "מאגר תרגילים" בסרגל של DSViz */
+    private org.eclipse.swt.widgets.ToolItem bankItem() {
+        for (Control c : all(PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell()))
+            if (c instanceof org.eclipse.swt.widgets.ToolBar)
+                for (org.eclipse.swt.widgets.ToolItem i : ((org.eclipse.swt.widgets.ToolBar) c).getItems()) if ("מאגר תרגילים".equals(i.getText())) return i;
+        return null;
+    }
+
+    private String tip() throws Exception {
+        return ui(() -> { org.eclipse.swt.widgets.ToolItem i = bankItem(); return i == null ? "NO-ITEM" : String.valueOf(i.getToolTipText()); });
+    }
+
+    private byte[] icon() throws Exception {
+        return ui(() -> { org.eclipse.swt.widgets.ToolItem i = bankItem(); return i == null || i.getImage() == null ? new byte[0] : i.getImage().getImageData().data; });
     }
 
     private String waitResult() throws Exception {

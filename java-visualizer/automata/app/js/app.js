@@ -59,6 +59,16 @@
       this.switchType(this.active, true);
       root.Layout.init(this);                            // גדלים שהמשתמש קבע, וקיפול פאנל הצד
       root.AccessUI.init(this, root.DSVizAccessReady);
+      if (root.BankHomework) {                           // עיגול על "מאגר שאלות": המורה שלח שאלות שעוד לא הוגשו
+        const btn = $('.top-actions [data-cmd=bank]'), plain = btn.title;
+        root.BankHomework.listen(() => {
+          const h = root.BankHomework.pending();
+          btn.classList.toggle('has-homework', h.n > 0);
+          btn.title = h.text || plain;
+          btn.setAttribute('aria-label', 'מאגר שאלות' + (h.text ? ' — ' + h.text : ''));
+        });
+        root.BankHomework.watch();
+      }
       if (root.BankHomework) root.BankHomework.init(root.DSVizAccessReady);   // שיעורי הבית מהמורה, ו"שלח תשובה"   // הכניסה; תרגיל מהמאגר שהיה פתוח חוזר אחרי שהכניסה ידועה
       if (this.viewOnly) this.taskUI.showViewBanner();
       requestAnimationFrame(() => { if (!this.machine.view.placed) { const g = root.Guide.el; this.canvas.fit(g.hidden || g.dataset.mode !== 'float' ? 0 : g.offsetWidth + 24); this.machine.view.placed = true; } });

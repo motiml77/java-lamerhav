@@ -192,6 +192,26 @@ if ($ready) {
     Check 'question-visible' ($qAfter -match 'enabled=True offscreen=False') 'אחרי התקנת dsviz-bank-vs.jar — הכפתור "השאלה" (החלון הצף של השאלה מהמאגר) מופיע בסרגל' $qAfter
     Shot 'vs-toolbar-bank'
 
+    # ---- העיגול של שיעורי הבית: הקובץ שהבדיקה השקטה / חלון המאגר כותבים. במקום "מאגר שאלות" — הכפתור עם העיגול האדום; הוגש — חוזר
+    $badgeFile = Join-Path $storeDir 'homework-badge.json'
+    function BadgeWait([string]$json, [string]$on, [string]$off) {
+        [IO.File]::WriteAllText($badgeFile, $json, (New-Object Text.UTF8Encoding($false)))
+        for ($i = 0; $i -lt 10; $i++) {
+            Start-Sleep 2
+            $a = BankState $on; $b = BankState $off
+            if ($a -match 'enabled=True offscreen=False' -and -not ($b -match 'offscreen=False')) { return "ok | $a | $b" }
+        }
+        return "no | $a | $b"
+    }
+    $hwName = 'מאגר · שיעורי בית'
+    $hwNone = BankState $hwName
+    Check 'homework-hidden' (-not ($hwNone -match 'offscreen=False')) 'בלי שיעורי בית — אין כפתור עם עיגול' $hwNone
+    $hwOn = BadgeWait '{"count":2,"text":"2"}' $hwName 'מאגר שאלות'
+    Shot 'vs-homework-badge'
+    Check 'homework-badge' ($hwOn -like 'ok*') 'המורה שלח שאלות — הכפתור עם העיגול מופיע במקום "מאגר שאלות"' $hwOn
+    $hwOff = BadgeWait '{"count":0,"text":""}' 'מאגר שאלות' $hwName
+    Check 'homework-done' ($hwOff -like 'ok*') 'הכול הוגש — חוזר "מאגר שאלות" הרגיל' $hwOff
+
     # ---- "עמדת ניהול": רק כשהמשתמש מחובר כמורה (הסימון teacher.flag שהכלי של Java כותב — מייל ושם, בלי הכרטיס)
     function TeacherState() {
         $els = @(VsElements $p.Id | Where-Object { (ElName $_) -eq 'עמדת ניהול' })

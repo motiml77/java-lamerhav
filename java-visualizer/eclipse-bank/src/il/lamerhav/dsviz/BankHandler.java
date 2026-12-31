@@ -32,7 +32,13 @@ import org.eclipse.ui.handlers.HandlerUtil;
  * התוצאה זהה: חבילה משלה (src/ex03_stacks), פעולה לכל סעיף עם "כאן עונים", main שמריץ את כולן ומעליו הפלט הרצוי, ו-💡 ליד כל סעיף.
  * אחרי היצירה: נפתח חלון הצד "השאלה" (BankView) עם הנוסח, ונרשם מה נוצר (BankProgress) — בפעם הבאה "פתח את התרגיל" ממשיך את אותה עבודה.
  */
-public class BankHandler extends AbstractHandler {
+public class BankHandler extends AbstractHandler implements org.eclipse.ui.commands.IElementUpdater {
+    /** העיגול על הסמל כשיש שיעורי בית מהמורה (BankBadge) */
+    @Override
+    public void updateElement(org.eclipse.ui.menus.UIElement element, @SuppressWarnings("rawtypes") Map parameters) {
+        BankBadge.update(element);
+    }
+
     @Override
     public Object execute(ExecutionEvent event) {
         if (!Power.on()) return null;   // DSViz כבוי

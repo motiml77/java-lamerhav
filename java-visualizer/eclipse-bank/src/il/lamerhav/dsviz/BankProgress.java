@@ -39,7 +39,7 @@ final class BankProgress {
             try {
                 Submit.onSent(ex -> {
                     String id = Json.str(ex.get("bankId"));
-                    if ("bank".equals(ex.get("source")) && !id.isEmpty()) get().sentFromOutbox(id);
+                    if ("bank".equals(ex.get("source")) && !id.isEmpty()) { get().sentFromOutbox(id); get().forgetStamp(); }
                 });
             } catch (Throwable ignored) {
                 // בלי הכניסה (ספרייה חסרה) — אין גם תיבת יוצא
@@ -289,12 +289,18 @@ final class BankProgress {
 
     /** כמו syncHomework, ועם התלמיד שהשרת ענה לו (המייל) — כדי שתלמיד אחר שנכנס באותו מחשב לא יראה אותם (BankHomework.of) */
     void syncHomework(String teacher, String student, List<Object> sets) {
+        syncHomework(teacher, student, "", sets);
+    }
+
+    /** ועם החותמת שהשרת החזיר (stamp — לבדיקה הקלה הבאה, BankSubmit.syncBadge) */
+    void syncHomework(String teacher, String student, String stamp, List<Object> sets) {
         boolean changed;
         synchronized (this) {
             load();
             Map<String, Object> h = new LinkedHashMap<String, Object>();
             h.put("teacher", teacher == null ? "" : teacher);
             h.put("student", student == null ? "" : student);
+            if (stamp != null && !stamp.isEmpty()) h.put("stamp", stamp);
             h.put("sets", new ArrayList<Object>(sets));
             changed = !Json.write(h.get("sets")).equals(Json.write(homework.get("sets"))) || !h.get("teacher").equals(Json.str(homework.get("teacher")))
                     || !h.get("student").equals(Json.str(homework.get("student")));
@@ -303,6 +309,14 @@ final class BankProgress {
             save();
         }
         if (changed) fire();
+    }
+
+    /** הבדיקה הבאה מול השרת תהיה מלאה (הוגש משהו שלא נרשם כאן) */
+    void forgetStamp() {
+        synchronized (this) {
+            load();
+            if (homework.remove("stamp") != null) save();
+        }
     }
 
     /** אין שיעורי בית (התלמיד לא משויך יותר, או שרת שלא מכיר אותם) */

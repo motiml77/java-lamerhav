@@ -2336,17 +2336,18 @@ async function studentInfo(env, email, withWork) {
   const store = db(env);
   const st = await store.get("students/" + email);
   const mode = st && st.mode || "";
-  let teacher = null, member = null;
+  let teacher = null, member = null, homeworkAt = "";
   if (st && st.teacher) {
     const [t, m] = await store.getMany(["teachers/" + st.teacher, "members/" + memberId(st.teacher, email)]);
     if (t && m && !m.leftAt) {
       teacher = { name: t.name || "", school: t.school || "", email: st.teacher };
       member = m;
+      homeworkAt = t.homeworkAt || "";
     }
   }
   const out = { mode: teacher ? "teacher" : mode === "teacher" ? "" : mode, teacher, registered: isRegistered(st), fullName: st && st.fullName || "" };
   if (withWork) out.work = myWork(member);
-  return { out, member, teacherEmail: teacher ? st.teacher : "" };
+  return { out, member, teacherEmail: teacher ? st.teacher : "", homeworkAt };
 }
 function myWork(member) {
   return member ? workRows(member).map((x) => ({
@@ -2844,6 +2845,7 @@ async function classOp(request, env) {
       for (const h of homework) w.remove("homework/" + h._id);
       w.remove("classes/" + c._id);
     });
+    if (homework.length) await touchHomework(store, u.email);
     await log(store, u.email, "class.delete", c.name, "\u05D4\u05DB\u05D9\u05EA\u05D4 \u05E0\u05DE\u05D7\u05E7\u05D4 \u05E2\u05DD \u05D4\u05EA\u05DC\u05DE\u05D9\u05D3\u05D9\u05DD \u05D5\u05D4\u05D4\u05D2\u05E9\u05D5\u05EA \u05E9\u05DC\u05D4\u05DD" + (homework.length ? ` \u05D5\u05E2\u05DD ${homework.length} \u05E9\u05D9\u05E2\u05D5\u05E8\u05D9 \u05D1\u05D9\u05EA` : ""));
     return { ok: true, done: true, removed };
   }
@@ -2969,9 +2971,23 @@ async function teacherSummary(request, env) {
 }
 async function studentWork(request, env) {
   const u = await studentUser(request, env);
-  const { out: state, member, teacherEmail } = await studentInfo(env, u.email, true);
+  const { out: state, member, teacherEmail, homeworkAt } = await studentInfo(env, u.email, true);
+  const stamp = member ? homeworkStamp(homeworkAt, askingApp(request), teacherEmail, u.email, member.classId || "", member.lastSubmitAt || "") : "";
+  if (stamp && await sameStamp(request, stamp)) return { ok: true, same: true, stamp };
   const homework = member ? await homeworkOf(db(env), teacherEmail, member, askingApp(request)) : [];
-  return { ok: true, teacher: state.teacher ? { name: state.teacher.name, school: state.teacher.school } : null, work: state.work, homework };
+  return { ok: true, teacher: state.teacher ? { name: state.teacher.name, school: state.teacher.school } : null, work: state.work, homework, stamp };
+}
+function homeworkStamp(homeworkAt, ...rest) {
+  return ["1", homeworkAt || "0", ...rest].join("|");
+}
+async function sameStamp(request, stamp) {
+  if (request.method !== "POST") return false;
+  const b = await readJson(request).catch(() => null);
+  return !!b && b.stamp === stamp;
+}
+async function touchHomework(store, teacher) {
+  await store.merge("teachers/" + teacher, { homeworkAt: nowIso() }).catch(() => {
+  });
 }
 var LEVEL_HE = { easy: "\u05E7\u05DC", medium: "\u05D1\u05D9\u05E0\u05D5\u05E0\u05D9", hard: "\u05E7\u05E9\u05D4" };
 var bankCache = null;
@@ -3045,6 +3061,7 @@ async function homeworkOp(request, env) {
   if (b.op === "delete") {
     const h = await mine();
     await store.remove("homework/" + id);
+    await touchHomework(store, u.email);
     await log(store, u.email, "homework.delete", homeworkTitle(h), `${(h.items || []).length} \u05E9\u05D0\u05DC\u05D5\u05EA`);
     return { ok: true };
   }
@@ -3071,12 +3088,14 @@ async function homeworkOp(request, env) {
   if (id) {
     await mine();
     await store.update("homework/" + id, { to, classId, items, title, due, app, updatedAt: at });
+    await touchHomework(store, u.email);
     return { ok: true, id };
   }
   const all = await store.query("homework", { where: [["teacher", "==", u.email]] });
   if (all.length >= HW_MAX) throw new Fail(400, "limit", `\u05D0\u05E4\u05E9\u05E8 \u05DC\u05E9\u05DE\u05D5\u05E8 \u05E2\u05D3 ${HW_MAX} \u05E9\u05D9\u05E2\u05D5\u05E8\u05D9 \u05D1\u05D9\u05EA. \u05DE\u05D5\u05D7\u05E7\u05D9\u05DD \u05E9\u05D9\u05E2\u05D5\u05E8\u05D9 \u05D1\u05D9\u05EA \u05D9\u05E9\u05E0\u05D9\u05DD (\u05D4\u05D4\u05D2\u05E9\u05D5\u05EA \u05D5\u05D4\u05E6\u05D9\u05D5\u05E0\u05D9\u05DD \u05E0\u05E9\u05D0\u05E8\u05D9\u05DD) \u2014 \u05D5\u05D0\u05D6 \u05D9\u05D5\u05E6\u05E8\u05D9\u05DD \u05D7\u05D3\u05E9\u05D9\u05DD.`);
   const nid = timeId();
   await store.set("homework/" + nid, { teacher: u.email, to, classId, items, title, due, app, createdAt: at, updatedAt: at });
+  await touchHomework(store, u.email);
   await log(store, u.email, "homework.create", title || "\u05E9\u05D9\u05E2\u05D5\u05E8\u05D9 \u05D1\u05D9\u05EA", `${items.length} \u05E9\u05D0\u05DC\u05D5\u05EA` + (to === "stations" ? " \xB7 \u05DC\u05DE\u05D7\u05E9\u05D1\u05D9 \u05D4\u05DE\u05E2\u05D1\u05D3\u05D4" : classId ? "" : " \xB7 \u05DC\u05DB\u05DC \u05D4\u05EA\u05DC\u05DE\u05D9\u05D3\u05D9\u05DD"));
   return { ok: true, id: nid };
 }
@@ -3212,6 +3231,9 @@ async function stationHomework(request, env) {
   if (r.kind !== "station" || !r.station) throw new Fail(403, "station", "\u05D4\u05E4\u05E2\u05D5\u05DC\u05D4 \u05D4\u05D6\u05D5 \u05DC\u05E2\u05DE\u05D3\u05EA \u05DE\u05D7\u05E9\u05D1 \u05E9\u05DC \u05DB\u05D9\u05EA\u05D4.");
   const store = db(env);
   const teacher = r.station.teacher;
+  const t = await store.get("teachers/" + teacher);
+  const stamp = homeworkStamp(t && t.homeworkAt, askingApp(request), teacher, r.station.id, new Date(endOfDayIsrael(Date.now())).toISOString());
+  if (await sameStamp(request, stamp)) return { ok: true, same: true, stamp };
   const [list, subs] = await Promise.all([
     store.query("homework", { where: [["teacher", "==", teacher]] }),
     store.query("submissions", { where: [["teacher", "==", teacher], ["station", "==", r.station.id]] })
@@ -3219,9 +3241,9 @@ async function stationHomework(request, env) {
   const done = /* @__PURE__ */ new Map();
   for (const x of subs) if (!expired(x) && x.exercise && x.exercise.bankId && !done.has(x.exercise.bankId)) done.set(x.exercise.bankId, x.createdAt || "");
   const bank = bankIndex();
-  const t = await store.get("teachers/" + teacher);
   return {
     ok: true,
+    stamp,
     teacher: { name: t && t.name || "", school: t && t.school || "" },
     homework: list.filter((h) => hwTo(h) === "stations" && hwApp(h) === askingApp(request)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map((h) => ({
       id: h._id,
