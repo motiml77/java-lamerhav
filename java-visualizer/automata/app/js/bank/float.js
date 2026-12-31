@@ -9,6 +9,8 @@
   const B = root.AutomataBank, M = root.AutomataModel, L = root.AutomataLang, I = root.Icons, D = root.Dialogs, V = root.BankView;
   const { esc, rtl, word } = V;
   const TYPE = (t) => M.TYPE_INFO[t];
+  /** 2026-12-31 -> 31.12 */
+  const dayMonth = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? +m[3] + '.' + +m[2] : ''; };
 
   class BankFloat {
     constructor(app, host) {
@@ -28,7 +30,7 @@
       this.el.addEventListener('keydown', (e) => { if (e.target.closest('input, textarea')) e.stopPropagation(); });
       this.win = new root.FloatWin(this.el, '.bf-head');   // גרירה, גודל, מזעור, ושמירה של המקום (float-win.js)
       this.progress.listen(() => { if (this.q && !this.el.hidden && !this.rendering) this.renderSoon(); });
-      if (root.BankHomework) root.BankHomework.listen(() => { if (this.q && !this.el.hidden && !this.rendering) this.renderSoon(); });   // "הגשה למורה" מופיע / נעלם
+      if (root.BankHomework) root.BankHomework.listen(() => { if (this.q && !this.el.hidden && !this.rendering) this.renderSoon(); });   // "שלח תשובה" מופיע / נעלם
       // בדיקה שהסתיימה בפס המשימה (מהכפתור כאן, מהפס או מ-Ctrl+Enter): סעיף "בונים" שעבר מקבל V
       app.taskUI.onResult((res, m) => {
         const s = this.section;
@@ -127,11 +129,14 @@
           (q.question.sections.length > 1 ? '<nav class="bf-nav" aria-label="סעיפים">' + q.question.sections.map((s) => '<button type="button" class="bf-jump' + (s.label === this.label ? ' on' : '') + '" data-bf-jump="' + s.label + '">סעיף ' + s.label + '\'' + V.vMark(p.sectionDone(q.id, s.label)) + '</button>').join('') + '</nav>' : '') +
           V.introHTML(q) + q.question.sections.map((s) => this.sectionHTML(s)).join('');
       }
-      // "הגשה למורה" (bank/homework.js) — לתלמיד שמשויך למורה ולעמדת מחשב של הכיתה; ליד השאלה בשיעורי הבית — אם כבר הוגשה
+      // "שלח תשובה" (bank/homework.js) — לתלמיד שמשויך למורה ולעמדת מחשב של הכיתה; ליד השאלה בשיעורי הבית — אם כבר הוגשה
       const H = root.BankHomework, hw = H && H.item(q.id);
-      const send = H && H.canSubmit() ? '<button type="button" class="btn secondary sm bf-send" data-bf="send" title="שולחים למורה את המכונות שבניתם ואת הבדיקה של כל סעיף">' +
-        I.get('user', 16) + '<span>' + (hw && hw.it.done ? 'הגשה שוב למורה' : 'הגשה למורה') + '</span></button>' : '';
-      const foot = this.confirm || this.sending ? '' : '<footer class="bf-foot">' + send + '<button type="button" class="bf-finish' + (done ? ' done' : '') + '" data-bf="finish" title="' + (done ? 'לחיצה מבטלת את הסימון' : 'סימון ירוק לשאלה במאגר') + '">' + I.get('check', 18) + '<span>' + (done ? 'עשיתי את התרגיל' : 'סיימתי את התרגיל') + '</span></button></footer>';
+      const sent = !!(hw && hw.it.done) && !(H && H.needsName());
+      const strip = !(H && H.canSubmit()) || !hw ? '' : '<p class="bf-strip ' + (sent ? 'sent' : 'todo') + '">' + (sent ? '<b>✓ התשובה התקבלה אצל המורה' + (H.teacher ? ' ' + esc(H.teacher) : '') + '</b>'
+        : '<b>שיעורי בית מהמורה' + (H.teacher ? ' ' + esc(H.teacher) : '') + '</b>' + (hw.h.due ? '<span>להגשה עד ' + esc(dayMonth(hw.h.due)) + '</span>' : '')) + '</p>';
+      const send = H && H.canSubmit() ? '<button type="button" class="btn ' + (sent ? 'secondary' : 'primary') + ' sm bf-send" data-bf="send" title="שולחים למורה את המכונות שבניתם ואת הבדיקה של כל סעיף">' +
+        I.get('user', 16) + '<span>' + (sent ? 'שלח תשובה שוב' : 'שלח תשובה') + '</span></button>' : '';
+      const foot = this.confirm || this.sending ? '' : strip + '<footer class="bf-foot">' + send + '<button type="button" class="bf-finish' + (done ? ' done' : '') + '" data-bf="finish" title="' + (done ? 'לחיצה מבטלת את הסימון' : 'סימון ירוק לשאלה במאגר') + '">' + I.get('check', 18) + '<span>' + (done ? 'עשיתי את התרגיל' : 'סיימתי את התרגיל') + '</span></button></footer>';
       this.el.innerHTML = head + '<div class="bf-body">' + body + '</div>' + foot;
       this.el.querySelector('.bf-body').scrollTop = scroll;
       const res = this.scrollTo && this.el.querySelector('#bf-sec-' + this.scrollTo + ' .bf-result');
@@ -254,21 +259,21 @@
       return '';
     }
 
-    /* ---------- "הגשה למורה" ---------- */
+    /* ---------- "שלח תשובה" (הגשה למורה) ---------- */
     sendHTML() {
       const H = root.BankHomework, st = this.sending, work = this.submission();
       const n = Object.keys(work.files).filter((f) => /\.txt$/.test(f)).length;
       const lines = work.check.output.split('\n').map((l) => '<li>' + rtl(l) + '</li>').join('');
       if (st.done) {
-        return '<div class="bk-card bf-confirm"><h3>' + (st.ok ? 'הוגש למורה' : st.queued ? 'ההגשה נשמרה במחשב' : 'ההגשה לא הצליחה') + '</h3><p>' + esc(st.message) + '</p>' +
+        return '<div class="bk-card bf-confirm"><h3>' + (st.ok ? '✓ התשובה התקבלה אצל המורה' : st.queued ? 'ההגשה נשמרה במחשב' : 'ההגשה לא הצליחה') + '</h3><p>' + esc(st.message) + '</p>' +
           '<div class="bf-acts"><button type="button" class="btn primary sm" data-bf="send-close">סגירה</button></div></div>';
       }
-      return '<div class="bk-card bf-confirm"><h3>הגשה למורה' + (H.teacher ? ' ' + esc(H.teacher) : '') + '</h3>' +
+      return '<div class="bk-card bf-confirm"><h3>שלח תשובה למורה' + (H.teacher ? ' ' + esc(H.teacher) : '') + '</h3>' +
         '<p>נשלחות המכונות שבניתם (' + n + ' ' + (n === 1 ? 'קובץ' : 'קבצים') + '), ומה שהבדיקה אמרה על כל סעיף:</p><ul class="bf-sum">' + lines + '</ul>' +
         (H.needsName() ? '<label class="bf-who"><b>שם המגיש</b><input type="text" id="bf-who" value="' + esc(st.who || '') + '" placeholder="השם המלא שלכם" autocomplete="off"></label>' : '') +
         (st.error ? '<p class="bf-err">' + esc(st.error) + '</p>' : '') +
-        '<div class="bf-acts"><button type="button" class="btn primary sm" data-bf="send-yes"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? 'שולח...' : 'הגשה') + '</button>' +
-        '<button type="button" class="btn secondary sm" data-bf="send-no">ביטול</button></div></div>';
+        '<div class="bf-acts"><button type="button" class="btn primary sm" data-bf="send-yes"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? 'שולח...' : work.check.outputMatch ? 'שלח תשובה' : 'שלח בכל זאת') + '</button>' +
+        '<button type="button" class="btn secondary sm" data-bf="send-no">' + (work.check.outputMatch ? 'ביטול' : 'חזרה לתיקון') + '</button></div></div>';
     }
     /** מה מגישים: המכונות של כל הסעיפים (טקסט ו-JSON) והבדיקה של כל סעיף */
     submission() {
@@ -349,7 +354,13 @@
       else if (b === 'finish') { if (this.progress.done(this.q.id)) { this.progress.setDone(this.q.id, false); this.render(); } else { this.confirm = { keep: false }; this.render(); } }
       else if (b === 'finish-no') { this.confirm = null; this.render(); }
       else if (b === 'finish-yes') this.finish();
-      else if (b === 'send') { this.sending = { who: (this.sending && this.sending.who) || this.lastWho || '' }; this.render(); }
+      else if (b === 'send') {
+        this.sending = { who: (this.sending && this.sending.who) || this.lastWho || '' };
+        // לחיצה אחת: כל הסעיפים עברו את הבדיקה — נשלח מיד. חסר משהו / מחשב מעבדה (צריך שם) — הכרטיס מסביר, ואז שולחים
+        const w = this.submission();
+        if (!root.BankHomework.needsName() && w.check.outputMatch && Object.keys(w.files).length) this.send();
+        else this.render();
+      }
       else if (b === 'send-no' || b === 'send-close') { if (this.sending) this.lastWho = this.sending.who; this.sending = null; this.render(); }
       else if (b === 'send-yes') this.send();
     }

@@ -1,4 +1,4 @@
-// "הגשה למורה" בחלון הצף "השאלה" של Eclipse אמיתי (xvfb), מול השרת המקומי ואמולטור Firebase:
+// "שלח תשובה" בחלון הצף "השאלה" של Eclipse אמיתי (xvfb), מול השרת המקומי ואמולטור Firebase:
 // מורה (שרה כהן) → הקוד שלה בקובץ → Eclipse מתחבר כעמדת מחשב, יוצר תרגיל מהמאגר, מגיש עם "שם המגיש", ואז "סיימתי" מגיש לפני המחיקה
 // (הצד של Eclipse: tools/test/eclipse-it/src/.../TeacherSubmitIt.java, דרך gate.sh עם GATE_APP=teachersubmit). כאן — מה שהמורה קיבל.
 //   cd worker && npm run test:eclipse-submit        משתנים: SHOTS (ברירת מחדל /tmp/eclipse-submit-shots)
@@ -68,11 +68,11 @@ let passed = 0;
 function check(name, ok, got) {
   if (ok) { passed++; console.log('✓ ' + name); } else { console.error('✗ ' + name + '  ← ' + got); process.exitCode = 1; }
 }
-check('Eclipse: המחשב התחבר כעמדה בקוד המורה, ו"הגשה למורה" מגישה כעמדה למורה שרה כהן', /^ok mode=station teacher=שרה כהן$/.test(line('CLAIM')), line('CLAIM'));
-check('בחלון הצף "השאלה": הכפתור "הגשה למורה שרה כהן"', line('SHOWN').includes('SUBMIT-BUTTON הגשה למורה שרה כהן'), line('SHOWN'));
-check('"הגשה למורה" — דף ההגשה, ובדיקת ההרצה הסתיימה', line('OPEN') === 'true' && /SUBMIT-PAGE (bad|warn|good)/.test(line('PAGE')) && /SUBMIT-CHECK/.test(line('PAGE')), line('PAGE'));
+check('Eclipse: המחשב התחבר כעמדה בקוד המורה, ו"שלח תשובה" מגישה כעמדה למורה שרה כהן', /^ok mode=station teacher=שרה כהן$/.test(line('CLAIM')), line('CLAIM'));
+check('בחלון הצף "השאלה": הכפתור "שלח תשובה למורה שרה כהן"', line('SHOWN').includes('SUBMIT-BUTTON שלח תשובה למורה שרה כהן'), line('SHOWN'));
+check('"שלח תשובה" — דף ההגשה, ובדיקת ההרצה הסתיימה', line('OPEN') === 'true' && /SUBMIT-PAGE (bad|warn|good)/.test(line('PAGE')) && /SUBMIT-CHECK/.test(line('PAGE')), line('PAGE'));
 check('בלי "שם המגיש" — "הגשה" לא פעיל; עם שם — פעיל', line('YES-BEFORE-NAME') === 'enabled=false' && line('YES-AFTER-NAME') === 'enabled=true' && line('WHO') === 'נועה לוי', [line('YES-BEFORE-NAME'), line('WHO'), line('YES-AFTER-NAME')]);
-check('"הגשה" — נשלח, וחוזרים לשאלה עם "הוגש למורה ב-…"', line('RESULT') === 'ok' && /SUBMIT-NOTE הוגש למורה ב-\d{1,2}:\d{2}/.test(line('AFTER')), [line('RESULT'), line('AFTER')]);
+check('"הגשה" — נשלח, וחוזרים לשאלה עם "התשובה התקבלה אצל המורה ב-…"', line('RESULT') === 'ok' && /SUBMIT-NOTE התשובה התקבלה אצל המורה ב-\d{1,2}:\d{2}/.test(line('AFTER')), [line('RESULT'), line('AFTER')]);
 check('"סיימתי את התרגיל" — האישור אומר שהתרגיל יוגש לפני הסיום', line('CONFIRM').includes('DONE-SUBMITS'), line('CONFIRM'));
 check('"סיום ומחיקה" → דף ההגשה ("הגשה וסיום")', /then-complete/.test(line('PAGE2')), line('PAGE2'));
 check('"הגשה וסיום": נשלח, השאלה מסומנת, קבצי התרגיל נמחקו והחלון נסגר', /^ok files-deleted=true done=true float-closed=true$/.test(line('RESULT2')), line('RESULT2'));

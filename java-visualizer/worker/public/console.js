@@ -293,7 +293,7 @@ function exercisesTable() {
   const exs = exercisesOf(list);
   if (!exs.length) {
     return h('div', { class: 'tablewrap' }, h('div', { class: 'empty' }, list.length
-      ? 'עוד לא הוגש אף תרגיל. תלמיד מגיש בכפתור "הגשה למורה" בחלון השאלה (או ב"סיימתי את התרגיל").'
+      ? 'עוד לא הוגש אף תרגיל. תלמיד מגיש בכפתור "שלח תשובה" בחלון השאלה (או ב"סיימתי את התרגיל").'
       : 'אין כאן תלמידים עדיין.'));
   }
   // תלמיד שעזב מופיע רק אם הגיש משהו
@@ -543,7 +543,7 @@ function composer() {
   const box = h('div', { class: 'hw-comp', id: 'hw-composer' });
   const redraw = () => { const n = composer(); box.replaceWith(n); return n; };
   box.append(h('div', { class: 'hw-comp-head' }, h('h3', null, ed.id ? 'עריכת שיעורי הבית' : 'שיעורי בית חדשים'),
-    h('span', { class: 'small muted' }, 'רואים אותם בחלון מאגר התרגילים, עם כפתור שמוביל לשאלות. מגישים כרגיל ב"הגשה למורה".')));
+    h('span', { class: 'small muted' }, 'רואים אותם בחלון מאגר התרגילים, עם כפתור שמוביל לשאלות. מגישים כרגיל ב"שלח תשובה".')));
   if (!bank) {
     box.append(h('div', { class: 'empty' }, 'טוען את המאגר…'));
     loadBank().then(() => { if (box.isConnected) redraw(); });
@@ -720,7 +720,7 @@ function stationGrid(hw) {
   const subs = stationSubmitters(hw);
   if (!subs.length) {
     return h('div', { class: 'tablewrap' }, h('div', { class: 'empty', id: 'hw-st-empty' }, data.stations.length
-      ? 'עוד לא הגישו היום מעמדות המחשב. בכל מחשב במעבדה רואים את השאלות בחלון מאגר התרגילים, ומגישים ב"הגשה למורה" עם השם. ההגשות נשמרות עד סוף היום.'
+      ? 'עוד לא הגישו היום מעמדות המחשב. בכל מחשב במעבדה רואים את השאלות בחלון מאגר התרגילים, ומגישים ב"שלח תשובה" עם השם. ההגשות נשמרות עד סוף היום.'
       : `עוד אין מחשבי מעבדה שמחוברים אליך. במחשב במעבדה בוחרים "עמדת מחשב" ומקלידים את הקוד ${data.teacher.code}.`));
   }
   const head = h('tr', null, h('th', { class: 'gname', scope: 'col' }, 'מי הגיש'), h('th', { class: 'gsum', scope: 'col' }, 'עמדה'),

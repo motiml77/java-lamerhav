@@ -15,7 +15,7 @@ import java.util.Set;
  *
  * לתלמיד שמחובר בעצמו ומשויך למורה (Submit.mode() = "student") — שיעורי הבית שהמורה שלח לתלמידים; ובעמדת מחשב של הכיתה
  * (Submit.mode() = "station") — אלה שהמורה שלח "למחשבי המעבדה" (שם אין ציונים, וההגשות נשמרות אצל המורה עד סוף היום). שאלה שהתלמיד הגיש מהמחשב
- * הזה ("הגשה למורה") נחשבת "הוגשה" מיד — עוד לפני שהשרת יודע; הבדיקה הבאה מול השרת מאשרת. הגשה ששמורה במחשב ומחכה לאינטרנט
+ * הזה ("שלח תשובה") נחשבת "הוגשה" מיד — עוד לפני שהשרת יודע; הבדיקה הבאה מול השרת מאשרת. הגשה ששמורה במחשב ומחכה לאינטרנט
  * (Submit — תיבת היוצא) מוצגת כ"נשמר במחשב — יישלח כשיהיה אינטרנט": לא "להגשה" ולא "הוגש"; כשהיא נשלחת — "✓ הוגש".
  * בלי שיעורי בית (או מול שרת ישן שלא מכיר אותם) — current() מחזיר null, והחלון נראה בדיוק כמו קודם.
  */
@@ -174,6 +174,17 @@ final class BankHomework {
     boolean has(String bankId) {
         for (Sheet s : sheets) for (Item i : s.items) if (i.bankId.equals(bankId)) return true;
         return false;
+    }
+
+    /** שיעורי הבית שהשאלה בהם — קודם אלה שעוד לא הוגשה בהם; null — השאלה לא בשיעורי הבית */
+    Sheet sheetOf(String bankId) {
+        Sheet any = null;
+        for (Sheet s : sheets) for (Item i : s.items) {
+            if (!i.bankId.equals(bankId)) continue;
+            if (!i.done && !i.waiting) return s;
+            if (any == null) any = s;
+        }
+        return any;
     }
 
     /** השאלה בשיעורי הבית ועוד לא הוגשה */

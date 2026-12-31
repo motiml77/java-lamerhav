@@ -1,6 +1,6 @@
 /*
- * e2e/homework.js - שיעורי בית מהמורה ו"הגשה למורה" (Playwright), מול שרת מדומה של התוכנה (e2e/mock-launcher.js):
- * עמדת מחשב של הכיתה רואה במאגר "שיעורי בית מהמורה" עם השאלה של אס"ד; לחיצה בוחרת אותה; "צור תרגיל"; בונים מכונה; "הגשה למורה" —
+ * e2e/homework.js - שיעורי בית מהמורה ו"שלח תשובה" (Playwright), מול שרת מדומה של התוכנה (e2e/mock-launcher.js):
+ * עמדת מחשב של הכיתה רואה במאגר "שיעורי בית מהמורה" עם השאלה של אס"ד; לחיצה בוחרת אותה; "צור תרגיל"; בונים מכונה; "שלח תשובה" —
  * בלי שם המגיש מבקשים שם, עם שם נשלחות המכונה (טקסט ו-JSON) והבדיקה של כל סעיף; ואחר כך השאלה מסומנת "הוגש".
  * צילומים: docs/shots/hw-*.png. הרצה: node e2e/homework.js
  */
@@ -38,7 +38,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     assert.match(t, /להגשה$|להגשה/);
     await shot('hw-1-bank');
   });
-  await step('לחיצה על השאלה בשיעורי הבית בוחרת אותה, ו"צור תרגיל" פותח את חלון השאלה עם "הגשה למורה"', async () => {
+  await step('לחיצה על השאלה בשיעורי הבית בוחרת אותה, ו"צור תרגיל" פותח את חלון השאלה עם "שלח תשובה"', async () => {
     await p.click('#bk-hw .bk-hw-q');
     await p.click('[data-bk=create]');
     await p.waitForSelector('#bank-float:not([hidden]) [data-bf=send]');
@@ -62,7 +62,7 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     await p.fill('#bf-who', 'נועה כהן');
     await shot('hw-2-send-card');
     await p.click('[data-bf=send-yes]');
-    await p.waitForFunction(() => /הוגש למורה/.test(document.querySelector('#bank-float').textContent));
+    await p.waitForFunction(() => /התשובה התקבלה אצל המורה/.test(document.querySelector('#bank-float').textContent));
     await shot('hw-3-sent');
     const sub = launcher.submitted[launcher.submitted.length - 1];
     assert.equal(sub.bankId, 'dfa-even-a');

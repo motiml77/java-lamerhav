@@ -503,7 +503,7 @@ public class BankHandler extends AbstractHandler {
         return f == null ? new ArrayList<String>() : new ArrayList<String>(f.shown);
     }
 
-    /** "הגשה למורה" בחלון הצף: איך הסתיימה ההגשה האחרונה (ok / queued / קוד שגיאה), או null */
+    /** "שלח תשובה" בחלון הצף: איך הסתיימה ההגשה האחרונה (ok / queued / קוד שגיאה), או null */
     public static String floatSubmitResultForTest() {
         BankFloat f = BankFloat.current();
         return f == null ? BankFloat.lastSubmitResult : f.submitResult;   // "הגשה וסיום" סוגר את החלון — התוצאה נשארת

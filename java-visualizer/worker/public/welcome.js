@@ -38,7 +38,7 @@ async function needUser() {
 function openScreen(me) {
   const t = me && me.student && me.student.state && me.student.state.teacher;
   done('המאגר פתוח', `מעכשיו המחשב זוכר אותך: חוזרים ל-DSViz ופותחים את מאגר התרגילים.${me && me.student && me.student.until ? ' פתוח עד ' + fmtDate(me.student.until) + '.' : ''}`,
-    t ? h('p', { class: 'small muted' }, `המורה שלך: ${t.name}${t.school ? ' · ' + t.school : ''}. הכפתור "הגשה למורה" בחלון השאלה שולח לו את התרגיל.`) : null);
+    t ? h('p', { class: 'small muted' }, `המורה שלך: ${t.name}${t.school ? ' · ' + t.school : ''}. הכפתור "שלח תשובה" בחלון השאלה שולח לו את התרגיל.`) : null);
 }
 
 /**
@@ -56,7 +56,7 @@ async function register(next) {
     h('h1', null, parts.reg ? 'השלמת ההרשמה' : 'עוד שאלה אחת'),
     h('p', { class: 'muted', style: { lineHeight: '1.6', fontSize: '16px' } }, parts.reg
       ? 'כדי להמשיך להשתמש במאגר התרגילים ממלאים פעם אחת שם מלא וטלפון' + (me.student.free ? ' — בחינם.' : '.')
-      : 'כדי שנדע אם להציג את "הגשה למורה".'),
+      : 'כדי שנדע אם להציג את "שלח תשובה".'),
     registerForm({ me, parts, onDone: async r => finished(r.teacher) }),
     parts.reg ? h('p', { class: 'small muted' }, 'את הפרטים אפשר לעדכן בכל זמן בדף "החשבון שלי".') : null);
 }

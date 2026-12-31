@@ -50,9 +50,9 @@ final class BankFloat {
     private String confirm;
     /** בדף האישור: התלמיד בחר לשמור את קבצי התרגיל (ברירת המחדל — מחיקה) */
     private boolean keepFiles;
-    /** "הגשה למורה": הדף מוצג במקום השאלה (null — לא מגישים עכשיו) */
+    /** "שלח תשובה": הדף מוצג במקום השאלה (null — לא מגישים עכשיו) */
     private SubmitState submit;
-    /** אחרי הגשה: "הוגש למורה ב-10:42" — מוצג מעל "סיימתי את התרגיל" */
+    /** אחרי הגשה: "התשובה התקבלה אצל המורה ב-10:42" — מוצג מעל "סיימתי את התרגיל" */
     private String submitNote;
     /** submitNote הוא "נשמרה במחשב…" (אין אינטרנט) — כשההגשה נשלחת מתיבת היוצא, ההערה מתחלפת */
     private boolean submitNoteQueued;
@@ -60,10 +60,12 @@ final class BankFloat {
     private Submit.Sent sentListener;
     /** לבדיקות: איך הסתיימה ההגשה האחרונה (ok / queued / קוד השגיאה); null — עוד לא הייתה מאז שדף ההגשה נפתח */
     volatile String submitResult;
+    /** ההגשה האחרונה נשלחה מיד, בלחיצה אחת (BankSubmit.sendNow) — מה שהבדיקה אמרה; null — עברה דרך הדף */
+    private String submitAuto;
     /** התוצאה של ההגשה האחרונה גם אחרי שהחלון נסגר ("הגשה וסיום" סוגר אותו) — לבדיקות */
     static volatile String lastSubmitResult;
 
-    /** מצב הדף "הגשה למורה" */
+    /** מצב הדף "שלח תשובה" */
     static final class SubmitState {
         /** קובצי התרגיל (שם → תוכן), כמו שהיו כשהדף נפתח (אחרי שמירת העורכים) */
         Map<String, String> files = new java.util.LinkedHashMap<String, String>();
@@ -173,7 +175,7 @@ final class BankFloat {
         });
         onProgress = () -> d.asyncExec(() -> { if (!body.isDisposed()) render(); });
         BankProgress.get().listen(onProgress);
-        AccessGate.onChange(onProgress);   // תלמיד שהצטרף למורה / יצא ממנו — הכפתור "הגשה למורה" מופיע / נעלם מיד
+        AccessGate.onChange(onProgress);   // תלמיד שהצטרף למורה / יצא ממנו — הכפתור "שלח תשובה" מופיע / נעלם מיד
         sentListener = ex -> onProgress.run();   // הגשה שחיכתה לאינטרנט נשלחה (גם מעמדת מחשב) — "נשמרה במחשב" מתחלף
         Submit.onSent(sentListener);
         page.addPartListener(parts);
@@ -264,25 +266,33 @@ final class BankFloat {
                         BankFloat.this.prepare(q, task);
                     }
                 }, shown);
-                // "הגשה למורה" — רק למי שיש לו למי להגיש (תלמיד שמשויך למורה, או עמדת מחשב של הכיתה), וכשיש תרגיל
+                // "שלח תשובה" — רק למי שיש לו למי להגיש (תלמיד שמשויך למורה, או עמדת מחשב של הכיתה), וכשיש תרגיל
                 if (canSubmit(q)) {
-                    Look.Round send = new Look.Round(body, Submit.label(), false, () -> openSubmit(q, false, false));
-                    send.setData("dsviz.id", "submit-open");
-                    GridData sg = new GridData(SWT.FILL, SWT.TOP, true, false);
-                    sg.verticalIndent = 6;
-                    send.setLayoutData(sg);
                     shown.add("SUBMIT-BUTTON " + Submit.label());
-                    // ההגשה של הרגע חיכתה לאינטרנט ובינתיים נשלחה: תלמיד — מה שנרשם במחשב ("הוגש למורה ב-…"); עמדה — "נשלחה"
+                    // ההגשה של הרגע חיכתה לאינטרנט ובינתיים נשלחה: תלמיד — מה שנרשם במחשב ("התשובה התקבלה אצל המורה ב-…"); עמדה — "נשלחה"
                     if (submitNote != null && submitNoteQueued && !Submit.waitingFor(q.id)) {
                         submitNote = "student".equals(Submit.mode()) ? null : "ההגשה שנשמרה במחשב נשלחה למורה.";
                         submitNoteQueued = false;
                     }
                     // מה שהוגש עכשיו, ואם אין — מה שנרשם בהגשה קודמת של התלמיד (גם אחרי שסגרו את התוכנה)
                     String note = submitNote != null ? submitNote : "student".equals(Submit.mode()) ? BankProgress.get().submittedNote(q.id, Submit.teacher()) : "";
-                    if (!note.isEmpty()) {
-                        BankQuestionPanel.text(body, note, -1, SWT.NORMAL, Look.OK, null);
-                        shown.add("SUBMIT-NOTE " + note);
+                    if (!note.isEmpty()) shown.add("SUBMIT-NOTE " + note);
+                    // מעל הכפתור: "שיעורי בית מהמורה … להגשה עד …" / "✓ התשובה התקבלה אצל המורה …" / "נשמרה במחשב"
+                    BankSubmit.Strip strip = BankSubmit.strip(q, note, submitNoteQueued || note.contains("נשמרה במחשב"));
+                    boolean sent = strip.kind == BankSubmit.Strip.SENT || strip.kind == BankSubmit.Strip.QUEUED;
+                    if (strip.kind != BankSubmit.Strip.NONE) {
+                        int ink = strip.kind == BankSubmit.Strip.SENT ? Look.OK : strip.kind == BankSubmit.Strip.TODO ? 0x8A5A00 : 0x9A3412;
+                        BankQuestionPanel.text(body, (strip.kind == BankSubmit.Strip.SENT ? "✓ " : "") + strip.title, 0, SWT.BOLD, ink, null);
+                        if (!strip.detail.isEmpty()) BankQuestionPanel.text(body, strip.detail, 0, SWT.NORMAL, Look.INK2, null);
+                        shown.add("SUBMIT-STRIP " + (strip.kind == BankSubmit.Strip.TODO ? "todo" : strip.kind == BankSubmit.Strip.SENT ? "sent" : "queued") + " " + (strip.title + " " + strip.detail).trim());
                     }
+                    Look.Round send = new Look.Round(body, sent ? "תיקנת משהו? שלח תשובה שוב" : Submit.label(), !sent, () -> openSubmit(q, false, false));
+                    send.setData("dsviz.id", "submit-open");
+                    send.setToolTipText("בודקים שהקוד רץ, ושולחים אותו למורה");
+                    GridData sg = new GridData(SWT.FILL, SWT.TOP, true, false);
+                    sg.verticalIndent = 6;
+                    if (!sent) sg.heightHint = Math.max(38, send.computeSize(SWT.DEFAULT, SWT.DEFAULT).y);
+                    send.setLayoutData(sg);
                     // הציון שהמורה נתן (נשמר במחשב מהבדיקה האחרונה מול השרת — BankSubmit.syncGradesLater)
                     String grade = "student".equals(Submit.mode()) ? BankProgress.get().gradeNote(q.id) : "";
                     if (!grade.isEmpty()) {
@@ -290,7 +300,7 @@ final class BankFloat {
                         shown.add("SUBMIT-GRADE " + grade);
                     }
                 } else if (joinHint(q)) {
-                    // תלמיד שעוד לא הצטרף למורה: במקום שבו היה מופיע "הגשה למורה" — הצטרפות עם קוד המורה (החלון "המורה שלי")
+                    // תלמיד שעוד לא הצטרף למורה: במקום שבו היה מופיע "שלח תשובה" — הצטרפות עם קוד המורה (החלון "המורה שלי")
                     Look.Round join = new Look.Round(body, "רוצים להגיש למורה? מצטרפים עם קוד המורה", false, () -> AccessGate.showMyTeacher(null));
                     join.setData("dsviz.id", "submit-join");
                     GridData jg = new GridData(SWT.FILL, SWT.TOP, true, false);
@@ -299,6 +309,7 @@ final class BankFloat {
                     shown.add("SUBMIT-JOIN");
                 }
                 if (submitResult != null) shown.add("SUBMIT-RESULT " + submitResult);
+                if (submitAuto != null) shown.add("SUBMIT-AUTO " + submitAuto);
                 final boolean done = BankProgress.get().done(q.id);
                 DoneButton db = new DoneButton(body, done, () -> {
                     if (done) BankProgress.get().setDone(q.id, false);
@@ -397,7 +408,7 @@ final class BankFloat {
         shown.add("DONE-CONFIRM");
     }
 
-    // ------------------------------------------------------------------ "הגשה למורה"
+    // ------------------------------------------------------------------ "שלח תשובה"
 
     /** התיקייה (במחשב) של התרגיל האחרון שנוצר מהשאלה, או null */
     private static java.io.File exerciseDir(BankStore.Question q) {
@@ -454,6 +465,7 @@ final class BankFloat {
         submitNoteQueued = false;
         submitResult = null;
         lastSubmitResult = null;
+        submitAuto = null;
         render();
         final Display d = shell.getDisplay();
         Thread t = new Thread(() -> {
@@ -466,7 +478,11 @@ final class BankFloat {
             final RunCheck.Result result = r;
             d.asyncExec(() -> {
                 st.check = result;
-                if (submit == st && !shell.isDisposed()) render();
+                if (submit != st || shell.isDisposed()) return;
+                if (BankSubmit.sendNow(q, st.check, st.files)) {   // הכול תקין — נשלח מיד, בלחיצה אחת
+                    submitAuto = st.check.summary();
+                    send(q, st);
+                } else render();
             });
         }, "dsviz-submit-check");
         t.setDaemon(true);
@@ -478,13 +494,13 @@ final class BankFloat {
         return st.check != null && !st.busy && !st.files.isEmpty() && (!"station".equals(Submit.mode()) || Submit.whoOk(st.who));
     }
 
-    /** דף "הגשה למורה" (במקום השאלה): מה נשלח, תוצאת בדיקת ההרצה, ובעמדת מחשב — "שם המגיש" */
+    /** דף "שלח תשובה" (במקום השאלה): מה נשלח, תוצאת בדיקת ההרצה, ובעמדת מחשב — "שם המגיש" */
     private void submitCard(final BankStore.Question q, final SubmitState st) {
         Composite card = Look.card(body, BankQuestionPanel.wide());
         BankQuestionPanel.text(card, Submit.label(), 1, SWT.BOLD, Look.TEXT, shown);
         BankQuestionPanel.text(card, "התרגיל: " + q.title, 0, SWT.NORMAL, Look.TEXT, shown);
         BankQuestionPanel.text(card, BankSubmit.filesLine(st.files), 0, SWT.NORMAL, Look.INK2, shown);
-        if (st.check == null) BankQuestionPanel.text(card, "בודק שהקוד נבנה ורץ…", 0, SWT.NORMAL, Look.MUTED, shown);
+        if (st.check == null) BankQuestionPanel.text(card, "בודק שהקוד נבנה ורץ, ושולח…", 0, SWT.NORMAL, Look.MUTED, shown);
         else {
             String tone = st.check.tone();
             int color = "good".equals(tone) ? Look.OK : "bad".equals(tone) ? Look.ERR : "warn".equals(tone) ? 0xB45309 : Look.MUTED;
@@ -493,8 +509,14 @@ final class BankFloat {
             // קוד שלא מתקמפל: רק כמה שגיאות יש (בשורה שלמעלה) — בלי רשימה. שגיאה בזמן ריצה: מה שהתוכנית הדפיסה
             if (!"bad".equals(tone) && !st.check.error.isEmpty() && !st.check.timedOut) BankQuestionPanel.text(card, st.check.error, -1, SWT.NORMAL, Look.INK2, shown);
             if (!"good".equals(tone) && !"none".equals(tone))
-                BankQuestionPanel.text(card, "אפשר לבטל, לתקן ולהגיש שוב — או להגיש כך: המורה יראה את הקוד ואת מה שקרה בהרצה.", 0, SWT.NORMAL, Look.INK2, shown);
+                BankQuestionPanel.text(card, "אפשר לחזור ולתקן — או לשלוח כך: המורה יראה את הקוד ואת מה שקרה בהרצה.", 0, SWT.NORMAL, Look.INK2, shown);
         }
+        String partial = st.check == null ? "" : BankSubmit.missingText(q, st.files);
+        if (!partial.isEmpty()) {
+            BankQuestionPanel.text(card, partial, 0, SWT.NORMAL, 0xB45309, shown);
+            shown.add("SUBMIT-PARTIAL " + partial);
+        }
+        boolean problem = st.check != null && ("bad".equals(st.check.tone()) || "warn".equals(st.check.tone()) || !partial.isEmpty());
         final Look.Round[] yesRef = { null };
         org.eclipse.swt.widgets.Text whoField = null;
         if ("station".equals(Submit.mode())) {
@@ -527,12 +549,12 @@ final class BankFloat {
         l.horizontalSpacing = 10;
         bar.setLayout(l);
         bar.setLayoutData(new GridData(SWT.BEGINNING, SWT.TOP, false, false));
-        Look.Round yes = new Look.Round(bar, st.busy ? "שולח…" : st.thenComplete ? "הגשה וסיום" : "הגשה", true, () -> send(q, st));
+        Look.Round yes = new Look.Round(bar, st.busy ? "שולח…" : (problem ? "שלח בכל זאת" : "שלח תשובה") + (st.thenComplete ? " וסיים" : ""), true, () -> send(q, st));
         yes.setData("dsviz.say", "primary");
         yes.setData("dsviz.id", "submit-yes");
         yes.setEnabled(ready(st));
         yesRef[0] = yes;
-        Look.Round no = new Look.Round(bar, "ביטול", false, () -> {
+        Look.Round no = new Look.Round(bar, problem ? "חזרה לתיקון" : "ביטול", false, () -> {
             submit = null;
             render();
         });
@@ -559,7 +581,7 @@ final class BankFloat {
         });
     }
 
-    /** שולח (ברקע). הצליח / נשמר לשליחה מאוחרת — חוזרים לשאלה עם "הוגש למורה ב-…" (או מסיימים את התרגיל); אחרת — ההודעה בדף */
+    /** שולח (ברקע). הצליח / נשמר לשליחה מאוחרת — חוזרים לשאלה עם "התשובה התקבלה אצל המורה ב-…" (או מסיימים את התרגיל); אחרת — ההודעה בדף */
     private void send(final BankStore.Question q, final SubmitState st) {
         if (!ready(st)) return;
         st.busy = true;

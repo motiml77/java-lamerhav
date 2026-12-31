@@ -31,9 +31,9 @@ import il.lamerhav.dsviz.Account;
 import il.lamerhav.dsviz.Submit;
 
 /**
- * "הגשה למורה" בחלון הצף "השאלה" של Eclipse אמיתי, מול השרת המקומי (worker/test/eclipse-submit-e2e.mjs מפעיל דרך gate.sh עם
- * GATE_APP=teachersubmit): המחשב מתחבר כעמדת מחשב בקוד המורה (code.txt), יוצרים תרגיל מהמאגר, "הגשה למורה" → בדיקת ההרצה →
- * "שם המגיש" (בלי שם הכפתור לא פעיל) → "הגשה" → "הוגש למורה ב-…"; ואז "סיימתי את התרגיל" → "סיום ומחיקה" → דף ההגשה ("הגשה וסיום")
+ * "שלח תשובה" בחלון הצף "השאלה" של Eclipse אמיתי, מול השרת המקומי (worker/test/eclipse-submit-e2e.mjs מפעיל דרך gate.sh עם
+ * GATE_APP=teachersubmit): המחשב מתחבר כעמדת מחשב בקוד המורה (code.txt), יוצרים תרגיל מהמאגר, "שלח תשובה" → בדיקת ההרצה →
+ * "שם המגיש" (בלי שם הכפתור לא פעיל) → "הגשה" → "התשובה התקבלה אצל המורה ב-…"; ואז "סיימתי את התרגיל" → "סיום ומחיקה" → דף ההגשה ("הגשה וסיום")
  * → שם אחר → ההגשה עוברת, והקבצים נמחקים. מה שהמורה קיבל בודקת הבדיקה ב-Node, דרך השרת.
  *   -application il.lamerhav.dsviz.it.teachersubmit <out.txt> <תיקיית צילומים>
  */
@@ -107,7 +107,7 @@ public class TeacherSubmitIt implements IApplication {
         out.println("FLOAT " + (fl != null));
         out.println("SHOWN " + shown());
         shot(fl, "e-1-question.png");
-        // 3. "הגשה למורה" → בדיקת ההרצה
+        // 3. "שלח תשובה" → בדיקת ההרצה
         out.println("OPEN " + click(fl, "submit-open"));
         out.println("PAGE " + waitPage());
         shot(fl, "e-2-submit-page.png");

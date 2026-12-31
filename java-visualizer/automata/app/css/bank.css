@@ -217,6 +217,11 @@
 /* "הגשה למורה" בחלון השאלה */
 .bf-foot { display: flex; align-items: center; gap: 8px; }
 .bf-send { flex: none; }
+/* מעל "שלח תשובה": שיעורי בית שעוד לא נשלחו (צהוב) / התקבל אצל המורה (ירוק) */
+.bf-strip { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; margin: 0; padding: 8px 14px; font-size: var(--fs-13); border-top: 1px solid var(--line); }
+.bf-strip.todo { background: #FFF6DC; color: #8A5A00; }
+.bf-strip.sent { background: var(--ok-soft); color: var(--ok); }
+[data-theme=dark] .bf-strip.todo { background: rgba(230, 170, 60, .14); color: var(--warn); }
 .bf-who { display: grid; gap: 4px; margin: 10px 0 4px; font-size: var(--fs-13); }
 .bf-who input { height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel); color: var(--ink); font: inherit; }
 .bf-who input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }

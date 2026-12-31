@@ -83,7 +83,7 @@ public final class Account {
         public String label() {
             if (isStation()) return "עמדת מחשב: " + name + (teacher.isEmpty() ? "" : " · המורה: " + teacher);
             if (isTeacher()) return "מורה: " + (name.isEmpty() ? email : name);
-            // תלמיד משויך: המורה שלו (אליו נשלחת "הגשה למורה"); תלמיד עצמאי: עד מתי המאגר פתוח
+            // תלמיד משויך: המורה שלו (אליו נשלחת "שלח תשובה"); תלמיד עצמאי: עד מתי המאגר פתוח
             if (!teacher.isEmpty()) return (name.isEmpty() ? email : name) + " · המורה: " + teacher;
             return (name.isEmpty() ? email : name) + (until.isEmpty() ? "" : " · פתוח עד " + dmy(until));
         }
@@ -1100,7 +1100,7 @@ public final class Account {
         Map<String, Object> p = u == null ? null : verifyPass(Json.str(u.get("pass")));
         if (p != null) {
             Access a = accessOf(p);
-            // תלמיד משויך למורה: שם המורה (מהבדיקה האחרונה מול השרת — לא חלק מהאישור החתום; רק לתצוגה ול"הגשה למורה")
+            // תלמיד משויך למורה: שם המורה (מהבדיקה האחרונה מול השרת — לא חלק מהאישור החתום; רק לתצוגה ול"שלח תשובה")
             String t = a.isStudent() && "teacher".equals(Json.str(u.get("studentMode"))) ? Json.str(u.get("studentTeacher")) : "";
             return t.isEmpty() ? a : new Access(a.kind, a.name, a.email, a.until, t, a.apps);
         }
@@ -1211,7 +1211,7 @@ public final class Account {
 
     /**
      * הכותרות של כרטיס מסוים: station=true — של העמדה של המחשב; false — של המשתמש המחובר עם Google (מורה / תלמיד).
-     * ריק — אין כרטיס כזה. ("הגשה למורה": תלמיד משויך מגיש בשם עצמו; בעמדת מחשב — בשם העמדה, גם אם מישהו מחובר מעליה)
+     * ריק — אין כרטיס כזה. ("שלח תשובה": תלמיד משויך מגיש בשם עצמו; בעמדת מחשב — בשם העמדה, גם אם מישהו מחובר מעליה)
      */
     static Map<String, String> headersOf(boolean station) {
         Map<String, String> h = new LinkedHashMap<String, String>();
@@ -1355,7 +1355,7 @@ public final class Account {
             d.put("studentRegistered", Boolean.TRUE.equals(st.get("registered")));
             d.put("studentFullName", Json.str(st.get("fullName")));
         }
-        // מה השרת יודע (features — למשל submit: "הגשה למורה"). שרת ישן לא שולח — רשימה ריקה, והכפתורים החדשים לא מוצגים
+        // מה השרת יודע (features — למשל submit: "שלח תשובה"). שרת ישן לא שולח — רשימה ריקה, והכפתורים החדשים לא מוצגים
         List<Object> feats = new ArrayList<Object>();
         for (Object o : Json.arr(r.body.get("features"))) if (!Json.str(o).isEmpty()) feats.add(Json.str(o));
         d.put("features", feats);
@@ -1604,7 +1604,7 @@ public final class Account {
     /**
      * התלמיד שמחובר במחשב הזה מצטרף למורה עם קוד המורה (מתוך התוכנה — בלי הדפדפן). replace — כבר משויך למורה אחר, ועובר.
      * status: ok (הצטרף; teacher().name) / bad-code / closed (המורה סגר את ההצטרפות) / blocked / replace (צריך אישור לעבור) /
-     * rate / offline / login. אחרי הצלחה המצב השמור מתעדכן מהשרת — הכפתור "הגשה למורה" מופיע מיד
+     * rate / offline / login. אחרי הצלחה המצב השמור מתעדכן מהשרת — הכפתור "שלח תשובה" מופיע מיד
      */
     public static Result studentJoin(String code, boolean replace) {
         Map<String, String> h = studentInfo() == null ? new LinkedHashMap<String, String>() : headersOf(false);

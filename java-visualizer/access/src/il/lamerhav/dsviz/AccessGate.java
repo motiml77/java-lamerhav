@@ -1536,7 +1536,7 @@ public final class AccessGate {
                 }
                 body.add(box);
                 body.add(Box.createVerticalStrut(10));
-                body.add(wrap("כדי להגיש תרגיל: בחלון השאלה לוחצים \"הגשה למורה\". המורה רואה את הקוד ואת מה שיצא בהרצה.", 14, MUTED, 430));
+                body.add(wrap("כדי להגיש תרגיל: בחלון השאלה לוחצים \"שלח תשובה\". המורה רואה את הקוד ואת מה שיצא בהרצה.", 14, MUTED, 430));
                 body.add(Box.createVerticalStrut(14));
             }
             final JButton join = primary(linked ? "מעבר למורה הזה" : "הצטרפות");

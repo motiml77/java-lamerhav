@@ -194,7 +194,7 @@ final class BankProgress {
         String when = new java.text.SimpleDateFormat("d.M 'בשעה' H:mm").format(new java.util.Date(((Number) q.get("submittedAt")).longValue()));
         // "נשמרה במחשב" — רק כל עוד היא באמת מחכה בתיבת היוצא (נשלחה בתהליך אחר / לפני שהחלון הקשיב — כבר לא)
         return Boolean.TRUE.equals(q.get("submitQueued")) && waitingInOutbox(id) ? "ההגשה מ-" + when + " נשמרה במחשב ונשלחת כשיש אינטרנט."
-                : "הוגש למורה" + (to.isEmpty() ? "" : " " + to) + " ב-" + when + ".";
+                : "התשובה התקבלה אצל המורה" + (to.isEmpty() ? "" : " " + to) + " ב-" + when + ".";
     }
 
     /** התלמיד שמחובר עכשיו במחשב (המייל), או "" */

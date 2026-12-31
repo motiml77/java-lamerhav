@@ -640,7 +640,7 @@ await step('5. בלי אינטרנט: ההגשה נשמרת במחשב, מוצג
   it = hw && hw.sheets.flatMap(s => s.items).find(i => i.bankId === 'queue-copy-contains');
   check('בשיעורי הבית: עכשיו "✓ הוגש"', it && it.done && !it.waiting && it.status === '✓ הוגש', it);
   note = await J('note', { q: 'queue-copy-contains' });
-  check('חלון השאלה: "הוגש למורה תמר שלו ב-…"', note.submitted.startsWith('הוגש למורה תמר שלו ב-'), note.submitted);
+  check('חלון השאלה: "התשובה התקבלה אצל המורה תמר שלו ב-…"', note.submitted.startsWith('התשובה התקבלה אצל המורה תמר שלו ב-'), note.submitted);
   check('חוט הרקע נעצר כשאין מה לשלוח', await until(async () => !(await J('outbox')).retrying, 4000));
 
   // בלי ניסיון חוזר קרוב: כשנפתח חלון המאגר — נשלחת; כשנפתח חלון השאלה — נשלחת
@@ -666,7 +666,7 @@ await step('5. בלי אינטרנט: ההגשה נשמרת במחשב, מוצג
   record(K2, 'stack-brackets');
   await J('float.close');
 
-  // חלון השאלה האמיתי ("הגשה למורה" → בדיקת ההרצה → "הגשה") בלי אינטרנט: ההערה מתחלפת לבד כשנשלח
+  // חלון השאלה האמיתי ("שלח תשובה" → בדיקת ההרצה → "הגשה") בלי אינטרנט: ההערה מתחלפת לבד כשנשלח
   await J('retryMs', { ms: '1500' });
   await J('float.open', { q: 'stack-copy-greater' });
   await J('server', { url: 'offline' });
@@ -675,8 +675,8 @@ await step('5. בלי אינטרנט: ההגשה נשמרת במחשב, מוצג
   check('חלון השאלה, בלי אינטרנט: "queued", וההערה "ההגשה נשמרה במחשב…"', fs1.result === 'queued' && qnote.includes('נשמרה במחשב'), { result: fs1.result, note: qnote });
   await J('float.shot', { name: 'f1-float-queued' });
   await J('server', { url: 'real' });
-  const fnote = await until(async () => { const s = (await J('float.shown')).shown.find(x => x.startsWith('SUBMIT-NOTE ')) || ''; return s.startsWith('SUBMIT-NOTE הוגש למורה תמר שלו ב-') ? s : null; }, 10000);
-  check('החיבור חזר — חלון השאלה התחלף לבד ל"הוגש למורה תמר שלו ב-…"', !!fnote, fnote);
+  const fnote = await until(async () => { const s = (await J('float.shown')).shown.find(x => x.startsWith('SUBMIT-NOTE ')) || ''; return s.startsWith('SUBMIT-NOTE התשובה התקבלה אצל המורה תמר שלו ב-') ? s : null; }, 10000);
+  check('החיבור חזר — חלון השאלה התחלף לבד ל"התשובה התקבלה אצל המורה תמר שלו ב-…"', !!fnote, fnote);
   // בחלון השאלה ההגשה עברה בדיקת הרצה אמיתית (RunCheck) — הסימן בתא לפי התוצאה שלה
   con = await api('GET', '/v1/me/console', null, bearer(tt));
   const fw = (con.students.find(s => s.email === K2).work || []).find(w => w.bankId === 'stack-copy-greater');

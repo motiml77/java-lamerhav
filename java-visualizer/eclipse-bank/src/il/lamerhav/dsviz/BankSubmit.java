@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * "הגשה למורה" של תרגיל ממאגר השאלות — מה שמשותף לחלון "השאלה" של Eclipse (BankFloat, SWT) ולזה של Visual Studio / VS Code /
+ * "שלח תשובה" של תרגיל ממאגר השאלות — מה שמשותף לחלון "השאלה" של Eclipse (BankFloat, SWT) ולזה של Visual Studio / VS Code /
  * IntelliJ (BankVsFloat, Swing): אילו קבצים נשלחים, בדיקת ההרצה (RunCheck) מול הפלט הרצוי של השאלה, והנוסחים.
  * השליחה עצמה, מי מקבל, ותיבת היוצא כשאין אינטרנט — Submit (בכניסה המשותפת).
  */
@@ -170,9 +170,76 @@ final class BankSubmit {
         }
     }
 
-    /** הכותרת של דף ההגשה: "הגשה למורה שרה כהן" */
-    static String heading() {
-        return Submit.label();
+    // ------------------------------------------------------------------ "שלח תשובה": מה רואים מעל הכפתור, ומתי שולחים מיד
+
+    /** השורות שמעל הכפתור "שלח תשובה" בחלון השאלה */
+    static final class Strip {
+        static final int NONE = 0, TODO = 1, QUEUED = 2, SENT = 3;
+        /** TODO — שיעורי בית שעוד לא נשלחו; QUEUED — נשמר במחשב (אין אינטרנט); SENT — התקבל אצל המורה */
+        int kind = NONE;
+        String title = "", detail = "";
+    }
+
+    /** note — ההודעה על ההגשה של השאלה הזו ("" — לא הוגשה מהמחשב הזה); queued — היא עוד מחכה לאינטרנט */
+    static Strip strip(BankStore.Question q, String note, boolean queued) {
+        Strip s = new Strip();
+        if (note != null && !note.isEmpty()) {
+            s.kind = queued ? Strip.QUEUED : Strip.SENT;
+            s.title = note;
+            return s;
+        }
+        BankHomework hw = BankHomework.current();
+        BankHomework.Sheet sheet = hw == null ? null : hw.sheetOf(q.id);
+        if (sheet == null) return s;
+        for (BankHomework.Item i : sheet.items) {
+            if (!i.bankId.equals(q.id)) continue;
+            if (i.waiting) {
+                s.kind = Strip.QUEUED;
+                s.title = "התשובה נשמרה במחשב, ותישלח למורה לבד כשיהיה אינטרנט.";
+            } else if (i.done && "student".equals(Submit.mode())) {   // הוגש ממחשב אחר (בעמדת מחשב — אולי תלמיד אחר, אז לא כותבים)
+                s.kind = Strip.SENT;
+                s.title = "התשובה התקבלה אצל המורה" + (hw.teacher.isEmpty() ? "." : " " + hw.teacher + ".");
+            } else {
+                s.kind = Strip.TODO;
+                s.title = "שיעורי בית מהמורה" + (hw.teacher.isEmpty() ? "" : " " + hw.teacher);
+                String due = hw.dueLine(sheet);
+                s.detail = due.isEmpty() ? "כשהתשובה מוכנה — שולחים אותה מכאן."
+                        : due.startsWith("עד ") ? "להגשה " + due + ". כשהתשובה מוכנה — שולחים אותה מכאן." : due + ", ועדיין אפשר לשלוח.";
+            }
+            break;
+        }
+        return s;
+    }
+
+    /** כמה סעיפים עוד לא בקוד ("הכן סעיף ב") — 0: הכול בקוד */
+    static int missing(BankStore.Question q, Map<String, String> files) {
+        try {
+            AiScaffold.Exercise ex = AiScaffold.read(Json.obj(Json.parse(Json.write(q.exercise))));
+            Map<String, String> texts = new LinkedHashMap<String, String>();
+            for (Map.Entry<String, String> f : files.entrySet()) {
+                int dot = f.getKey().lastIndexOf('.');
+                texts.put(dot > 0 ? f.getKey().substring(0, dot) : f.getKey(), f.getValue());
+            }
+            return Math.max(0, ex.tasks.size() - BankSections.prepared(ex, texts));
+        } catch (Throwable t) {
+            return 0;   // לא הצלחנו לבדוק — לא מזהירים
+        }
+    }
+
+    /** הסעיפים שעוד לא בקוד, כהודעה לתלמיד לפני השליחה ("" — הכול בקוד) */
+    static String missingText(BankStore.Question q, Map<String, String> files) {
+        int m = missing(q, files), all = BankSections.labels(q.exercise).size();
+        if (m <= 0 || files.isEmpty()) return "";
+        if (m >= all) return "";   // לא זיהינו אף פעולה (התלמיד שינה שמות) — בדיקת ההרצה תגיד מה קרה
+        return "בקוד יש עכשיו " + (all - m == 1 ? "סעיף אחד" : (all - m) + " סעיפים") + " מתוך " + all + ". אפשר לחזור ולהוסיף את הסעיף הבא (\"הכן סעיף\"), או לשלוח את מה שיש.";
+    }
+
+    /**
+     * לחיצה אחת על "שלח תשובה": הקוד רץ, הפלט נכון וכל הסעיפים בקוד — נשלח מיד, בלי עוד שאלה. בכל מצב אחר (לא מתקמפל, פלט שונה,
+     * חסר סעיף, לא נבדק) — הדף מסביר, והתלמיד בוחר "שלח בכל זאת" או חוזר לתקן. בעמדת מחשב — תמיד הדף ("שם המגיש" חובה)
+     */
+    static boolean sendNow(BankStore.Question q, RunCheck.Result check, Map<String, String> files) {
+        return "student".equals(Submit.mode()) && check != null && "good".equals(check.tone()) && !files.isEmpty() && missing(q, files) == 0;
     }
 
     /** מה נשלח — שורה לדף ההגשה */

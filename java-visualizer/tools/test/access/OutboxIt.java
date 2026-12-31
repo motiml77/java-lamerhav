@@ -13,7 +13,7 @@ import javax.swing.JFrame;
 /**
  * הגשה בלי אינטרנט נשלחת לבד, בלי שהתלמיד עושה עוד משהו (Submit — תיבת היוצא), מול השרת המקומי והאמולטור:
  * בלי אינטרנט — נשמרת (ובשיעורי הבית: "נשמר במחשב — יישלח כשיהיה אינטרנט"); כשנפתח חלון המאגר — נשלחת; חוט הרקע (כל
- * dsviz.submitRetryMs) — נשלחת כשהשרת חוזר, הסימון יורד וחלון השאלה מציג "הוגש למורה ב-…"; תהליך חדש (UpdateCheck.start, כמו
+ * dsviz.submitRetryMs) — נשלחת כשהשרת חוזר, הסימון יורד וחלון השאלה מציג "התשובה התקבלה אצל המורה ב-…"; תהליך חדש (UpdateCheck.start, כמו
  * כשהתוכנה נפתחת) — שולח מה שמחכה; מחובר מישהו אחר — ההגשה מחכה למי שהגיש אותה; ואצל המורה — ההגשות הגיעו.
  *   java ... OutboxIt <שרת> <אמולטור auth> <תיקיית עבודה> <צילומים> <dsviz.jar / תיקיית המחלקות> <תיקיית bank>
  *   (ותהליך הבן: OutboxIt --child <אלפיות שנייה> — מה שהתוכנה עושה כשהיא נפתחת)
@@ -36,7 +36,7 @@ public class OutboxIt {
         return false;
     }
 
-    /** כמו "הגשה למורה" בחלון השאלה: השליחה, ורישום ההגשה במחשב */
+    /** כמו "שלח תשובה" בחלון השאלה: השליחה, ורישום ההגשה במחשב */
     static Account.Result submit(String id, String topic, String title) throws Exception {
         Submit.Work w = new Submit.Work();
         w.source = "bank";
@@ -119,7 +119,7 @@ public class OutboxIt {
         SubmitIt.ui(() -> { BankVsWindow.open(null, null); return null; });
         check("נפתח חלון המאגר — נשלחה לבד", waitFor(() -> Submit.waiting() == 0, 8000), Submit.waiting());
         check("אצל המורה: ההגשה הגיעה", waitFor(() -> atTeacher(tt, a1).contains("stack-sum-size"), 5000), atTeacher(tt, a1));
-        check("הסימון ירד: 'הוגש למורה ב-…', ובשיעורי הבית — ✓ הוגש", waitFor(() -> BankProgress.get().submittedNote("stack-sum-size", Submit.teacher()).startsWith("הוגש למורה")
+        check("הסימון ירד: 'התשובה התקבלה אצל המורה ב-…', ובשיעורי הבית — ✓ הוגש", waitFor(() -> BankProgress.get().submittedNote("stack-sum-size", Submit.teacher()).startsWith("התשובה התקבלה אצל המורה")
                 && item("stack-sum-size").done, 5000) && !progressFile(work).matches("(?s).*\"stack-sum-size\":\\{[^}]*submitQueued.*"), BankProgress.get().submittedNote("stack-sum-size", Submit.teacher()));
         check("והחלון הפתוח התעדכן (2 שאלות להגשה)", waitFor(() -> SubmitIt.ui(() -> BankVsWindow.current.homework != null && BankVsWindow.current.homework.pending().size() == 2), 5000), "");
         check("תיבת היוצא ריקה — חוט הרקע נעצר", waitFor(() -> !Submit.retrying(), 4000), "");
@@ -129,7 +129,7 @@ public class OutboxIt {
         System.setProperty("dsviz.submitRetryMs", "1500");
         System.setProperty("dsviz.worker", OFFLINE);
         BankStore.Question q = BankVs.store.find("queue-sum-even");
-        BankVs.create(q, new ExercisePipeline.Progress() {   // התרגיל קיים — בחלון השאלה יש "הגשה למורה" וההערה שמתחתיו
+        BankVs.create(q, new ExercisePipeline.Progress() {   // התרגיל קיים — בחלון השאלה יש "שלח תשובה" וההערה שמתחתיו
             @Override public void say(String text) { }
             @Override public boolean cancelled() { return false; }
         });
@@ -144,7 +144,7 @@ public class OutboxIt {
         check("השרת חזר — נשלחה לבד, בתוך פרק הזמן של הניסיון החוזר", waitFor(() -> Submit.waiting() == 0, 8000), Submit.waiting());
         System.out.println("  ..   נשלחה אחרי " + (System.currentTimeMillis() - t0) + " אלפיות שנייה");
         check("אצל המורה: ההגשה הגיעה", waitFor(() -> atTeacher(tt, a1).contains("queue-sum-even"), 5000), atTeacher(tt, a1));
-        check("חלון השאלה התעדכן לבד: 'הוגש למורה רינה אברהם ב-…'", waitFor(() -> SubmitIt.line("SUBMIT-NOTE").startsWith("SUBMIT-NOTE הוגש למורה רינה אברהם ב-"), 5000), SubmitIt.line("SUBMIT-NOTE"));
+        check("חלון השאלה התעדכן לבד: 'התשובה התקבלה אצל המורה רינה אברהם ב-…'", waitFor(() -> SubmitIt.line("SUBMIT-NOTE").startsWith("SUBMIT-NOTE התשובה התקבלה אצל המורה רינה אברהם ב-"), 5000), SubmitIt.line("SUBMIT-NOTE"));
         check("הסימון בקובץ ירד", !progressFile(work).matches("(?s).*\"queue-sum-even\":\\{[^}]*submitQueued.*"), "");
         SubmitIt.ui(() -> { if (BankVsFloat.current != null) BankVsFloat.current.dispose(); return null; });
 
@@ -182,7 +182,7 @@ public class OutboxIt {
         check("תהליך חדש (UpdateCheck.start, כמו כשהתוכנה נפתחת) שלח את מה שחיכה", code2 == 0 && childOut.contains("CHILD before=1 after=0"), childOut);
         check("אצל המורה: ההגשה הגיעה", waitFor(() -> atTeacher(tt, a1).contains("tree-count-sum"), 5000), atTeacher(tt, a1));
         check("בתהליך הזה: תיבת היוצא ריקה, וחלון השאלה כבר לא אומר 'נשמרה במחשב'", Submit.waiting() == 0
-                && BankProgress.get().submittedNote("tree-count-sum", Submit.teacher()).startsWith("הוגש למורה"), BankProgress.get().submittedNote("tree-count-sum", Submit.teacher()));
+                && BankProgress.get().submittedNote("tree-count-sum", Submit.teacher()).startsWith("התשובה התקבלה אצל המורה"), BankProgress.get().submittedNote("tree-count-sum", Submit.teacher()));
         BankHomework h = BankHomework.current();
         check("שיעורי הבית: הכול הוגש", h != null && h.allDone(), h == null ? "" : h.label());
 

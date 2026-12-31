@@ -19,7 +19,7 @@ import java.util.TimeZone;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * "הגשה למורה": שולחים למורה את קובצי התרגיל (POST /v1/submit) — מתלמיד שמשויך למורה (הצטרף בקוד המורה), או מעמדת מחשב
+ * "שלח תשובה": שולחים למורה את קובצי התרגיל (POST /v1/submit) — מתלמיד שמשויך למורה (הצטרף בקוד המורה), או מעמדת מחשב
  * של הכיתה (אז חובה "שם המגיש", כי אותו מחשב משמש כמה תלמידים). למי זה מגיע קובע השרת, לפי כרטיס הכניסה של המחשב —
  * לא לפי מה שהמחשב שולח. תלמיד עצמאי, מורה, ומחשב לא מחובר — אין למי להגיש (mode() ריק, והכפתור לא מוצג).
  *
@@ -88,10 +88,10 @@ public final class Submit {
         return "";
     }
 
-    /** "הגשה למורה שרה כהן" / "הגשה למורה" — הכיתוב של הכפתור */
+    /** "שלח תשובה למורה שרה כהן" / "שלח תשובה למורה" — הכיתוב של הכפתור */
     public static String label() {
         String t = teacher();
-        return t.isEmpty() ? "הגשה למורה" : "הגשה למורה " + t;
+        return t.isEmpty() ? "שלח תשובה למורה" : "שלח תשובה למורה " + t;
     }
 
     /** "שם המגיש" תקין (2–40 תווים) */
@@ -163,7 +163,7 @@ public final class Submit {
         return r;
     }
 
-    /** השעה (לפי השעון של המחשב) של זמן שהשרת החזיר — ל"הוגש למורה ב-10:42" */
+    /** השעה (לפי השעון של המחשב) של זמן שהשרת החזיר — ל"התשובה התקבלה אצל המורה ב-10:42" */
     public static String timeOf(String iso) {
         try {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT);
@@ -178,7 +178,8 @@ public final class Submit {
     public static String doneText(Account.Result r) {
         if ("queued".equals(r.status)) return r.message;
         String at = timeOf(Json.str(r.body.get("at")));
-        return "הוגש למורה ב-" + at + (Boolean.TRUE.equals(r.body.get("replaced")) ? " (במקום ההגשה הקודמת של התרגיל הזה)." : ".");
+        // השרת ענה שהתשובה נשמרה אצל המורה (עם השעה) — זה האישור שהיא באמת התקבלה, ולא רק נשלחה
+        return "התשובה התקבלה אצל המורה ב-" + at + (Boolean.TRUE.equals(r.body.get("replaced")) ? " (במקום ההגשה הקודמת של התרגיל הזה)." : ".");
     }
 
     // ------------------------------------------------------------------ תיבת היוצא (בלי אינטרנט)

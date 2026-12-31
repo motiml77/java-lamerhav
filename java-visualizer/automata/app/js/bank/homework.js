@@ -1,5 +1,5 @@
 /*
- * bank/homework.js - שיעורי הבית מהמורה, ו"הגשה למורה" של תרגיל מהמאגר (כמו BankHomework ו-BankSubmit בתוכנות של Java).
+ * bank/homework.js - שיעורי הבית מהמורה, ו"שלח תשובה" של תרגיל מהמאגר (כמו BankHomework ו-BankSubmit בתוכנות של Java).
  * רק בתוך התוכנה המקומית (DSVizAccess): תלמיד שהצטרף למורה בקוד המורה, או עמדת מחשב של הכיתה (אז מגישים עם "שם המגיש").
  * השרת מחזיר כאן רק שיעורי בית של "מודלים חישוביים" (אס"ד, אסל"ד, אוטומט מחסנית, מכונת טיורינג).
  *   BankHomework.init(window.DSVizAccessReady);  BankHomework.list;  BankHomework.mode;  await BankHomework.submit(work)

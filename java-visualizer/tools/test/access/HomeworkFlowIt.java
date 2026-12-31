@@ -174,7 +174,7 @@ public class HomeworkFlowIt {
             case "flushAsync":
                 Submit.flushAsync();
                 return ok();
-            case "note": {   // מה שחלון השאלה כותב מתחת ל"הגשה למורה" (BankProgress — גם בלי אינטרנט)
+            case "note": {   // מה שחלון השאלה כותב מתחת ל"שלח תשובה" (BankProgress — גם בלי אינטרנט)
                 String q = s(m, "q");
                 return ok("submitted", BankProgress.get().submittedNote(q, Submit.teacher()), "grade", BankProgress.get().gradeNote(q));
             }
@@ -246,7 +246,7 @@ public class HomeworkFlowIt {
                 ui(() -> { if (BankVsWindow.current != null) BankVsWindow.current.frame.dispose(); return null; });
                 Thread.sleep(200);
                 return ok();
-            // ---------------------------------------------------------------- חלון השאלה (Swing): "הגשה למורה" האמיתית
+            // ---------------------------------------------------------------- חלון השאלה (Swing): "שלח תשובה" האמיתית
             case "float.open": {
                 BankStore.Question q = BankVs.store.find(s(m, "q"));
                 if (BankVs.projects(q).isEmpty()) BankVs.create(q, new ExercisePipeline.Progress() {
@@ -256,7 +256,7 @@ public class HomeworkFlowIt {
                 SubmitIt.openFloat(q);
                 return ok("shown", SubmitIt.shown());
             }
-            case "float.submit": {   // "הגשה למורה" → בדיקת ההרצה → "הגשה"
+            case "float.submit": {   // "שלח תשובה" → בדיקת ההרצה → "הגשה"
                 boolean page = SubmitIt.openSubmitPage();
                 String r = page ? SubmitIt.sendAndWait() : "";
                 Thread.sleep(500);

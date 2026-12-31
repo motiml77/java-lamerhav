@@ -166,7 +166,7 @@ export const DSVizAccess = {
     return call('GET', '/api/homework');
   },
 
-  /** "הגשה למורה": { bankId, title, topic, level, who, files: { 'שם.txt': 'תוכן' }, main, check: { outputMatch, output } } → { ok, status, message } */
+  /** "שלח תשובה": { bankId, title, topic, level, who, files: { 'שם.txt': 'תוכן' }, main, check: { outputMatch, output } } → { ok, status, message } */
   async submit(work) {
     return call('POST', '/api/submit', work);
   },

@@ -137,7 +137,7 @@ function teacherLinkCard() {
     };
     return h('section', { class: 'card' }, h('h2', null, 'המורה שלי'),
       h('div', { class: 'row' }, h('span', { class: 'pill green' }, 'משויך'), h('b', null, st.teacher.name), h('span', { class: 'muted' }, st.teacher.school || '')),
-      h('p', { class: 'small muted' }, 'בתוכנה (Eclipse, Visual Studio, IntelliJ): הכפתור "הגשה למורה" שולח לו את התרגיל.'), leave);
+      h('p', { class: 'small muted' }, 'בתוכנה (Eclipse, Visual Studio, IntelliJ): הכפתור "שלח תשובה" שולח לו את התרגיל.'), leave);
   }
   if (st.mode === 'independent') {
     return h('section', { class: 'card' }, h('h2', null, 'המורה שלי'),
@@ -183,7 +183,7 @@ function workCard() {
         h('div', { class: 'small muted' }, 'הוגש ' + ago(x.at) + (x.n > 1 ? ` · ${x.n} פעמים` : '') + (x.again ? ' · הגשת שוב אחרי הציון' : ''))),
       x.grade !== null ? h('span', { class: 'mygrade', title: 'הציון מהמורה' + (x.gradedAt ? ' · ' + fmtDate(x.gradedAt) : '') }, h('small', null, 'ציון'), h('b', null, String(x.grade)))
         : h('span', { class: 'small muted' }, 'עוד בלי ציון'))))
-      : h('p', { class: 'muted' }, 'עוד לא הגשת תרגילים. בתוכנה, בחלון השאלה: "הגשה למורה".'));
+      : h('p', { class: 'muted' }, 'עוד לא הגשת תרגילים. בתוכנה, בחלון השאלה: "שלח תשובה".'));
 }
 
 /** מורה שצריך לשלם ועוד לא שילם: במקום עמדת הניהול (שסגורה עד התשלום) — מה קורה ולאן הולכים */

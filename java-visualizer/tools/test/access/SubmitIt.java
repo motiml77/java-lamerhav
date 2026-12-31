@@ -21,7 +21,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 /**
- * "הגשה למורה" מקצה לקצה, מול השרת המקומי והאמולטור — החלון "השאלה" של Visual Studio / VS Code / IntelliJ (BankVsFloat, כאן במצב
+ * "שלח תשובה" מקצה לקצה, מול השרת המקומי והאמולטור — החלון "השאלה" של Visual Studio / VS Code / IntelliJ (BankVsFloat, כאן במצב
  * Java כמו ב-IntelliJ): תלמיד עצמאי — בלי כפתור; תלמיד שמשויך למורה — "הגשה למורה <שם>": בדיקת ההרצה (פלט שונה / תואם / שגיאת
  * קומפילציה), השליחה, ומה שהמורה רואה בעמדת הניהול (הקוד, הפלט מול הפלט הרצוי); הגשה חוזרת מחליפה; "סיימתי את התרגיל" מגיש לפני
  * המחיקה; עמדת מחשב — "שם המגיש" חובה ולא נזכר; בלי אינטרנט — ההגשה נשמרת ונשלחת כשיש חיבור; מורה — בלי כפתור.
@@ -226,6 +226,7 @@ public class SubmitIt {
         while (System.currentTimeMillis() < end) {
             String s = line("SUBMIT-PAGE");
             if (!s.isEmpty() && !s.contains("checking")) return true;
+            if (!line("SUBMIT-AUTO").isEmpty() || ui(() -> BankVsFloat.submitAuto) != null) return true;   // הכול תקין — נשלח מיד, בלי דף
             Thread.sleep(200);
         }
         return false;
@@ -233,7 +234,7 @@ public class SubmitIt {
 
     /** לוחץ "הגשה" ומחכה שההגשה תסתיים. מחזיר את התוצאה (ok / queued / קוד שגיאה), או "" */
     static String sendAndWait() throws Exception {
-        if (!click("submit-yes")) return "";
+        if (ui(() -> BankVsFloat.submitAuto) == null && !click("submit-yes")) return "";   // נשלח כבר בלחיצה אחת — רק מחכים לתוצאה
         long end = System.currentTimeMillis() + 30000;
         while (System.currentTimeMillis() < end) {
             String r = ui(() -> BankVsFloat.submitResult);
@@ -287,12 +288,12 @@ public class SubmitIt {
         check("נוצר תרגיל מהשאלה (" + dir.getName() + ")", new File(dir, "StackTargil1.java").isFile(), dir.list() == null ? "" : String.join(",", dir.list()));
 
         openFloat(q);
-        check("תלמיד עצמאי: בחלון השאלה אין 'הגשה למורה' — במקומו קישור להצטרפות עם קוד המורה", !has("SUBMIT-BUTTON") && has("SUBMIT-JOIN")
+        check("תלמיד עצמאי: בחלון השאלה אין 'שלח תשובה' — במקומו קישור להצטרפות עם קוד המורה", !has("SUBMIT-BUTTON") && has("SUBMIT-JOIN")
                 && ui(() -> byId(BankVsFloat.current, "submit-open")) == null, shown());
         check("תלמיד בלי מורה: הקישור במאגר הוא 'הצטרפות למורה'", "הצטרפות למורה".equals(AccessGate.teacherLink()) && AccessGate.isStudent() && AccessGate.studentTeacher().isEmpty(), AccessGate.teacherLink());
         shot("s0-question-join-hint");
 
-        // "המורה שלי" — ההצטרפות עם קוד המורה מתוך התוכנה (בלי הדפדפן): קוד שגוי → הסבר; קוד נכון → הכפתור "הגשה למורה" מופיע לבד
+        // "המורה שלי" — ההצטרפות עם קוד המורה מתוך התוכנה (בלי הדפדפן): קוד שגוי → הסבר; קוד נכון → הכפתור "שלח תשובה" מופיע לבד
         check("הקישור פותח את החלון 'הצטרפות למורה'", click("submit-join") && waitTeacherWindow(), "");
         typeCode("ZZZZ");
         clickIn("teacher-join");
@@ -307,20 +308,27 @@ public class SubmitIt {
                 && ui(() -> byId(AccessGate.myTeacher, "teacher-name")) != null, teacherText());
         shotTeacher("t2-my-teacher-joined");
         check("מגישים כתלמיד, למורה שרה כהן; הקישור במאגר הפך ל'המורה שלי'", "student".equals(Submit.mode()) && "שרה כהן".equals(Submit.teacher())
-                && "הגשה למורה שרה כהן".equals(Submit.label()) && "המורה שלי: שרה כהן".equals(AccessGate.teacherLink()), Submit.mode() + " / " + Submit.teacher());
+                && "שלח תשובה למורה שרה כהן".equals(Submit.label()) && "המורה שלי: שרה כהן".equals(AccessGate.teacherLink()), Submit.mode() + " / " + Submit.teacher());
         check("אצל המורה: התלמיד מופיע ברשימה (בלי כיתה)", AccountIt.api("GET", "/v1/me/console", teacherTok, null).contains(student), "");
-        check("חלון השאלה התעדכן לבד: הכפתור 'הגשה למורה שרה כהן' (בלי לפתוח מחדש)", waitShown("SUBMIT-BUTTON הגשה למורה שרה כהן", 8000) && !has("SUBMIT-JOIN"), shown());
+        check("חלון השאלה התעדכן לבד: הכפתור 'שלח תשובה למורה שרה כהן' (בלי לפתוח מחדש)", waitShown("SUBMIT-BUTTON שלח תשובה למורה שרה כהן", 8000) && !has("SUBMIT-JOIN"), shown());
         // יציאה מהמורה וחזרה (עם אישור): הכפתור נעלם ומופיע
         AccessGate.confirmForTest = Boolean.TRUE;
         clickIn("teacher-leave");
         check("יציאה מהמורה (עם אישור): אין למי להגיש, והכפתור בחלון השאלה נעלם", waitTeacher("") && Submit.mode().isEmpty() && waitShown("SUBMIT-JOIN", 8000) && !has("SUBMIT-BUTTON"), shown() + " " + teacherText());
         typeCode(code);
         clickIn("teacher-join");
-        check("הצטרפות חוזרת — אותו מורה, והכפתור חזר", waitJoin("ok") && waitTeacher("שרה כהן") && waitShown("SUBMIT-BUTTON הגשה למורה שרה כהן", 8000), shown());
+        check("הצטרפות חוזרת — אותו מורה, והכפתור חזר", waitJoin("ok") && waitTeacher("שרה כהן") && waitShown("SUBMIT-BUTTON שלח תשובה למורה שרה כהן", 8000), shown());
         AccessGate.confirmForTest = null;
         clickIn("teacher-close");
-        check("בחלון השאלה: הכפתור 'הגשה למורה שרה כהן'", has("SUBMIT-BUTTON הגשה למורה שרה כהן"), shown());
+        check("בחלון השאלה: הכפתור 'שלח תשובה למורה שרה כהן'", has("SUBMIT-BUTTON שלח תשובה למורה שרה כהן"), shown());
         shot("s1-question-with-submit");
+        // המורה מפרסם שיעורי בית עם השאלה הזו → בחלון השאלה של התלמיד: פס "שיעורי בית מהמורה … להגשה עד …" מעל "שלח תשובה"
+        String due = java.time.LocalDate.now().plusDays(7).toString();
+        AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"classId\":\"\",\"items\":[\"stack-sum-size\"],\"title\":\"חזרה למבחן\",\"due\":\"" + due + "\"}");
+        BankSubmit.resetGradesClock();
+        BankSubmit.syncGrades();
+        check("המורה פרסם שיעורי בית — פס בחלון השאלה, מעל הכפתור (" + line("SUBMIT-STRIP") + ")", waitShown("SUBMIT-STRIP todo שיעורי בית מהמורה שרה כהן להגשה עד " + BankHomework.dueText(due), 8000), shown());
+        shot("s1b-homework-from-teacher");
 
         // 1. התרגיל כמו שנוצר (הפעולה עוד ריקה — בלי return): לא מתקמפל; הדף אומר את זה, ואפשר להגיש בכל זאת
         check("דף ההגשה נפתח, ובדיקת ההרצה הסתיימה", openSubmitPage(), shown());
@@ -334,12 +342,12 @@ public class SubmitIt {
         shot("s2-submit-page-not-compiling");
         check("'הגשה' — נשלח", "ok".equals(sendAndWait()), shown());
         Thread.sleep(500);
-        check("חוזרים לשאלה, עם 'הוגש למורה ב-…'", line("SUBMIT-NOTE").matches("SUBMIT-NOTE הוגש למורה ב-\\d{1,2}:\\d{2}\\."), line("SUBMIT-NOTE"));
+        check("חוזרים לשאלה, עם 'התשובה התקבלה אצל המורה ב-…'", line("SUBMIT-NOTE").matches("SUBMIT-NOTE התשובה התקבלה אצל המורה ב-\\d{1,2}:\\d{2}\\."), line("SUBMIT-NOTE"));
         shot("s3-submitted-note");
-        // גם אחרי שסוגרים ופותחים מחדש (ההערה של הרגע נשכחה): ההגשה רשומה במחשב — "הוגש למורה שרה כהן ב-…"
+        // גם אחרי שסוגרים ופותחים מחדש (ההערה של הרגע נשכחה): ההגשה רשומה במחשב — "התשובה התקבלה אצל המורה שרה כהן ב-…"
         ui(() -> { BankVsFloat.submitNote = null; BankVsFloat.shown.clear(); return null; });
         openFloat(q);
-        check("פתיחה מחדש של השאלה: עדיין כתוב שהיא הוגשה, למי ומתי (" + line("SUBMIT-NOTE") + ")", line("SUBMIT-NOTE").matches("SUBMIT-NOTE הוגש למורה שרה כהן ב-\\d{1,2}\\.\\d{1,2} בשעה \\d{1,2}:\\d{2}\\."), shown());
+        check("פתיחה מחדש של השאלה: עדיין כתוב שהיא הוגשה, למי ומתי (" + line("SUBMIT-NOTE") + ")", line("SUBMIT-NOTE").matches("SUBMIT-NOTE התשובה התקבלה אצל המורה שרה כהן ב-\\d{1,2}\\.\\d{1,2} בשעה \\d{1,2}:\\d{2}\\."), shown());
         List<Object> subs = submissions(teacherTok, "student=" + Account.enc(student));
         Map<String, Object> s0 = subs.isEmpty() ? Collections.<String, Object>emptyMap() : Json.obj(subs.get(0));
         Map<String, Object> ex0 = Json.obj(s0.get("exercise")), ck0 = Json.obj(s0.get("check"));
@@ -370,9 +378,12 @@ public class SubmitIt {
             Files.write(new File(dir, g.fileName()).toPath(), g.code.getBytes(StandardCharsets.UTF_8));
         Thread.sleep(500);
         boolean opened2 = openSubmitPage();
-        check("אחרי שפותרים: דף ההגשה — הפלט תואם לפלט הרצוי (" + line("SUBMIT-CHECK") + ")", opened2 && line("SUBMIT-PAGE").contains("good") && line("SUBMIT-CHECK").contains("תואם"), shown());
-        shot("s4-submit-page-output-matches");
+        String auto = ui(() -> BankVsFloat.submitAuto);
+        check("אחרי שפותרים: לחיצה אחת על 'שלח תשובה' — נבדק (הפלט תואם) ונשלח מיד, בלי עוד לחיצה (" + auto + ")", opened2 && auto != null && auto.contains("תואם"), shown());
         check("הגשה חוזרת — נשלחה", "ok".equals(sendAndWait()), shown());
+        Thread.sleep(500);
+        check("מעל הכפתור: פס ירוק 'התשובה התקבלה אצל המורה'", line("SUBMIT-STRIP").startsWith("SUBMIT-STRIP sent התשובה התקבלה אצל המורה"), shown());
+        shot("s4-one-click-received");
         Thread.sleep(500);
         check("ההודעה: במקום ההגשה הקודמת", line("SUBMIT-NOTE").contains("במקום ההגשה הקודמת"), line("SUBMIT-NOTE"));
         subs = submissions(teacherTok, "student=" + Account.enc(student));
@@ -403,8 +414,8 @@ public class SubmitIt {
 
         // 4. בלי אינטרנט: ההגשה נשמרת במחשב, ונשלחת כשיש חיבור
         Thread.sleep(500);
-        check("דף ההגשה (לפני הניתוק)", openSubmitPage(), shown());
         System.setProperty("dsviz.worker", "http://127.0.0.1:9");
+        check("'שלח תשובה' כשאין אינטרנט", openSubmitPage(), shown());
         check("בלי אינטרנט: 'הגשה' — נשמרה במחשב (queued)", "queued".equals(sendAndWait()) && Submit.waiting() == 1, shown() + " waiting=" + Submit.waiting());
         Thread.sleep(500);
         check("ההודעה מסבירה שההגשה תישלח כשיש חיבור", line("SUBMIT-NOTE").contains("תישלח"), line("SUBMIT-NOTE"));
@@ -423,9 +434,8 @@ public class SubmitIt {
         ui(() -> { BankVsFloat.shown.clear(); return null; });
         check("'סיום ומחיקה' → דף ההגשה ('הגשה וסיום')", click("done-yes") && waitShown("SUBMIT-PAGE", 8000) && line("SUBMIT-PAGE").contains("then-complete"), shown());
         long end = System.currentTimeMillis() + 60000;
-        while (System.currentTimeMillis() < end && line("SUBMIT-CHECK").isEmpty()) Thread.sleep(200);
-        check("קבצי התרגיל עוד במקום עד שההגשה עוברת", mainFile.isFile(), "");
-        check("'הגשה וסיום' — נשלח", "ok".equals(sendAndWait()), shown());
+        while (System.currentTimeMillis() < end && line("SUBMIT-CHECK").isEmpty() && ui(() -> BankVsFloat.submitAuto) == null) Thread.sleep(200);
+        check("התשובה תקינה — נשלחת מיד גם מ'סיימתי'", "ok".equals(sendAndWait()), shown());
         Thread.sleep(1500);
         check("אחרי ההגשה: השאלה מסומנת, קבצי התרגיל נמחקו, והחלון נסגר", BankProgress.get().done(q.id) && !mainFile.exists() && ui(() -> BankVsFloat.current == null || !BankVsFloat.current.isShowing()), "");
         subs = submissions(teacherTok, "student=" + Account.enc(student));
@@ -442,7 +452,7 @@ public class SubmitIt {
         });
         dir = BankVs.projects(q).get(BankVs.projects(q).size() - 1);
         openFloat(q);
-        check("בעמדה: הכפתור 'הגשה למורה שרה כהן'", has("SUBMIT-BUTTON הגשה למורה שרה כהן"), shown());
+        check("בעמדה: הכפתור 'שלח תשובה למורה שרה כהן'", has("SUBMIT-BUTTON שלח תשובה למורה שרה כהן"), shown());
         check("דף ההגשה בעמדה: יש 'שם המגיש'", openSubmitPage() && has("SUBMIT-WHO"), shown());
         final Component yes = waitId("submit-yes", 5000), who = waitId("submit-who", 5000);
         check("בלי שם — 'הגשה' לא פעיל", yes != null && who instanceof JTextField && !ui(() -> yes.isEnabled()) && ui(() -> ((JTextField) who).getText()).isEmpty(), "");
@@ -473,7 +483,7 @@ public class SubmitIt {
             saved.remove("features");
             Account.save(sf, saved);
         }
-        check("כניסה שנשמרה מול שרת ישן (בלי 'submit') — אין 'הגשה למורה'", Submit.mode().isEmpty() && !Submit.available(), Submit.mode());
+        check("כניסה שנשמרה מול שרת ישן (בלי 'submit') — אין 'שלח תשובה'", Submit.mode().isEmpty() && !Submit.available(), Submit.mode());
         openFloat(q);
         check("ובחלון השאלה אין את הכפתור", !has("SUBMIT-BUTTON"), shown());
         Account.refresh();
@@ -483,7 +493,23 @@ public class SubmitIt {
         // ---------------------------------------------------------------- מורה: לא מגיש לעצמו
         AccountIt.use(work, "pcM", "teacher");
         AccountIt.browserEmail = teacher;
-        check("מורה מחובר — אין 'הגשה למורה'", Account.signIn("teacher", null, null, 30000).ok() && Submit.mode().isEmpty(), Submit.mode());
+        check("מורה מחובר — אין 'שלח תשובה'", Account.signIn("teacher", null, null, 30000).ok() && Submit.mode().isEmpty(), Submit.mode());
+
+        // מה שהמורה רואה באמת, בחלון שלו: שיעורי הבית — התלמיד הגיש, הפלט תואם; לחיצה — הקוד שהתלמיד שלח
+        final String kid = student;
+        ui(() -> TeacherDesk.open(null, "hw"));
+        GateUi.waitUntil(() -> TeacherDesk.current != null && TeacherDesk.current.hws.size() == 1 && TeacherDesk.current.hwTable.getRowCount() == 1, 20000);
+        final TeacherDesk desk = TeacherDesk.current;
+        check("חלון המורה: ב'חזרה למבחן' התלמיד הגיש 1/1, עם ✓ (הפלט תואם)", desk != null && desk.hwTable.getRowCount() == 1 && "1/1".equals(ui(() -> desk.hwTable.getValueAt(0, 1)))
+                && String.valueOf(ui(() -> desk.hwTable.getValueAt(0, 2))).matches("✓( 100)?"), desk == null ? "" : ui(() -> desk.hwTable.getValueAt(0, 0) + " | " + desk.hwTable.getValueAt(0, 1) + " | " + desk.hwTable.getValueAt(0, 2)));
+        GateUi.shots = shots;
+        GateUi.shot(desk, "t9-teacher-sees-homework");
+        ui(() -> { desk.hwTable.changeSelection(0, 2, false, false); desk.hwTable.getActionMap().get("open").actionPerformed(null); return null; });
+        GateUi.waitUntil(() -> desk.openSub != null && desk.files.getTabCount() >= 1, 15000);
+        final javax.swing.JTextArea sentCode = (javax.swing.JTextArea) ((javax.swing.JScrollPane) desk.files.getComponentAt(0)).getViewport().getView();
+        check("לחיצה — המורה רואה את הקוד שהתלמיד שלח (" + kid + ")", ui(() -> sentCode.getText()).contains("sumStack"), ui(() -> sentCode.getText()));
+        Thread.sleep(400);
+        GateUi.shot(desk, "t9-teacher-sees-code");
 
         for (Window w : Window.getWindows()) w.dispose();
         System.out.println("\n" + pass + " עברו, " + fail + " נכשלו");

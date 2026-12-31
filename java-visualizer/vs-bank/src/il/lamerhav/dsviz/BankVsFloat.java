@@ -49,16 +49,18 @@ final class BankVsFloat {
     static String confirm;
     /** בדף האישור: התלמיד בחר לשמור את קבצי התרגיל (ברירת המחדל — מחיקה) */
     static boolean keepFiles;
-    /** "הגשה למורה": הדף מוצג במקום השאלה (null — לא מגישים עכשיו). אחרי כל שינוי בו — render() */
+    /** "שלח תשובה": הדף מוצג במקום השאלה (null — לא מגישים עכשיו). אחרי כל שינוי בו — render() */
     static SubmitState submit;
-    /** אחרי הגשה: "הוגש למורה ב-10:42" — מוצג מעל "סיימתי את התרגיל" */
+    /** אחרי הגשה: "התשובה התקבלה אצל המורה ב-10:42" — מוצג מעל "סיימתי את התרגיל" */
     static String submitNote;
     /** submitNote הוא "נשמרה במחשב…" (אין אינטרנט) — כשההגשה נשלחת מתיבת היוצא, ההערה מתחלפת */
     static boolean submitNoteQueued;
     /** לבדיקות: איך הסתיימה ההגשה האחרונה (ok / queued / קוד השגיאה); null — עוד לא הייתה מאז שדף ההגשה נפתח */
     static String submitResult;
+    /** ההגשה האחרונה נשלחה מיד, בלחיצה אחת (BankSubmit.sendNow) — מה שהבדיקה אמרה; null — עברה דרך הדף */
+    static String submitAuto;
 
-    /** מצב הדף "הגשה למורה" */
+    /** מצב הדף "שלח תשובה" */
     static final class SubmitState {
         /** קובצי התרגיל (שם → תוכן), כמו שהיו כשהדף נפתח */
         Map<String, String> files = new java.util.LinkedHashMap<String, String>();
@@ -145,7 +147,7 @@ final class BankVsFloat {
             if (current == f && f.isDisplayable()) render();
         });
         BankProgress.get().listen(onChange);
-        AccessGate.onChange(onChange);   // תלמיד שהצטרף למורה / יצא ממנו — הכפתור "הגשה למורה" מופיע / נעלם מיד
+        AccessGate.onChange(onChange);   // תלמיד שהצטרף למורה / יצא ממנו — הכפתור "שלח תשובה" מופיע / נעלם מיד
         final Submit.Sent sent = ex -> onChange.run();   // הגשה שחיכתה לאינטרנט נשלחה (גם מעמדת מחשב) — "נשמרה במחשב" מתחלף
         Submit.onSent(sent);
         f.addWindowListener(new WindowAdapter() {
@@ -362,30 +364,35 @@ final class BankVsFloat {
                 }
             });
             foot.add(db, BorderLayout.CENTER);
-            // "הגשה למורה" — רק למי שיש לו למי להגיש (תלמיד שמשויך למורה, או עמדת מחשב של הכיתה), וכשיש תרגיל
+            // "שלח תשובה" — רק למי שיש לו למי להגיש (תלמיד שמשויך למורה, או עמדת מחשב של הכיתה), וכשיש תרגיל
             if (canSubmit(q)) {
                 JPanel up = BankVsPanel.column();
-                javax.swing.JButton send = RtlDialog.secondary(Submit.label());
-                send.putClientProperty("dsviz.id", "submit-open");
-                send.setAlignmentX(Component.RIGHT_ALIGNMENT);
-                send.addActionListener(e -> openSubmit(f, q, false, false));
-                JPanel row = new JPanel(new BorderLayout());
-                row.setOpaque(false);
-                row.setAlignmentX(Component.RIGHT_ALIGNMENT);
-                row.add(send, BorderLayout.CENTER);
-                up.add(row);
-                // ההגשה של הרגע חיכתה לאינטרנט ובינתיים נשלחה: תלמיד — מה שנרשם במחשב ("הוגש למורה ב-…"); עמדה — "נשלחה"
+                // ההגשה של הרגע חיכתה לאינטרנט ובינתיים נשלחה: תלמיד — מה שנרשם במחשב ("התשובה התקבלה אצל המורה ב-…"); עמדה — "נשלחה"
                 if (submitNote != null && submitNoteQueued && !Submit.waitingFor(q.id)) {
                     submitNote = "student".equals(Submit.mode()) ? null : "ההגשה שנשמרה במחשב נשלחה למורה.";
                     submitNoteQueued = false;
                 }
                 // מה שהוגש עכשיו, ואם אין — מה שנרשם בהגשה קודמת של התלמיד (גם אחרי שסגרו את התוכנה)
                 String note = submitNote != null ? submitNote : "student".equals(Submit.mode()) ? BankProgress.get().submittedNote(q.id, Submit.teacher()) : "";
-                if (!note.isEmpty()) {
-                    up.add(RtlDialog.gap(4));
-                    up.add(RtlDialog.label(note, RtlDialog.small(), RtlDialog.GREEN));
-                    shown.add("SUBMIT-NOTE " + note);
+                if (!note.isEmpty()) shown.add("SUBMIT-NOTE " + note);
+                // מעל הכפתור: "שיעורי בית מהמורה … להגשה עד …" / "✓ התשובה התקבלה אצל המורה …" / "נשמרה במחשב"
+                BankSubmit.Strip strip = BankSubmit.strip(q, note, submitNoteQueued || note.contains("נשמרה במחשב"));
+                if (strip.kind != BankSubmit.Strip.NONE) {
+                    up.add(stripPanel(strip));
+                    up.add(RtlDialog.gap(8));
+                    shown.add("SUBMIT-STRIP " + (strip.kind == BankSubmit.Strip.TODO ? "todo" : strip.kind == BankSubmit.Strip.SENT ? "sent" : "queued") + " " + (strip.title + " " + strip.detail).trim());
                 }
+                boolean sent = strip.kind == BankSubmit.Strip.SENT || strip.kind == BankSubmit.Strip.QUEUED;
+                javax.swing.JButton send = sent ? RtlDialog.secondary("תיקנת משהו? שלח תשובה שוב") : RtlDialog.primary(Submit.label());
+                send.putClientProperty("dsviz.id", "submit-open");
+                send.setToolTipText(RtlDialog.rtl("בודקים שהקוד רץ, ושולחים אותו למורה"));
+                send.addActionListener(e -> openSubmit(f, q, false, false));
+                JPanel row = new JPanel(new BorderLayout());
+                row.setOpaque(false);
+                row.setAlignmentX(Component.RIGHT_ALIGNMENT);
+                send.setPreferredSize(new java.awt.Dimension(send.getPreferredSize().width, Math.max(sent ? 30 : 40, send.getPreferredSize().height)));
+                row.add(send, BorderLayout.CENTER);
+                up.add(row);
                 // הציון שהמורה נתן (נשמר במחשב מהבדיקה האחרונה מול השרת — BankSubmit.syncGradesLater)
                 String grade = "student".equals(Submit.mode()) ? BankProgress.get().gradeNote(q.id) : "";
                 if (!grade.isEmpty()) {
@@ -399,7 +406,7 @@ final class BankVsFloat {
                 foot.add(up, BorderLayout.NORTH);
                 shown.add("SUBMIT-BUTTON " + Submit.label());
             } else if (!AccessGate.teacherLink().isEmpty() && AccessGate.studentTeacher().isEmpty() && !BankVs.projects(q).isEmpty()) {
-                // תלמיד שעוד לא הצטרף למורה: במקום שבו היה מופיע "הגשה למורה" — קישור להצטרפות עם קוד המורה
+                // תלמיד שעוד לא הצטרף למורה: במקום שבו היה מופיע "שלח תשובה" — קישור להצטרפות עם קוד המורה
                 JPanel up = BankVsPanel.column();
                 javax.swing.JButton join = RtlDialog.link("רוצים להגיש למורה? מצטרפים עם קוד המורה");
                 join.putClientProperty("dsviz.id", "submit-join");
@@ -417,6 +424,7 @@ final class BankVsFloat {
 
         if (submit == null) whoField = null;
         if (submitResult != null) shown.add("SUBMIT-RESULT " + submitResult);
+        if (submitAuto != null) shown.add("SUBMIT-AUTO " + submitAuto);
         f.setContentPane(page);
         RtlDialog.rtl(page);
         final javax.swing.JTextField wf = whoField;
@@ -437,7 +445,7 @@ final class BankVsFloat {
         });
     }
 
-    // ------------------------------------------------------------------ "הגשה למורה"
+    // ------------------------------------------------------------------ "שלח תשובה"
 
     /** יש למי להגיש (תלמיד שמשויך למורה / עמדת מחשב), ויש תרגיל מהשאלה */
     static boolean canSubmit(BankStore.Question q) {
@@ -457,6 +465,7 @@ final class BankVsFloat {
         submitNote = null;
         submitNoteQueued = false;
         submitResult = null;
+        submitAuto = null;
         render();
         new javax.swing.SwingWorker<RunCheck.Result, Void>() {
             /** הקבצים אחרי שהעורך שמר אותם — מה שנבדק הוא מה שנשלח */
@@ -478,12 +487,16 @@ final class BankVsFloat {
                     st.check = new RunCheck.Result();
                 }
                 st.files = saved;
-                if (submit == st && f.isDisplayable()) render();
+                if (submit != st || !f.isDisplayable()) return;
+                if (BankSubmit.sendNow(q, st.check, st.files)) {   // הכול תקין — נשלח מיד
+                    submitAuto = st.check.summary();
+                    send(f, q, st);
+                } else render();
             }
         }.execute();
     }
 
-    /** דף "הגשה למורה": מה נשלח, תוצאת בדיקת ההרצה, ובעמדת מחשב — "שם המגיש" */
+    /** דף "שלח תשובה": מה נשלח, תוצאת בדיקת ההרצה, ובעמדת מחשב — "שם המגיש" */
     static JComponent submitPage(final JFrame f, final BankStore.Question q, final SubmitState st) {
         JPanel card = BankVsPanel.column();
         card.add(RtlDialog.heading(RtlDialog.Kind.INFO, Submit.label()));
@@ -493,7 +506,7 @@ final class BankVsFloat {
         card.add(RtlDialog.rich(BankSubmit.filesLine(st.files), WIDTH - 90, RtlDialog.INK_2, true));
         card.add(RtlDialog.gap(12));
         // בדיקת ההרצה
-        if (st.check == null) card.add(RtlDialog.label("בודק שהקוד נבנה ורץ…", RtlDialog.ui(), RtlDialog.MUTED));
+        if (st.check == null) card.add(RtlDialog.label("בודק שהקוד נבנה ורץ, ושולח…", RtlDialog.ui(), RtlDialog.MUTED));
         else {
             String tone = st.check.tone();
             shown.add("SUBMIT-CHECK " + tone + " " + st.check.summary());
@@ -506,8 +519,14 @@ final class BankVsFloat {
             }
             if (!"good".equals(tone) && !"none".equals(tone)) {
                 card.add(RtlDialog.gap(6));
-                card.add(RtlDialog.rich("אפשר לבטל, לתקן ולהגיש שוב — או להגיש כך: המורה יראה את הקוד ואת מה שקרה בהרצה.", WIDTH - 90, RtlDialog.INK_2, true));
+                card.add(RtlDialog.rich("אפשר לחזור ולתקן — או לשלוח כך: המורה יראה את הקוד ואת מה שקרה בהרצה.", WIDTH - 90, RtlDialog.INK_2, true));
             }
+        }
+        String partial = st.check == null ? "" : BankSubmit.missingText(q, st.files);
+        if (!partial.isEmpty()) {
+            card.add(RtlDialog.gap(8));
+            card.add(RtlDialog.rich(partial, WIDTH - 90, new Color(0xB45309), true));
+            shown.add("SUBMIT-PARTIAL " + partial);
         }
         // בעמדת מחשב: שם המגיש (חובה)
         if ("station".equals(Submit.mode())) {
@@ -567,9 +586,34 @@ final class BankVsFloat {
         return st.check != null && !st.busy && !st.files.isEmpty() && (!"station".equals(Submit.mode()) || Submit.whoOk(st.who));
     }
 
+    /** הבדיקה מצאה משהו שכדאי לתקן לפני השליחה */
+    private static boolean problem(BankStore.Question q, SubmitState st) {
+        return st.check != null && ("bad".equals(st.check.tone()) || "warn".equals(st.check.tone()) || !BankSubmit.missingText(q, st.files).isEmpty());
+    }
+
+    /** השורות הצבעוניות שמעל "שלח תשובה": שיעורי בית (צהוב), התקבל אצל המורה (ירוק), נשמר במחשב (כתום) */
+    private static JComponent stripPanel(BankSubmit.Strip s) {
+        boolean sent = s.kind == BankSubmit.Strip.SENT, todo = s.kind == BankSubmit.Strip.TODO;
+        Color ink = sent ? new Color(0x1B6B3C) : todo ? new Color(0x8A5A00) : new Color(0x9A3412);
+        JPanel col = BankVsPanel.column();
+        col.add(RtlDialog.rich((sent ? "✓ " : "") + s.title, WIDTH - 80, ink, true));
+        if (!s.detail.isEmpty()) {
+            col.add(RtlDialog.gap(2));
+            col.add(RtlDialog.rich(s.detail, WIDTH - 80, RtlDialog.INK_2, true));
+        }
+        RtlDialog.Panel box = new RtlDialog.Panel(new BorderLayout(), sent ? new Color(0xE9F7EF) : todo ? new Color(0xFFF6DC) : new Color(0xFFF1E6),
+                sent ? new Color(0xB5E0C6) : todo ? new Color(0xF2D78A) : new Color(0xF6CBA6));
+        box.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        box.add(col, BorderLayout.CENTER);
+        box.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        box.putClientProperty("dsviz.id", "submit-strip");
+        return box;
+    }
+
     static JPanel submitFooter(final JFrame f, final BankStore.Question q, final SubmitState st) {
         JPanel foot = RtlDialog.footer();
-        final javax.swing.JButton yes = RtlDialog.primary(st.busy ? "שולח…" : st.thenComplete ? "הגשה וסיום" : "הגשה"), no = RtlDialog.secondary("ביטול");
+        final javax.swing.JButton yes = RtlDialog.primary(st.busy ? "שולח…" : (problem(q, st) ? "שלח בכל זאת" : "שלח תשובה") + (st.thenComplete ? " וסיים" : "")),
+                no = RtlDialog.secondary(problem(q, st) ? "חזרה לתיקון" : "ביטול");
         yes.putClientProperty("dsviz.id", "submit-yes");
         yes.setEnabled(ready(st));
         whoButton = yes;
@@ -594,7 +638,7 @@ final class BankVsFloat {
         return foot;
     }
 
-    /** שולח (ברקע). הצליח / נשמר לשליחה מאוחרת — חוזרים לשאלה עם "הוגש למורה ב-…" (או מסיימים את התרגיל); אחרת — ההודעה בדף */
+    /** שולח (ברקע). הצליח / נשמר לשליחה מאוחרת — חוזרים לשאלה עם "התשובה התקבלה אצל המורה ב-…" (או מסיימים את התרגיל); אחרת — ההודעה בדף */
     static void send(final JFrame f, final BankStore.Question q, final SubmitState st) {
         if (!ready(st)) return;
         st.busy = true;

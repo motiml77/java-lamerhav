@@ -25,7 +25,7 @@ function registerStep(me, parts, finish) {
     h('h1', null, parts.reg ? 'הרשמה למאגר התרגילים' : 'עוד שאלה אחת'),
     h('p', { class: 'muted', style: { lineHeight: '1.6', fontSize: '16px' } }, parts.reg
       ? 'פעם אחת בלבד' + (config && config.studentsFree === false ? '' : ', בחינם') + '. אחר כך המחשב זוכר אותך.'
-      : 'כדי שנדע אם להציג את "הגשה למורה".'),
+      : 'כדי שנדע אם להציג את "שלח תשובה".'),
     registerForm({ me, parts, submit: 'סיום וחזרה לתוכנה', onDone: finish }),
     parts.reg ? h('p', { class: 'small muted' }, 'את הפרטים אפשר לעדכן בכל זמן בדף "החשבון שלי".') : null);
 }

@@ -215,7 +215,7 @@ public final class BankVs {
         if (System.getProperty("dsviz.bankProgress") == null)
             System.setProperty("dsviz.bankProgress", Paths.get(System.getProperty("user.home"), ".dsviz", "bank-progress-" + key() + ".json").toString());
         root = r.toAbsolutePath();
-        RunCheck.explainer = RtlDialog::explain;   // "הגשה למורה": שגיאות הקומפילציה עם ההסבר בעברית
+        RunCheck.explainer = RtlDialog::explain;   // "שלח תשובה": שגיאות הקומפילציה עם ההסבר בעברית
         if (!bridged()) CsSolution.openIde = (sln, csproj) -> inOpenVs("add", sln, csproj.toString());
         cleanPending();
         SwingUtilities.invokeAndWait(() -> {
@@ -499,7 +499,7 @@ public final class BankVs {
     }
 
     /**
-     * לפני "הגשה למורה": שינויים שעוד לא נשמרו בעורך נשמרים (Visual Studio — דרך האוטומציה שלו; VS Code — דרך הגשר; IntelliJ שומר
+     * לפני "שלח תשובה": שינויים שעוד לא נשמרו בעורך נשמרים (Visual Studio — דרך האוטומציה שלו; VS Code — דרך הגשר; IntelliJ שומר
      * לבד כשעוברים לחלון אחר) — כדי שמה שנבדק ונשלח יהיה הקוד שהתלמיד רואה. רץ ברקע (ב-Visual Studio זה לוקח רגע לכל קובץ)
      */
     static void saveOpen(File dir) {

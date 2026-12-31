@@ -95,8 +95,8 @@ public final class BankHomeworkTest {
         check(h.allDone() && "שיעורי הבית הוגשו ✓".equals(h.headline()) && "מהמורה שרה כהן".equals(h.detail()), "נשלחה — הכול הוגש: " + h.label());
         check("✓ הוגש".equals(BankHomework.status(h.sheets.get(1).items.get(0))), "ברשימה: ✓ הוגש");
         int was = fired[0];
-        p.sentFromOutbox("tree-count-sum");   // Submit.onSent: הסימון יורד, וההערה — "הוגש למורה"
-        check(fired[0] == was + 1 && p.submittedNote("tree-count-sum", "שרה כהן").startsWith("הוגש למורה שרה כהן ב-"), "נשלחה מתיבת היוצא: " + p.submittedNote("tree-count-sum", "שרה כהן"));
+        p.sentFromOutbox("tree-count-sum");   // Submit.onSent: הסימון יורד, וההערה — "התשובה התקבלה אצל המורה"
+        check(fired[0] == was + 1 && p.submittedNote("tree-count-sum", "שרה כהן").startsWith("התשובה התקבלה אצל המורה שרה כהן ב-"), "נשלחה מתיבת היוצא: " + p.submittedNote("tree-count-sum", "שרה כהן"));
         p.sentFromOutbox("tree-count-sum");
         check(fired[0] == was + 1, "פעם שנייה — בלי הודעה");
         // בדיקה חדשה מול השרת
