@@ -41,6 +41,12 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   });
   await step('במאגר: "שיעורי בית מהמורה רונית כהן" עם השאלה, ו"להגשה"', async () => {
     await p.click('[data-cmd=bank]');
+    await p.waitForSelector('#bk-hw .bk-hw-head');
+    assert.equal(await p.locator('#bk-hw .bk-hw-q').count(), 0, 'סגור: שורה אחת');
+    assert.match(await p.textContent('#bk-hw'), /שיעורי בית מהמורה רונית כהן1 להגשה/);
+    assert.ok((await p.locator('#bk-hw').boundingBox()).height < 45, 'שורה אחת נמוכה');
+    await shot('hw-1-bank-closed');
+    await p.click('[data-bk=homework]');
     await p.waitForSelector('#bk-hw .bk-hw-q');
     assert.ok(launcher.homeworkOpened > 0, 'התוכנה יודעת שפתחו את המאגר');
     await p.click('[data-bk=refresh]');
@@ -88,8 +94,29 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
   });
   await step('במאגר: השאלה בשיעורי הבית מסומנת "הוגש", והעיגול על הכפתור נעלם', async () => {
     await p.click('[data-bf=bank]');
-    await p.waitForFunction(() => /הוגש/.test((document.querySelector('#bk-hw') || {}).textContent || ''));
+    await p.waitForFunction(() => /הוגשו ✓/.test((document.querySelector('#bk-hw .bk-hw-n') || {}).textContent || ''));
     assert.equal(await dot(), false, 'הכול הוגש — בלי עיגול');
+  });
+  await step('המורה שלח 30 שאלות: סגור — שורה אחת; פתוח — רשימה עם גלילה, והמאגר נשאר במקום; בחירה לא מקפיצה את הגלילה', async () => {
+    await p.evaluate(() => {
+      const qs = AutomataBank.questions.slice(0, 30), H = BankHomework;
+      H.list = [0, 1, 2].map((k) => ({ id: 'm' + k, title: 'שיעורי בית ' + (k + 1), due: '', items: qs.slice(k * 10, k * 10 + 10).map((q) => ({ bankId: q.id, title: q.title, done: false })) }));
+      H.refresh = async () => true;
+      H.emit();
+    });
+    await p.waitForFunction(() => /30 להגשה/.test(document.querySelector('#bk-hw').textContent));
+    if (!(await p.locator('#bk-hw-list').count())) await p.click('[data-bk=homework]');
+    const box = await p.locator('#bk-hw').boundingBox(), tree = await p.locator('#bk-tree').boundingBox();
+    assert.ok(box.height < 290, 'הרשימה הפתוחה מוגבלת: ' + box.height);
+    assert.ok(tree.y < 800, 'הנושאים עדיין נראים: ' + tree.y);
+    const y = await p.evaluate(() => { const l = document.querySelector('#bk-hw-list'); l.scrollTop = 400; return l.scrollTop; });
+    assert.ok(y > 300, 'יש גלילה');
+    await shot('hw-4-many-open');
+    await p.evaluate(() => { const l = document.querySelector('#bk-hw-list').getBoundingClientRect(); [...document.querySelectorAll('.bk-hw-q')].find((q) => { const r = q.getBoundingClientRect(); return r.top > l.top + 20 && r.bottom < l.bottom - 20; }).click(); });
+    assert.equal(await p.evaluate(() => document.querySelector('#bk-hw-list').scrollTop), y, 'הגלילה נשארה');
+    assert.equal(await p.locator('.bk-hw-q.sel').count(), 1);
+    await p.click('[data-bk=homework]');
+    assert.ok((await p.locator('#bk-hw').boundingBox()).height < 45, 'נסגר לשורה אחת');
   });
   assert.deepEqual(errors, []);
   await browser.close();

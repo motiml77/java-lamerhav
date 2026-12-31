@@ -92,13 +92,17 @@ public class HomeworkIt {
         Thread.sleep(400);
     }
 
+    static javax.swing.JScrollPane listScroll() {
+        return (javax.swing.JScrollPane) BankVsHomework.list.getComponent(0);
+    }
+
     static boolean popupShown() throws Exception {
         return ui(() -> BankVsHomework.list != null && BankVsHomework.list.isVisible());
     }
 
     static void pick(String id) throws Exception {
         ui(() -> {
-            for (Component c : BankVsHomework.list.getComponents())
+            for (Component c : ((java.awt.Container) listScroll().getViewport().getView()).getComponents())
                 if (c instanceof BankVsHomework.Row && ((BankVsHomework.Row) c).item.bankId.equals(id)) ((BankVsHomework.Row) c).pick();
             return null;
         });
@@ -298,8 +302,35 @@ public class HomeworkIt {
         check("בעץ: התגית נשארת (אפורה — הוגשה)", treeHas("Q stack-sum-size easy hw-done"), tree());
         shot("h4-swing-calm");
         clickButton();
+        check("רשימה קצרה — כולה מוצגת, בלי גלילה", !ui(() -> listScroll().getVerticalScrollBar().isVisible()), "");
         check("רגוע — הלחיצה עדיין פותחת את הרשימה", popupShown() && BankVsHomework.listShown.size() == 6, BankVsHomework.listShown);
         ui(() -> { BankVsHomework.list.setVisible(false); return null; });
+
+        // 30 שאלות: הרשימה נשארת קטנה, וגוללים בה
+        ui(() -> {
+            StringBuilder many = new StringBuilder("[");
+            for (int k = 0; k < 3; k++) {
+                many.append(k > 0 ? "," : "").append("{\"id\":\"m").append(k).append("\",\"title\":\"שיעורי בית ").append(k + 1).append("\",\"due\":\"\",\"items\":[");
+                for (int i = 0; i < 10; i++) {
+                    BankStore.Question q = BankVs.store.questions.get(k * 10 + i);
+                    many.append(i > 0 ? "," : "").append(Json.write(java.util.Collections.singletonMap("bankId", q.id)).replaceAll("}$", "")).append(",\"title\":").append(Json.write(q.title)).append(",\"done\":false}");
+                }
+                many.append("]}");
+            }
+            BankProgress.get().syncHomework(Submit.teacher(), Json.arr(Json.parse(many.append("]").toString())));
+            BankVsHomework.showList(BankVsWindow.current.hwButton, BankHomework.current(), x -> { });
+            return null;
+        });
+        Thread.sleep(400);
+        check("30 שאלות: הרשימה לא ארוכה (" + ui(() -> BankVsHomework.list.getHeight()) + "), עם גלילה", BankVsHomework.listShown.size() == 33
+                && ui(() -> BankVsHomework.list.getHeight() < 480 && listScroll().getVerticalScrollBar().isVisible()), BankVsHomework.listShown.size());
+        BankVsHomework.Row last = ui(() -> { javax.swing.JPanel rows = (javax.swing.JPanel) listScroll().getViewport().getView(); BankVsHomework.Row r = (BankVsHomework.Row) rows.getComponent(rows.getComponentCount() - 1); r.scrollRectToVisible(new java.awt.Rectangle(0, 0, 1, r.getHeight())); return r; });
+        check("גלילה עד סוף — השאלה האחרונה נראית", ui(() -> !last.getVisibleRect().isEmpty()), "");
+        ui(() -> { listScroll().getVerticalScrollBar().setValue(120); return null; });
+        Thread.sleep(200);
+        shot("h6-many");
+        ui(() -> { BankVsHomework.list.setVisible(false); return null; });
+        sync();
 
         // ---------------------------------------------------------------- תלמיד עם מייל: בפתיחת התוכנה ופעם בחצי שעה (כאן 6 שניות)
         java.io.File badge = new java.io.File(work, "student-watch/homework-badge.json");

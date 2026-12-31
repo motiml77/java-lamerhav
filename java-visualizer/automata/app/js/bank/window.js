@@ -208,12 +208,14 @@
     isOpen() { return !!this.el; }
 
     render() {
-      const w = this.el.querySelector('.bk-window');
+      const w = this.el.querySelector('.bk-window'), was = w.querySelector('#bk-hw-list'), top = was ? was.scrollTop : 0;
       w.innerHTML = '<header class="bk-titlebar"><span class="bk-tb-icon">' + I.get('bank', 16) + '</span><b>מאגר שאלות: מודלים חישוביים</b>' +
         '<button type="button" class="btn icon ghost sm" data-bk="close" title="סגירה (Esc)" aria-label="סגירה">' + I.get('x', 16) + '</button></header>' +
         '<div class="bk-body"><aside class="bk-side">' + this.sideHTML() + '</aside><main class="bk-main">' + this.mainHTML() + '</main></div>';
       const s = w.querySelector('#bk-search');
       if (s) { s.value = this.search; }
+      const hw = w.querySelector('#bk-hw-list');
+      if (hw) hw.scrollTop = top;
     }
     renderTree() { const t = this.el.querySelector('#bk-tree'); if (t) t.innerHTML = this.treeHTML(); }
 
@@ -228,20 +230,25 @@
         '<div class="bk-tree" id="bk-tree">' + this.treeHTML() + '</div>';
     }
 
-    /** "שיעורי בית מהמורה": לכל שיעורי בית — הכותרת, עד מתי, והשאלות (לחיצה בוחרת את השאלה); ליד שאלה שהוגשה — "הוגש" או הציון */
+    /**
+     * "שיעורי בית מהמורה": שורה אחת עם כמה נשאר להגיש; לחיצה פותחת את הרשימה (עם גלילה — גם הרבה שאלות לא דוחפות את המאגר למטה):
+     * לכל שיעורי בית — הכותרת, עד מתי, והשאלות (לחיצה בוחרת את השאלה); ליד שאלה שהוגשה — "הוגש" או הציון
+     */
     homeworkHTML() {
       const H = root.BankHomework;
       if (!H || !H.list.length) return '';
       const due = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? +m[3] + '.' + +m[2] : ''; };
-      return '<div class="bk-hw" id="bk-hw"><div class="bk-hw-head">' + I.get('book', 15) + '<b>שיעורי בית' + (H.teacher ? ' מהמורה ' + esc(H.teacher) : '') + '</b></div>' +
-        H.list.map((h) => '<div class="bk-hw-sheet"><div class="bk-hw-title"><span>' + esc(h.title) + '</span>' + (h.due ? '<small>להגשה עד ' + due(h.due) + '</small>' : '') + '</div>' +
+      const n = H.pending().n, open = !!this.hwOpen;
+      return '<div class="bk-hw' + (open ? ' open' : '') + (n ? '' : ' alldone') + '" id="bk-hw"><button type="button" class="bk-hw-head" data-bk="homework" aria-expanded="' + open + '" aria-controls="bk-hw-list">' + I.get('book', 15) +
+        '<b>שיעורי בית' + (H.teacher ? ' מהמורה ' + esc(H.teacher) : '') + '</b><span class="bk-hw-n">' + (n ? n + ' להגשה' : 'הוגשו ✓') + '</span><span class="bk-chev">' + I.get('chevronDown', 14) + '</span></button>' +
+        (!open ? '' : '<div class="bk-hw-list" id="bk-hw-list">' + H.list.map((h) => '<div class="bk-hw-sheet"><div class="bk-hw-title"><span>' + esc(h.title) + '</span>' + (h.due ? '<small>להגשה עד ' + due(h.due) + '</small>' : '') + '</div>' +
           h.items.map((it) => {
             const q = B.question(it.bankId);
             if (!q) return '';
             const st = it.done ? '<span class="bk-hw-st done">' + (it.grade != null ? 'ציון ' + esc(it.grade) : 'הוגש') + '</span>' : '<span class="bk-hw-st">להגשה</span>';
             return '<button type="button" class="bk-q bk-hw-q' + (this.selected === q.id ? ' sel' : '') + '" data-bk-q="' + q.id + '">' + dot(q.level) +
               '<span class="bk-qname">' + rtl(q.title) + '</span>' + st + '</button>';
-          }).join('') + '</div>').join('') + '</div>';
+          }).join('') + '</div>').join('') + '</div>') + '</div>';
     }
 
     /** "רענון": התלמיד בודק עכשיו אם המורה שלח משהו (בדרך כלל זה מגיע לבד). רק לתלמיד של מורה ולמחשב מעבדה */
@@ -308,6 +315,7 @@
       const act = b.dataset.bk, sel = this.selected && B.question(this.selected);
       if (act === 'close') this.close();
       else if (act === 'refresh') this.refreshHomework();
+      else if (act === 'homework') { this.hwOpen = !this.hwOpen; this.render(); const h = this.el.querySelector('[data-bk=homework]'); if (h) h.focus(); }
       else if (act === 'random') {
         const pool = B.questions.filter((x) => B.matches(x, this.search, this.level) && x.id !== this.selected);
         const pick = pool[Math.floor(Math.random() * pool.length)];

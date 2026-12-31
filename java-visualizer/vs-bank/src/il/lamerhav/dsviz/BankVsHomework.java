@@ -221,6 +221,9 @@ final class BankVsHomework extends JButton {
         p.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(RtlDialog.LINE), BorderFactory.createEmptyBorder(lp(6), 0, lp(6), 0)));
         p.setBackground(Color.WHITE);
+        javax.swing.JPanel rows = new javax.swing.JPanel();
+        rows.setLayout(new javax.swing.BoxLayout(rows, javax.swing.BoxLayout.Y_AXIS));
+        rows.setBackground(Color.WHITE);
         listShown.clear();
         int width = Math.max(Math.round(anchor.getWidth() * LIST) + lp(60), lp(hw.waiting().isEmpty() ? 380 : 540));   // "נשמר במחשב — …" ארוך יותר
         boolean first = true;
@@ -231,7 +234,8 @@ final class BankVsHomework extends JButton {
             head.setBorder(BorderFactory.createEmptyBorder(first ? lp(2) : lp(10), lp(14), lp(4), lp(14)));
             head.setHorizontalAlignment(JLabel.RIGHT);
             head.setAlignmentX(Component.RIGHT_ALIGNMENT);
-            p.add(head);
+            head.setMaximumSize(new Dimension(Integer.MAX_VALUE, head.getPreferredSize().height));
+            rows.add(head);
             listShown.add("SHEET " + s.title + " | " + due);
             first = false;
             for (final BankHomework.Item i : s.items) {
@@ -239,10 +243,21 @@ final class BankVsHomework extends JButton {
                     p.setVisible(false);
                     select.accept(i.bankId);
                 });
-                p.add(r);
+                r.setAlignmentX(Component.RIGHT_ALIGNMENT);
+                r.setMaximumSize(new Dimension(Integer.MAX_VALUE, r.getPreferredSize().height));
+                rows.add(r);
                 listShown.add("ITEM " + i.bankId + " " + i.title + " · " + i.topic + " · " + BankHomework.status(i));
             }
         }
+        // הרבה שאלות: הרשימה לא ארוכה יותר מכ-12 שורות (ולא יוצאת מהמסך) — גוללים בתוכה
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(rows, javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(lp(32));
+        Dimension full = rows.getPreferredSize();
+        int most = Math.min(lp(400), anchor.getGraphicsConfiguration().getBounds().height / 2);
+        if (full.height > most) scroll.setPreferredSize(new Dimension(full.width + scroll.getVerticalScrollBar().getPreferredSize().width, most));
+        p.add(scroll);
         RtlDialog.rtl(p);
         list = p;
         // הרוחב בפועל (כולל המסגרת והשוליים של הרשימה), והקצה הימני מתחת לקצה הימני של הכפתור — ולא יוצא מהחלון

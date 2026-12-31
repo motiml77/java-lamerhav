@@ -230,7 +230,7 @@ public class HomeworkFlowIt {
             case "win.pick": {   // בחירה ברשימה שנפתחה
                 final String q = s(m, "q");
                 ui(() -> {
-                    for (Component c : BankVsHomework.list.getComponents())
+                    for (Component c : ((java.awt.Container) HomeworkIt.listScroll().getViewport().getView()).getComponents())
                         if (c instanceof BankVsHomework.Row && ((BankVsHomework.Row) c).item.bankId.equals(q)) ((BankVsHomework.Row) c).pick();
                     return null;
                 });
