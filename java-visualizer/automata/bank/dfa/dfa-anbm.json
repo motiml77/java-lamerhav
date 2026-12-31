@@ -6,7 +6,7 @@
   "title": "aⁿbᵐ עם n ≥ 2 ו-m אי-זוגי",
   "alphabet": ["a", "b"],
   "question": {
-    "intro": "נתונה השפה L מעל הא\"ב Σ = {a, b}: L = { aⁿbᵐ | n ≥ 2, m אי-זוגי }",
+    "intro": "נתונה השפה L מעל הא\"ב Σ = {a, b}: L = { aⁿbᵐ | n ≥ 2, m mod 2 = 1 }",
     "sections": [
       {
         "label": "א",
