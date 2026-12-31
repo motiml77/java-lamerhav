@@ -287,6 +287,11 @@ done
 echo "רשימה מקושרת שהתלמיד כתב ב-C#: כל השרשרת מצוירת (גם Next { get; set; }, ערך שהוא אובייקט, ורשימה בתוך אובייקט)"
 # רשימה מקושרת: לכל מצביע חץ וצבע משלו (כמה מצביעים לאותה חוליה), וחיבור חוליה חדשה לרשימה קיימת (באמצע/בסוף) — כמו ב-Java
 viz lists/cs/LinkNew.cs --trace "$W/linknew.trace" > "$W/linknew.out" 2>&1 || { cat "$W/linknew.out"; exit 1; }
+# השורה המסומנת וציור המצביעים: p = p.GetNext() מזיז את p כבר בשורה עצמה (AfterView)
+javac -encoding UTF-8 -cp "$JAR" -d "$W/vp" calls/AfterViewCheck.java
+java -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -cp "$W/vp:$JAR" unit4.collectionsLib.AfterViewCheck "$W/linknew.trace" 6 > "$W/afterview.txt" 2>&1 \
+    && grep -q MARK-END "$W/afterview.txt" || { echo "השורה המסומנת וציור המצביעים (AfterView) נכשל"; cat "$W/afterview.txt"; exit 1; }
+echo "השורה המסומנת וציור המצביעים ב-C#: $(grep -c '^  ok' "$W/afterview.txt") בדיקות (המשתנה מצויר על החוליה החדשה כבר בשורה שמשימה אותו)"
 java -Djava.awt.headless=true -Ddsviz.conditions=true -Dstdout.encoding=UTF-8 -cp "$JAR" unit4.collectionsLib.TraceViewer --check "$W/linknew.trace" > "$W/linknew.txt" 2>&1
 for want in '[שרשרת #7: list: 3(list)→7→1→null]' '[שרשרת #7: n: 5(n)→null]' \
     '[שרשרת #8: n: 5(n)→3(list)→7→1→null]' \

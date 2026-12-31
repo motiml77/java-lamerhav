@@ -74,6 +74,10 @@ public class StepRobot {
         for (int w : want) { call("next"); got.append(line()).append(' '); }
         check("\"הבא\" עובר על כל שורה בדרך: 12 13 15 16 (" + got.toString().trim() + ")", got.toString().trim().equals("12 13 15 16"));
         check("בשורה 16 — הפס מופיע", until(StepRobot::bar, 3000));
+        // השורה המסומנת מול הציור: curr = lst (13) — curr מצויר כבר בה (ולא רק בשורה הבאה)
+        call("prev"); call("prev");
+        check("בשורה 13 (curr = lst) curr כבר מצויר על החוליה 5 (" + at("curr") + ")", line() == 13 && at("curr").equals("5"));
+        call("next"); call("next");
         check("לפני 67: אין הנפשה", fun() == null);
         type("67");
         check("הוקלד 67 — ההנפשה \"6-7\" מופיעה", until(() -> fun() != null, 3000));
@@ -82,7 +86,14 @@ public class StepRobot {
         check("...ונעלמת לבד", until(() -> fun() == null, 6000));
         check("התוכנית מחכה לקלט שבתוך הלולאה (שורה 22) — והחלון נשאר בצעד הקלט", until(() -> waiting() && vis() == 16, 8000) && pos() == 9 && line() == 16);
         got.setLength(0);
-        for (int i = 0; i < 6; i++) { call("next"); got.append(line()).append(' '); }
+        String on19 = "", on20 = "";
+        for (int i = 0; i < 6; i++) {
+            call("next");
+            got.append(line()).append(' ');
+            if (line() == 19) on19 = at("curr");
+            if (line() == 20) on20 = at("curr");
+        }
+        check("curr = curr.getNext() (שורה 20): curr עובר ל-67 בשורה עצמה (" + on19 + " ← " + on20 + ")", on19.equals("5") && on20.equals("67"));
         check("בלולאה רואים כל שורה: 17 18 19 20 21 22 (" + got.toString().trim() + ")", got.toString().trim().equals("17 18 19 20 21 22"));
         shot(shots, "4-loop-wait");
         check("בשורה 22 — הפס מופיע", until(StepRobot::bar, 3000));
@@ -150,6 +161,23 @@ public class StepRobot {
         return ((javax.swing.JLabel) f.get(b)).getText();
     }
     static boolean playing() throws Exception { return ((Timer) field("player")).isRunning(); }
+
+    /** הערך של החוליה שהמשתנה מצויר עליה עכשיו ("" — לא מצויר) */
+    static String at(String var) throws Exception {
+        Object panel = field("structs");
+        Object step = get(panel, "step");
+        for (Object view : (List<?>) get(step, "views")) {
+            if (!view.getClass().getSimpleName().equals("ChainView")) continue;
+            for (Object c : (List<?>) get(view, "cells")) if (((List<?>) get(c, "labels")).contains(var)) return String.valueOf(get(c, "value"));
+        }
+        return "";
+    }
+
+    static Object get(Object o, String name) throws Exception {
+        for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass())
+            for (Field f : k.getDeclaredFields()) if (f.getName().equals(name)) { f.setAccessible(true); return f.get(o); }
+        throw new NoSuchFieldException(name);
+    }
 
     static boolean waiting() throws Exception {
         Method m = Class.forName("unit4.collectionsLib.Keyboard").getDeclaredMethod("waiting");

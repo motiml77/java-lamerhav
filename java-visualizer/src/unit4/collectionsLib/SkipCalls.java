@@ -62,6 +62,9 @@ final class SkipCalls {
         int j = target(idx, known);
         if (j < 0) return LineAfter.after(idx, known);
         Step t = Recorder.step(j);
-        return t != null && t.kind == Kind.LINE ? j : LineAfter.after(j, known);
+        if (t == null || t.kind != Kind.LINE) return LineAfter.after(j, known);
+        // Java: אחרי החזרה השורה מוקלטת שוב, עדיין לפני ההשמה (Dog d = new Dog("רקסי")) — המצב אחריה הוא בצעד שאחרי זה
+        int a = LineAfter.sameSpot(t, Recorder.step(idx)) ? LineAfter.after(j, known) : -1;
+        return a >= 0 ? a : j;
     }
 }

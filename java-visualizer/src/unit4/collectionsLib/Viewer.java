@@ -1737,9 +1737,12 @@ final class Viewer extends JFrame {
         int idx = vis.get(p);
         Step s = Recorder.step(idx);
         // "כל שורה": המבנים, הפלט והמשתנים — אחרי שהשורה רצה (LineAfter); הצעד s נשאר הצעד המייצג (הסימונים בקוד)
-        boolean after = lineAfter() && (s.kind == Kind.LINE || LineAfter.op(s));
+        boolean after = lineAfter() && (s.kind == Kind.LINE || s.kind == Kind.INPUT || LineAfter.op(s));
         Step d = after ? Recorder.step(dataIdx(idx)) : s;
         if (d == null) d = s;
+        // המבנים והשמות שמצביעים עליהם — אחרי ההשמה של השורה (curr = curr.getNext()), ולא רק אחרי הפעולה שבה (AfterView)
+        int next = after ? afterIdx(idx) : -1;
+        Step drawn = AfterView.of(d, next >= 0 ? Recorder.step(next) : null);
         shownSig = unitSig(idx);
         errorShown = s.kind == Kind.ERROR;
         errorBar.atError(idx == errorAt);
@@ -1748,7 +1751,7 @@ final class Viewer extends JFrame {
         adjusting = false;
         updateCounter();
 
-        structs.setStep(d, animate, interval);
+        structs.setStep(drawn, animate, interval);
         objDock.setStep(d);
         classDiagram.setStep(d);
         // רקורסיה: כל עוד הצעד בתוך הרקורסיה — מעקב הרקורסיה (כרטיס לכל קריאה, והמבנים בקטן מתחת); אחר כך — חזרה למבנים
@@ -1762,8 +1765,8 @@ final class Viewer extends JFrame {
         if (switched) showView(rec);
         if (recursionShown) {
             recursion.setStep(vis.get(p));
-            miniStructs.setStep(d, animate && !switched, interval);
-            boolean show = !d.views.isEmpty();
+            miniStructs.setStep(drawn, animate && !switched, interval);
+            boolean show = !drawn.views.isEmpty();
             if (miniBox.isVisible() != show) {
                 miniBox.setVisible(show);
                 miniBox.getParent().revalidate();
