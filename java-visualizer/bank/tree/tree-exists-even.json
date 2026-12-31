@@ -8,7 +8,7 @@
     "sections": [
       {
         "label": "א",
-        "text": "כתוב פעולה ששמה exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מצומתי העץ, אחרת — false.",
+        "text": "כתוב פעולה ששמה exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מהצמתים של העץ, אחרת — false.",
         "figures": [
           {
             "type": "tree",
@@ -26,7 +26,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה countEven, המקבלת עץ בינארי t ומחזירה כמה צמתים בעץ מכילים מספר זוגי.\nעבור העץ שבציור הפעולה תחזיר 4"
+        "text": "כתוב פעולה ששמה countEven, המקבלת עץ בינארי t ומחזירה בכמה צמתים בעץ יש מספר זוגי.\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר 4"
       }
     ]
   },
@@ -55,7 +55,7 @@
             "name": "x"
           }
         ],
-        "instructions": "כתוב פעולה ששמה exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מצומתי העץ, אחרת — false.",
+        "instructions": "כתוב פעולה ששמה exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מהצמתים של העץ, אחרת — false.",
         "solution": "public static boolean exists(BinNode<Integer> t, int x) {\n    if (t == null) {\n        return false;\n    }\n    if (t.getValue() == x) {\n        return true;\n    }\n    return exists(t.getLeft(), x) || exists(t.getRight(), x);\n}"
       },
       {
@@ -71,7 +71,7 @@
             "name": "t"
           }
         ],
-        "instructions": "כתוב פעולה ששמה countEven, המקבלת עץ בינארי t ומחזירה כמה צמתים בעץ מכילים מספר זוגי.\nעבור העץ שבציור הפעולה תחזיר 4",
+        "instructions": "כתוב פעולה ששמה countEven, המקבלת עץ בינארי t ומחזירה בכמה צמתים בעץ יש מספר זוגי.\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר 4",
         "solution": "public static int countEven(BinNode<Integer> t) {\n    if (t == null) {\n        return 0;\n    }\n    int here = t.getValue() % 2 == 0 ? 1 : 0;\n    return here + countEven(t.getLeft()) + countEven(t.getRight());\n}"
       }
     ],
@@ -86,7 +86,7 @@
       "sections": [
         {
           "label": "א",
-          "text": "כתוב פעולה ששמה Exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מצומתי העץ, אחרת — false.",
+          "text": "כתוב פעולה ששמה Exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מהצמתים של העץ, אחרת — false.",
           "figures": [
             {
               "type": "tree",
@@ -104,7 +104,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה CountEven, המקבלת עץ בינארי t ומחזירה כמה צמתים בעץ מכילים מספר זוגי.\nעבור העץ שבציור הפעולה תחזיר 4"
+          "text": "כתוב פעולה ששמה CountEven, המקבלת עץ בינארי t ומחזירה בכמה צמתים בעץ יש מספר זוגי.\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר 4"
         }
       ]
     },
@@ -133,7 +133,7 @@
               "name": "x"
             }
           ],
-          "instructions": "כתוב פעולה ששמה Exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מצומתי העץ, אחרת — false.",
+          "instructions": "כתוב פעולה ששמה Exists, המקבלת עץ בינארי t ומספר x, ומחזירה true אם x נמצא באחד מהצמתים של העץ, אחרת — false.",
           "solution": "public static bool Exists(BinNode<int> t, int x)\n{\n    if (t == null)\n    {\n        return false;\n    }\n    if (t.GetValue() == x)\n    {\n        return true;\n    }\n    return Exists(t.GetLeft(), x) || Exists(t.GetRight(), x);\n}"
         },
         {
@@ -149,7 +149,7 @@
               "name": "t"
             }
           ],
-          "instructions": "כתוב פעולה ששמה CountEven, המקבלת עץ בינארי t ומחזירה כמה צמתים בעץ מכילים מספר זוגי.\nעבור העץ שבציור הפעולה תחזיר 4",
+          "instructions": "כתוב פעולה ששמה CountEven, המקבלת עץ בינארי t ומחזירה בכמה צמתים בעץ יש מספר זוגי.\nלדוגמה: עבור העץ שבציור של סעיף א הפעולה תחזיר 4",
           "solution": "public static int CountEven(BinNode<int> t)\n{\n    if (t == null)\n    {\n        return 0;\n    }\n    int here = t.GetValue() % 2 == 0 ? 1 : 0;\n    return here + CountEven(t.GetLeft()) + CountEven(t.GetRight());\n}"
         }
       ],

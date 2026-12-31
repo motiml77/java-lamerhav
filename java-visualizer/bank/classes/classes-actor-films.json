@@ -4,7 +4,7 @@
   "level": "hard",
   "title": "שחקנים וסרטים",
   "question": {
-    "intro": "נתונה מחלקה שחקן, Actor, שיש לה שלוש תכונות: מספר תעודת זהות id מטיפוס מחרוזת, מין השחקן gender מטיפוס מחרוזת (\"F\" מייצג נקבה, \"M\" מייצג זכר), ומספר הסרטים שהשחקן השתתף בהם numFilms מטיפוס שלם.\nלפניך ממשק המחלקה Actor:\nפעולה בונה, שבונה שחקן שמספר תעודת הזהות שלו id, מינו gender, ומספר הסרטים שהשתתף בהם numFilms:\npublic Actor(String id, String gender, int numFilms)\nפעולה שמוסיפה 1 למספר הסרטים שהשחקן השתתף בהם:\npublic void addFilm()\nפעולה שמחזירה 1 אם מספר הסרטים שהשחקן הנוכחי השתתף בהם גדול ממספר הסרטים שהשחקן other השתתף בהם, 2 אם הוא קטן ממנו, ו-3 אם הם שווים:\npublic int compare(Actor other)\nהנח שלכל תכונה הוגדרו פעולות get ו-set.",
+    "intro": "נתונה המחלקה Actor (שחקן), ולה שלוש תכונות:\nid: מספר תעודת הזהות של השחקן, מטיפוס מחרוזת\ngender: מין השחקן, מטיפוס מחרוזת (\"F\" מייצג נקבה, \"M\" מייצג זכר)\nnumFilms: מספר הסרטים שהשחקן השתתף בהם, מטיפוס שלם\nלפניך ממשק המחלקה Actor:\nפעולה בונה, המקבלת את מספר תעודת הזהות id, את המין gender ואת מספר הסרטים numFilms של השחקן:\npublic Actor(String id, String gender, int numFilms)\nפעולה שמוסיפה 1 למספר הסרטים שהשחקן השתתף בהם:\npublic void addFilm()\nפעולה שמשווה בין מספר הסרטים של השחקן הנוכחי למספר הסרטים של השחקן other. היא מחזירה 1 אם המספר של השחקן הנוכחי גדול יותר, 2 אם הוא קטן יותר, ו-3 אם המספרים שווים:\npublic int compare(Actor other)\nהנח שלכל תכונה הוגדרו פעולות get ו-set.",
     "sections": [
       {
         "label": "א",
@@ -16,7 +16,7 @@
       },
       {
         "label": "ג",
-        "text": "בפעולה הראשית במחלקה Program הוגדר מערך חד־ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב פעולה במחלקה Program ששמה printMoreFilms, שמקבלת מערך חד־ממדי מטיפוס Actor ומספר num שלם וגדול מ-0. הפעולה תדפיס את מספר השחקנים במערך שהשתתפו ביותר מ-num סרטים (רק את המספר)."
+        "text": "בפעולה הראשית במחלקה Program הוגדר מערך חד-ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב במחלקה Program פעולה ששמה printMoreFilms, המקבלת מערך חד-ממדי מטיפוס Actor ומספר שלם num הגדול מ-0\nהפעולה מדפיסה כמה שחקנים במערך השתתפו ביותר מ-num סרטים (רק את המספר)."
       }
     ]
   },
@@ -89,7 +89,7 @@
             "name": "num"
           }
         ],
-        "instructions": "בפעולה הראשית במחלקה Program הוגדר מערך חד־ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב פעולה במחלקה Program ששמה printMoreFilms, שמקבלת מערך חד־ממדי מטיפוס Actor ומספר num שלם וגדול מ-0. הפעולה תדפיס את מספר השחקנים במערך שהשתתפו ביותר מ-num סרטים (רק את המספר).",
+        "instructions": "בפעולה הראשית במחלקה Program הוגדר מערך חד-ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב במחלקה Program פעולה ששמה printMoreFilms, המקבלת מערך חד-ממדי מטיפוס Actor ומספר שלם num הגדול מ-0\nהפעולה מדפיסה כמה שחקנים במערך השתתפו ביותר מ-num סרטים (רק את המספר).",
         "solution": "public static void printMoreFilms(Actor[] actArr, int num) {\n    int count = 0;\n    for (int i = 0; i < actArr.length; i++) {\n        if (actArr[i].getNumFilms() > num) {\n            count++;\n        }\n    }\n    System.out.println(count);\n}"
       }
     ],
@@ -105,7 +105,7 @@
   },
   "csharp": {
     "question": {
-      "intro": "נתונה מחלקה שחקן, Actor, שיש לה שלוש תכונות: מספר תעודת זהות id מטיפוס מחרוזת, מין השחקן gender מטיפוס מחרוזת (\"F\" מייצג נקבה, \"M\" מייצג זכר), ומספר הסרטים שהשחקן השתתף בהם numFilms מטיפוס שלם.\nלפניך ממשק המחלקה Actor:\nפעולה בונה, שבונה שחקן שמספר תעודת הזהות שלו id, מינו gender, ומספר הסרטים שהשתתף בהם numFilms:\npublic Actor(string id, string gender, int numFilms)\nפעולה שמוסיפה 1 למספר הסרטים שהשחקן השתתף בהם:\npublic void AddFilm()\nפעולה שמחזירה 1 אם מספר הסרטים שהשחקן הנוכחי השתתף בהם גדול ממספר הסרטים שהשחקן other השתתף בהם, 2 אם הוא קטן ממנו, ו-3 אם הם שווים:\npublic int Compare(Actor other)\nהנח שלכל תכונה הוגדרו פעולות get ו-set.",
+      "intro": "נתונה המחלקה Actor (שחקן), ולה שלוש תכונות:\nid: מספר תעודת הזהות של השחקן, מטיפוס מחרוזת\ngender: מין השחקן, מטיפוס מחרוזת (\"F\" מייצג נקבה, \"M\" מייצג זכר)\nnumFilms: מספר הסרטים שהשחקן השתתף בהם, מטיפוס שלם\nלפניך ממשק המחלקה Actor:\nפעולה בונה, המקבלת את מספר תעודת הזהות id, את המין gender ואת מספר הסרטים numFilms של השחקן:\npublic Actor(string id, string gender, int numFilms)\nפעולה שמוסיפה 1 למספר הסרטים שהשחקן השתתף בהם:\npublic void AddFilm()\nפעולה שמשווה בין מספר הסרטים של השחקן הנוכחי למספר הסרטים של השחקן other. היא מחזירה 1 אם המספר של השחקן הנוכחי גדול יותר, 2 אם הוא קטן יותר, ו-3 אם המספרים שווים:\npublic int Compare(Actor other)\nהנח שלכל תכונה הוגדרו פעולות get ו-set.",
       "sections": [
         {
           "label": "א",
@@ -117,7 +117,7 @@
         },
         {
           "label": "ג",
-          "text": "בפעולה הראשית במחלקה Program הוגדר מערך חד־ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב פעולה במחלקה Program ששמה PrintMoreFilms, שמקבלת מערך חד־ממדי מטיפוס Actor ומספר num שלם וגדול מ-0. הפעולה תדפיס את מספר השחקנים במערך שהשתתפו ביותר מ-num סרטים (רק את המספר)."
+          "text": "בפעולה הראשית במחלקה Program הוגדר מערך חד-ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב במחלקה Program פעולה ששמה PrintMoreFilms, המקבלת מערך חד-ממדי מטיפוס Actor ומספר שלם num הגדול מ-0\nהפעולה מדפיסה כמה שחקנים במערך השתתפו ביותר מ-num סרטים (רק את המספר)."
         }
       ]
     },
@@ -190,7 +190,7 @@
               "name": "num"
             }
           ],
-          "instructions": "בפעולה הראשית במחלקה Program הוגדר מערך חד־ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב פעולה במחלקה Program ששמה PrintMoreFilms, שמקבלת מערך חד־ממדי מטיפוס Actor ומספר num שלם וגדול מ-0. הפעולה תדפיס את מספר השחקנים במערך שהשתתפו ביותר מ-num סרטים (רק את המספר).",
+          "instructions": "בפעולה הראשית במחלקה Program הוגדר מערך חד-ממדי actArr בגודל 37 מטיפוס Actor.\nכתוב במחלקה Program פעולה ששמה PrintMoreFilms, המקבלת מערך חד-ממדי מטיפוס Actor ומספר שלם num הגדול מ-0\nהפעולה מדפיסה כמה שחקנים במערך השתתפו ביותר מ-num סרטים (רק את המספר).",
           "solution": "public static void PrintMoreFilms(Actor[] actArr, int num)\n{\n    int count = 0;\n    for (int i = 0; i < actArr.Length; i++)\n    {\n        if (actArr[i].GetNumFilms() > num)\n        {\n            count++;\n        }\n    }\n    Console.WriteLine(count);\n}"
         }
       ],

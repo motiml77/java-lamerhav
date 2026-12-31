@@ -15,7 +15,7 @@ import org.eclipse.swt.widgets.Layout;
 
 /**
  * נוסח של שאלה מהמאגר — אותה תצוגה בחלון "מאגר תרגילים" ובחלון הצד "השאלה":
- *   כרטיס פתיחה (הטקסט + ציורים), כרטיס לכל סעיף ("סעיף א'" בולט, הטקסט, ציורים קטנים של המבנים, ובחלון הצד — "לפעולה" ו-💡),
+ *   כרטיס פתיחה (הטקסט — BankTextCanvas, מיושר לשני הצדדים — וציורים), כרטיס לכל סעיף ("סעיף א'" בולט, הטקסט, ציורים קטנים של המבנים, ובחלון הצד — "לפעולה" ו-💡),
  *   וכרטיס "כשהכול פתור נכון, התוכנית מדפיסה" עם הפלט כמו בקונסול.
  * הציורים — NestedPreview (אותו ציור כמו בחלון ההרצה ובחלון "הוסף מבנה נתונים"): מחסנית פתוחה למעלה, תור כצינור עם חיצים,
  * שרשרת חוליות עם חיצים ו-null, עץ, מערך עם מקומות.
@@ -46,7 +46,7 @@ final class BankQuestionPanel {
         AiScaffold.Exercise ex = AiScaffold.read(q.exercise);
         if (!q.intro.isEmpty() || !q.figures.isEmpty()) {
             Composite c = Look.card(parent, wide());
-            if (!q.intro.isEmpty()) text(c, q.intro, 0, SWT.NORMAL, Look.TEXT, shown);
+            if (!q.intro.isEmpty()) question(c, q.intro, shown);
             figures(c, q.figures, shown);
         }
         int ready = actions == null ? Integer.MAX_VALUE : actions.prepared();
@@ -55,9 +55,9 @@ final class BankQuestionPanel {
             final int at = index++;
             Composite c = Look.card(parent, wide());
             String label = s.label.replaceAll("['׳]+$", "");
-            Label head = text(c, label.isEmpty() ? "סעיף" : "סעיף " + label + "'", 1, SWT.BOLD, Look.ACCENT_DARK, shown);
+            Label head = text(c, label.isEmpty() ? "סעיף" : "סעיף " + label + "'", 2, SWT.BOLD, Look.ACCENT_DARK, shown);
             ((GridData) head.getLayoutData()).verticalIndent = 2;
-            text(c, s.text, 0, SWT.NORMAL, Look.TEXT, shown);
+            question(c, s.text, shown);
             figures(c, s.figures, shown);
             final AiScaffold.Task task = taskOf(ex, s.label);
             if (actions != null && task != null && at >= ready) {
@@ -178,7 +178,7 @@ final class BankQuestionPanel {
                 cc.setLayoutData(cg);
                 if (!f.caption.isEmpty()) {
                     Label cap = new Label(one, SWT.CENTER | SWT.RIGHT_TO_LEFT);
-                    cap.setText(caption(f.caption));
+                    cap.setText(BankText.caption(f.caption));
                     cap.setFont(Look.font(d, -1, SWT.NORMAL));
                     cap.setForeground(Look.color(d, Look.MUTED));
                     cap.setLayoutData(new GridData(SWT.CENTER, SWT.TOP, true, false));
@@ -205,7 +205,7 @@ final class BankQuestionPanel {
             if (shown != null && naturalW > WIDE_FIGURE) shown.add("FIGURE-FIT " + naturalW);
             if (!f.caption.isEmpty()) {
                 Label cap = new Label(one, SWT.CENTER | SWT.RIGHT_TO_LEFT);
-                cap.setText(caption(f.caption));
+                cap.setText(BankText.caption(f.caption));
                 cap.setFont(Look.font(d, -1, SWT.NORMAL));
                 cap.setForeground(Look.color(d, Look.MUTED));
                 cap.setLayoutData(new GridData(SWT.CENTER, SWT.TOP, true, false));
@@ -292,20 +292,12 @@ final class BankQuestionPanel {
         c.redraw();
     }
 
-    /**
-     * כיתוב של ציור ("המחסנית s (4 בראש)", "לפני: removeAll(s, 3)"): כל השורה מימין לשמאל, וכל קטע באנגלית
-     * (שם, או קריאה לפעולה עם הסוגריים שלה) — יחידה אחת משמאל לימין, כדי שהסוגריים והפסיקים לא יתערבבו עם העברית
-     */
-    static String caption(String s) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*(\\([^()]*\\))?").matcher(s);
-        StringBuilder b = new StringBuilder("\u200F\u202B");
-        int last = 0;
-        while (m.find()) {
-            // RLM אחרי הקטע באנגלית: בלעדיו מספר שבא אחריו ("s (4 בראש)") נדבק לאנגלית ועובר לצד השני
-            b.append(s, last, m.start()).append("\u202A").append(m.group()).append("\u202C\u200F");
-            last = m.end();
-        }
-        return b.append(s.substring(last)).append("\u202C").toString();
+    /** הנוסח של הפתיחה או של סעיף: מיושר לשני הצדדים, דוגמאות בתיבה, קוד בבלוק (BankText — אותו עימוד כמו ב-Visual Studio) */
+    static BankTextCanvas question(Composite parent, String s, List<String> shown) {
+        BankTextCanvas t = new BankTextCanvas(parent, s, Look.TEXT);
+        t.setLayoutData(fill());
+        if (shown != null) shown.add("TEXT " + s.replace("\n", " | "));
+        return t;
     }
 
     static Label text(Composite parent, String s, int delta, int style, int rgb, List<String> shown) {

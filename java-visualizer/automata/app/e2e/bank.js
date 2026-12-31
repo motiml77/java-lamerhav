@@ -70,6 +70,41 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'shots');
     await shot('r9-window');
   });
 
+  await step('הנוסח של כל השאלות (BankView.qtext), ברוחב של החלון ושל החלון הצף: מיושר לשני הצדדים, שום תו לא נעלם, קטע משמאל לימין לא נשבר, "לדוגמה" בתיבה', async () => {
+    const r = await p.evaluate(() => {
+      const bad = [], plain = (t) => t.replace(/[\s•]/g, ''), box = document.createElement('div');
+      let texts = 0, lines = 0, justified = 0;
+      const card = document.querySelector('.bk-main .bk-card');
+      card.appendChild(box);
+      for (const q of AutomataBank.questions) for (const t of [q.question.intro, ...q.question.sections.map((s) => s.text)]) for (const w of [680, 300]) {
+        texts++;
+        box.style.width = w + 'px';
+        box.innerHTML = BankView.qtext(t);
+        const src = document.createElement('div');
+        src.innerHTML = BankView.rtl(t);
+        if (plain(box.textContent) !== plain(src.textContent)) bad.push(q.id + ': הטקסט השתנה');
+        if (box.scrollWidth > w + 1) bad.push(q.id + ' @' + w + ': רחב מהמקום');
+        for (const e of box.querySelectorAll('p')) if (getComputedStyle(e).textAlign !== 'justify') bad.push(q.id + ': לא מיושר');
+        for (const e of box.querySelectorAll('p bdi')) if (e.offsetHeight > 34 && e.offsetWidth < w * 0.8) bad.push(q.id + ' @' + w + ': נשבר: ' + e.textContent);
+        if (/^לדוגמה/m.test(t) && !box.querySelector('.bk-exbox')) bad.push(q.id + ': אין תיבה לדוגמה');
+        for (const e of box.querySelectorAll('.bk-exbox p')) if (/^(בנו|רשמו|הסבירו|כתבו) /.test(e.textContent)) bad.push(q.id + ': דרישה בתוך הדוגמה');
+        for (const e of box.querySelectorAll('p')) {   // שורה שאינה אחרונה מגיעה לשני הצדדים
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const rows = new Map(), b = e.getBoundingClientRect();
+          for (const c of range.getClientRects()) { const k = Math.round((c.top + c.bottom) / 2 / 12); const o = rows.get(k) || [1e9, -1e9]; rows.set(k, [Math.min(o[0], c.left), Math.max(o[1], c.right)]); }
+          const n = Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight));
+          lines += n;
+          if (n > 1) { const full = [...rows.values()].filter((x) => x[0] - b.left < 2 && b.right - x[1] < 2).length; justified += full; if (!full) bad.push(q.id + ' @' + w + ': אין שורה מיושרת: ' + e.textContent.slice(0, 40)); }
+        }
+      }
+      box.remove();
+      return { bad, texts, lines, justified };
+    });
+    assert.deepEqual(r.bad.slice(0, 12), []);
+    assert.ok(r.texts > 400 && r.justified > 150, JSON.stringify(r));
+  });
+
   await step('שאלה עם סעיפים של מכונת טיורינג מחשבת: טבלת קלט ופלט', async () => {
     await p.click('[data-bk-topic=tm]');
     await p.click('[data-bk-q=tm-binary-inc]');

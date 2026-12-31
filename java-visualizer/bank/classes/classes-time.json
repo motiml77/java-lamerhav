@@ -4,15 +4,15 @@
   "level": "easy",
   "title": "המחלקה Time — דקות מתחילת היום",
   "question": {
-    "intro": "נתונה המחלקה Time (שעה ביום), ובה התכונות hours (שעות, 0 עד 23) ו-minutes (דקות, 0 עד 59), פעולה בונה ופעולות get.",
+    "intro": "נתונה המחלקה Time (שעה ביום). יש לה התכונות hours (שעות, 0 עד 23) ו-minutes (דקות, 0 עד 59), פעולה בונה ופעולות get.",
     "sections": [
       {
         "label": "א",
-        "text": "הוסף למחלקה Time פעולה ששמה totalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150"
+        "text": "הוסף למחלקה Time פעולה ששמה totalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה הנוכחית.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150"
       },
       {
         "label": "ב",
-        "text": "הוסף למחלקה Time פעולה ששמה isBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false. מותר להשתמש בפעולה מסעיף א."
+        "text": "הוסף למחלקה Time פעולה ששמה isBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false.\nמותר להשתמש בפעולה מסעיף א."
       }
     ]
   },
@@ -37,7 +37,7 @@
         "returnType": "int",
         "methodName": "totalMinutes",
         "parameters": [],
-        "instructions": "הוסף למחלקה Time פעולה ששמה totalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150",
+        "instructions": "הוסף למחלקה Time פעולה ששמה totalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה הנוכחית.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150",
         "solution": "public int totalMinutes() {\n    return hours * 60 + minutes;\n}"
       },
       {
@@ -53,7 +53,7 @@
             "name": "other"
           }
         ],
-        "instructions": "הוסף למחלקה Time פעולה ששמה isBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false. מותר להשתמש בפעולה מסעיף א.",
+        "instructions": "הוסף למחלקה Time פעולה ששמה isBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false.\nמותר להשתמש בפעולה מסעיף א.",
         "solution": "public boolean isBefore(Time other) {\n    return totalMinutes() < other.totalMinutes();\n}"
       }
     ],
@@ -64,15 +64,15 @@
   },
   "csharp": {
     "question": {
-      "intro": "נתונה המחלקה Time (שעה ביום), ובה התכונות hours (שעות, 0 עד 23) ו-minutes (דקות, 0 עד 59), פעולה בונה ופעולות get.",
+      "intro": "נתונה המחלקה Time (שעה ביום). יש לה התכונות hours (שעות, 0 עד 23) ו-minutes (דקות, 0 עד 59), פעולה בונה ופעולות get.",
       "sections": [
         {
           "label": "א",
-          "text": "הוסף למחלקה Time פעולה ששמה TotalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150"
+          "text": "הוסף למחלקה Time פעולה ששמה TotalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה הנוכחית.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150"
         },
         {
           "label": "ב",
-          "text": "הוסף למחלקה Time פעולה ששמה IsBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false. מותר להשתמש בפעולה מסעיף א."
+          "text": "הוסף למחלקה Time פעולה ששמה IsBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false.\nמותר להשתמש בפעולה מסעיף א."
         }
       ]
     },
@@ -97,7 +97,7 @@
           "returnType": "int",
           "methodName": "TotalMinutes",
           "parameters": [],
-          "instructions": "הוסף למחלקה Time פעולה ששמה TotalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150",
+          "instructions": "הוסף למחלקה Time פעולה ששמה TotalMinutes, המחזירה כמה דקות עברו מתחילת היום (00:00) עד השעה הנוכחית.\nלדוגמה: עבור השעה 2:30 הפעולה תחזיר 150",
           "solution": "public int TotalMinutes()\n{\n    return hours * 60 + minutes;\n}"
         },
         {
@@ -113,7 +113,7 @@
               "name": "other"
             }
           ],
-          "instructions": "הוסף למחלקה Time פעולה ששמה IsBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false. מותר להשתמש בפעולה מסעיף א.",
+          "instructions": "הוסף למחלקה Time פעולה ששמה IsBefore, המקבלת שעה אחרת other ומחזירה true אם השעה הנוכחית מוקדמת מ-other, אחרת — false.\nמותר להשתמש בפעולה מסעיף א.",
           "solution": "public bool IsBefore(Time other)\n{\n    return TotalMinutes() < other.TotalMinutes();\n}"
         }
       ],

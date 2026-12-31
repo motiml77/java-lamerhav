@@ -8,7 +8,7 @@
     "sections": [
       {
         "label": "א",
-        "text": "כתוב פעולה ששמה merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש ממוין ובו כל האיברים של שני התורים. בסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבציור, הפעולה תחזיר את התור שבציור השלישי.",
+        "text": "כתוב פעולה ששמה merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש וממוין, ובו כל האיברים של שני התורים.\nבסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבשני הציורים הראשונים, הפעולה תחזיר את התור שבציור השלישי.",
         "figures": [
           {
             "type": "queue",
@@ -44,7 +44,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה isSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false. בסיום הפעולה התור q יהיה כמו שהיה בהתחלה."
+        "text": "כתוב פעולה ששמה isSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false.\nבסיום הפעולה התור q יהיה כמו שהיה בהתחלה."
       }
     ]
   },
@@ -73,7 +73,7 @@
             "name": "q2"
           }
         ],
-        "instructions": "כתוב פעולה ששמה merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש ממוין ובו כל האיברים של שני התורים. בסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבציור, הפעולה תחזיר את התור שבציור השלישי.",
+        "instructions": "כתוב פעולה ששמה merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש וממוין, ובו כל האיברים של שני התורים.\nבסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבשני הציורים הראשונים, הפעולה תחזיר את התור שבציור השלישי.",
         "solution": "public static Queue<Integer> merge(Queue<Integer> q1, Queue<Integer> q2) {\n    Queue<Integer> result = new Queue<Integer>();\n    while (!q1.isEmpty() && !q2.isEmpty()) {\n        if (q1.head() <= q2.head()) {\n            result.insert(q1.remove());\n        } else {\n            result.insert(q2.remove());\n        }\n    }\n    while (!q1.isEmpty()) {\n        result.insert(q1.remove());\n    }\n    while (!q2.isEmpty()) {\n        result.insert(q2.remove());\n    }\n    return result;\n}"
       },
       {
@@ -89,7 +89,7 @@
             "name": "q"
           }
         ],
-        "instructions": "כתוב פעולה ששמה isSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false. בסיום הפעולה התור q יהיה כמו שהיה בהתחלה.",
+        "instructions": "כתוב פעולה ששמה isSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false.\nבסיום הפעולה התור q יהיה כמו שהיה בהתחלה.",
         "solution": "public static boolean isSorted(Queue<Integer> q) {\n    Queue<Integer> temp = new Queue<Integer>();\n    boolean sorted = true;\n    while (!q.isEmpty()) {\n        int x = q.remove();\n        if (!q.isEmpty() && x > q.head()) {\n            sorted = false;\n        }\n        temp.insert(x);\n    }\n    while (!temp.isEmpty()) {\n        q.insert(temp.remove());\n    }\n    return sorted;\n}"
       }
     ],
@@ -109,7 +109,7 @@
       "sections": [
         {
           "label": "א",
-          "text": "כתוב פעולה ששמה Merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש ממוין ובו כל האיברים של שני התורים. בסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבציור, הפעולה תחזיר את התור שבציור השלישי.",
+          "text": "כתוב פעולה ששמה Merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש וממוין, ובו כל האיברים של שני התורים.\nבסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבשני הציורים הראשונים, הפעולה תחזיר את התור שבציור השלישי.",
           "figures": [
             {
               "type": "queue",
@@ -145,7 +145,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה IsSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false. בסיום הפעולה התור q יהיה כמו שהיה בהתחלה."
+          "text": "כתוב פעולה ששמה IsSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false.\nבסיום הפעולה התור q יהיה כמו שהיה בהתחלה."
         }
       ]
     },
@@ -174,7 +174,7 @@
               "name": "q2"
             }
           ],
-          "instructions": "כתוב פעולה ששמה Merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש ממוין ובו כל האיברים של שני התורים. בסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבציור, הפעולה תחזיר את התור שבציור השלישי.",
+          "instructions": "כתוב פעולה ששמה Merge, המקבלת שני תורים ממוינים q1 ו-q2, ומחזירה תור חדש וממוין, ובו כל האיברים של שני התורים.\nבסיום הפעולה q1 ו-q2 יכולים להיות ריקים.\nלדוגמה: עבור התורים q1 ו-q2 שבשני הציורים הראשונים, הפעולה תחזיר את התור שבציור השלישי.",
           "solution": "public static Queue<int> Merge(Queue<int> q1, Queue<int> q2)\n{\n    Queue<int> result = new Queue<int>();\n    while (!q1.IsEmpty() && !q2.IsEmpty())\n    {\n        if (q1.Head() <= q2.Head())\n        {\n            result.Insert(q1.Remove());\n        }\n        else\n        {\n            result.Insert(q2.Remove());\n        }\n    }\n    while (!q1.IsEmpty())\n    {\n        result.Insert(q1.Remove());\n    }\n    while (!q2.IsEmpty())\n    {\n        result.Insert(q2.Remove());\n    }\n    return result;\n}"
         },
         {
@@ -190,7 +190,7 @@
               "name": "q"
             }
           ],
-          "instructions": "כתוב פעולה ששמה IsSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false. בסיום הפעולה התור q יהיה כמו שהיה בהתחלה.",
+          "instructions": "כתוב פעולה ששמה IsSorted, המקבלת תור q ומחזירה true אם הוא ממוין, אחרת — false.\nבסיום הפעולה התור q יהיה כמו שהיה בהתחלה.",
           "solution": "public static bool IsSorted(Queue<int> q)\n{\n    Queue<int> temp = new Queue<int>();\n    bool sorted = true;\n    while (!q.IsEmpty())\n    {\n        int x = q.Remove();\n        if (!q.IsEmpty() && x > q.Head())\n        {\n            sorted = false;\n        }\n        temp.Insert(x);\n    }\n    while (!temp.IsEmpty())\n    {\n        q.Insert(temp.Remove());\n    }\n    return sorted;\n}"
         }
       ],

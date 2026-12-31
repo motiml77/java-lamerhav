@@ -106,6 +106,7 @@ public class TeacherSubmitIt implements IApplication {
         Shell fl = ui(() -> (Shell) handler.getMethod("floatShellForTest").invoke(null));
         out.println("FLOAT " + (fl != null));
         out.println("SHOWN " + shown());
+        out.println("SEND-VISIBLE " + inView(fl, "submit-open"));
         shot(fl, "e-1-question.png");
         // 3. "שלח תשובה" → בדיקת ההרצה
         out.println("OPEN " + click(fl, "submit-open"));
@@ -120,6 +121,7 @@ public class TeacherSubmitIt implements IApplication {
         out.println("RESULT " + waitResult());
         sleep(800);
         out.println("AFTER " + shown());
+        out.println("RECEIVED-VISIBLE " + inView(fl, "submit-strip"));
         shot(fl, "e-4-submitted.png");
         // 4. "סיימתי את התרגיל" — מגיש לפני המחיקה
         ui(() -> {
@@ -209,6 +211,21 @@ public class TeacherSubmitIt implements IApplication {
             e.widget = c;
             c.notifyListeners(type, e);
         }
+    }
+
+    /** הרכיב נראה כולו בתוך החלון, בלי לגלול (בשאלה ארוכה: "שלח תשובה" והאישור מהמורה בשורה הקבועה בתחתית) */
+    private boolean inView(Shell s, String id) throws Exception {
+        return ui(() -> {
+            Control c = find(s, id);
+            if (c == null || c.getSize().y < 10) return false;
+            org.eclipse.swt.graphics.Point p = s.toControl(c.toDisplay(0, 0));
+            Rectangle r = s.getClientArea();
+            for (Composite up = c.getParent(); up != null && up != s; up = up.getParent()) {   // גם לא חתוך באזור נגלל
+                org.eclipse.swt.graphics.Point q = up.toControl(c.toDisplay(0, 0));
+                if (q.y < 0 || q.y + c.getSize().y > up.getClientArea().height) return false;
+            }
+            return p.y >= 0 && p.y + c.getSize().y <= r.height;
+        });
     }
 
     private static Control find(Composite c, String id) {

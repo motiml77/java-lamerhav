@@ -25,7 +25,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה isSorted, המקבלת מערך arr ומחזירה true אם איברי המערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
+        "text": "כתוב פעולה ששמה isSorted, המקבלת מערך arr ומחזירה true אם האיברים במערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
         "figures": [
           {
             "type": "array",
@@ -91,7 +91,7 @@
             "name": "arr"
           }
         ],
-        "instructions": "כתוב פעולה ששמה isSorted, המקבלת מערך arr ומחזירה true אם איברי המערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
+        "instructions": "כתוב פעולה ששמה isSorted, המקבלת מערך arr ומחזירה true אם האיברים במערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
         "solution": "public static boolean isSorted(int[] arr) {\n    for (int i = 1; i < arr.length; i++) {\n        if (arr[i] < arr[i - 1]) {\n            return false;\n        }\n    }\n    return true;\n}"
       }
     ],
@@ -123,7 +123,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה IsSorted, המקבלת מערך arr ומחזירה true אם איברי המערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
+          "text": "כתוב פעולה ששמה IsSorted, המקבלת מערך arr ומחזירה true אם האיברים במערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
           "figures": [
             {
               "type": "array",
@@ -189,7 +189,7 @@
               "name": "arr"
             }
           ],
-          "instructions": "כתוב פעולה ששמה IsSorted, המקבלת מערך arr ומחזירה true אם איברי המערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
+          "instructions": "כתוב פעולה ששמה IsSorted, המקבלת מערך arr ומחזירה true אם האיברים במערך מסודרים בסדר עולה (כל איבר אינו קטן מהאיבר שלפניו), אחרת — false.",
           "solution": "public static bool IsSorted(int[] arr)\n{\n    for (int i = 1; i < arr.Length; i++)\n    {\n        if (arr[i] < arr[i - 1])\n        {\n            return false;\n        }\n    }\n    return true;\n}"
         }
       ],

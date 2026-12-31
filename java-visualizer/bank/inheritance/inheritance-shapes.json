@@ -4,19 +4,19 @@
   "level": "medium",
   "title": "צורות — מלבן, ריבוע ומשולש",
   "question": {
-    "intro": "ארבע מחלקות של צורות — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nצורה (Shape): צבע. הפעולה area מחזירה 0\nמלבן (Rectangle) יורשת מ-Shape: רוחב וגובה.\nריבוע (Square) יורשת מ-Rectangle: הבנאי מקבל צלע אחת ומעביר אותה כרוחב וכגובה.\nמשולש ישר זווית (RightTriangle) יורשת מ-Shape: שני ניצבים a ו-b.\nכל המידות הן מספרים שלמים.",
+    "intro": "נתונות ארבע מחלקות של צורות. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\n• Shape (צורה): לכל צורה יש צבע. הפעולה area מחזירה 0\n• Rectangle (מלבן): יורשת מ-Shape. לכל מלבן יש רוחב וגובה.\n• Square (ריבוע): יורשת מ-Rectangle. הפעולה הבונה מקבלת את אורך הצלע, ומעבירה אותו גם כרוחב וגם כגובה.\n• RightTriangle (משולש ישר זווית): יורשת מ-Shape. לכל משולש יש שני ניצבים, a ו-b.\nכל המידות הן מספרים שלמים.",
     "sections": [
       {
         "label": "א",
-        "text": "הוסיפו למחלקה Rectangle פעולה area שדורסת את area של Shape ומחזירה את שטח המלבן.\nלדוגמה: מלבן ברוחב 3 ובגובה 4 — הפעולה תחזיר 12\nשימו לב: ל-Square לא כותבים area — ריבוע יורש אותה מ-Rectangle."
+        "text": "הוסף למחלקה Rectangle פעולה ששמה area, הדורסת את area של Shape ומחזירה את שטח המלבן.\nלדוגמה: עבור מלבן ברוחב 3 ובגובה 4 הפעולה תחזיר 12\nשים לב: במחלקה Square לא כותבים את area, כי היא יורשת אותה מ-Rectangle."
       },
       {
         "label": "ב",
-        "text": "הוסיפו למחלקה RightTriangle פעולה area שדורסת את area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: משולש עם ניצבים 6 ו-4 — הפעולה תחזיר 12"
+        "text": "הוסף למחלקה RightTriangle פעולה ששמה area, הדורסת את area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: עבור משולש שהניצבים שלו 6 ו-4 הפעולה תחזיר 12"
       },
       {
         "label": "ג",
-        "text": "כתבו פעולה countRectangles המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשימו לב: ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן instanceof Rectangle נכון גם לריבוע."
+        "text": "כתוב פעולה ששמה countRectangles, המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשים לב: כל ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן הבדיקה instanceof Rectangle מחזירה true גם עבור ריבוע."
       }
     ],
     "figures": [
@@ -65,7 +65,7 @@
         "returnType": "int",
         "methodName": "area",
         "parameters": [],
-        "instructions": "הוסיפו למחלקה Rectangle פעולה area שדורסת את area של Shape ומחזירה את שטח המלבן.\nלדוגמה: מלבן ברוחב 3 ובגובה 4 — הפעולה תחזיר 12\nשימו לב: ל-Square לא כותבים area — ריבוע יורש אותה מ-Rectangle.",
+        "instructions": "הוסף למחלקה Rectangle פעולה ששמה area, הדורסת את area של Shape ומחזירה את שטח המלבן.\nלדוגמה: עבור מלבן ברוחב 3 ובגובה 4 הפעולה תחזיר 12\nשים לב: במחלקה Square לא כותבים את area, כי היא יורשת אותה מ-Rectangle.",
         "solution": "public int area() {\n    return width * height;\n}"
       },
       {
@@ -76,7 +76,7 @@
         "returnType": "int",
         "methodName": "area",
         "parameters": [],
-        "instructions": "הוסיפו למחלקה RightTriangle פעולה area שדורסת את area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: משולש עם ניצבים 6 ו-4 — הפעולה תחזיר 12",
+        "instructions": "הוסף למחלקה RightTriangle פעולה ששמה area, הדורסת את area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: עבור משולש שהניצבים שלו 6 ו-4 הפעולה תחזיר 12",
         "solution": "public int area() {\n    return a * b / 2;\n}"
       },
       {
@@ -92,7 +92,7 @@
             "name": "shapes"
           }
         ],
-        "instructions": "כתבו פעולה countRectangles המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשימו לב: ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן instanceof Rectangle נכון גם לריבוע.",
+        "instructions": "כתוב פעולה ששמה countRectangles, המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשים לב: כל ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן הבדיקה instanceof Rectangle מחזירה true גם עבור ריבוע.",
         "solution": "public static int countRectangles(Shape[] shapes) {\n    int count = 0;\n    for (int i = 0; i < shapes.length; i++) {\n        if (shapes[i] instanceof Rectangle && !(shapes[i] instanceof Square)) {\n            count++;\n        }\n    }\n    return count;\n}"
       }
     ],
@@ -109,19 +109,19 @@
   "csharp": {
     "manual": true,
     "question": {
-      "intro": "ארבע מחלקות של צורות — התרשים מראה מי יורשת ממי. הקוד שלהן נמצא בתרגיל.\nצורה (Shape): צבע. הפעולה Area מחזירה 0\nמלבן (Rectangle) יורשת מ-Shape: רוחב וגובה.\nריבוע (Square) יורשת מ-Rectangle: הבנאי מקבל צלע אחת ומעביר אותה כרוחב וכגובה.\nמשולש ישר זווית (RightTriangle) יורשת מ-Shape: שני ניצבים a ו-b.\nכל המידות הן מספרים שלמים.",
+      "intro": "נתונות ארבע מחלקות של צורות. התרשים מראה מי יורשת ממי, והקוד של המחלקות נמצא בתרגיל.\n• Shape (צורה): לכל צורה יש צבע. הפעולה Area מחזירה 0\n• Rectangle (מלבן): יורשת מ-Shape. לכל מלבן יש רוחב וגובה.\n• Square (ריבוע): יורשת מ-Rectangle. הפעולה הבונה מקבלת את אורך הצלע, ומעבירה אותו גם כרוחב וגם כגובה.\n• RightTriangle (משולש ישר זווית): יורשת מ-Shape. לכל משולש יש שני ניצבים, a ו-b.\nכל המידות הן מספרים שלמים.",
       "sections": [
         {
           "label": "א",
-          "text": "הוסיפו למחלקה Rectangle פעולה Area שדורסת (override) את Area של Shape ומחזירה את שטח המלבן.\nלדוגמה: מלבן ברוחב 3 ובגובה 4 — הפעולה תחזיר 12\nשימו לב: ל-Square לא כותבים Area — ריבוע יורש אותה מ-Rectangle."
+          "text": "הוסף למחלקה Rectangle פעולה ששמה Area, הדורסת (override) את Area של Shape ומחזירה את שטח המלבן.\nלדוגמה: עבור מלבן ברוחב 3 ובגובה 4 הפעולה תחזיר 12\nשים לב: במחלקה Square לא כותבים את Area, כי היא יורשת אותה מ-Rectangle."
         },
         {
           "label": "ב",
-          "text": "הוסיפו למחלקה RightTriangle פעולה Area שדורסת (override) את Area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: משולש עם ניצבים 6 ו-4 — הפעולה תחזיר 12"
+          "text": "הוסף למחלקה RightTriangle פעולה ששמה Area, הדורסת (override) את Area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: עבור משולש שהניצבים שלו 6 ו-4 הפעולה תחזיר 12"
         },
         {
           "label": "ג",
-          "text": "כתבו פעולה CountRectangles המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשימו לב: ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן is Rectangle נכון גם לריבוע."
+          "text": "כתוב פעולה ששמה CountRectangles, המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשים לב: כל ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן הבדיקה is Rectangle מחזירה true גם עבור ריבוע."
         }
       ],
       "figures": [
@@ -170,7 +170,7 @@
           "returnType": "int",
           "methodName": "Area",
           "parameters": [],
-          "instructions": "הוסיפו למחלקה Rectangle פעולה Area שדורסת (override) את Area של Shape ומחזירה את שטח המלבן.\nלדוגמה: מלבן ברוחב 3 ובגובה 4 — הפעולה תחזיר 12\nשימו לב: ל-Square לא כותבים Area — ריבוע יורש אותה מ-Rectangle.",
+          "instructions": "הוסף למחלקה Rectangle פעולה ששמה Area, הדורסת (override) את Area של Shape ומחזירה את שטח המלבן.\nלדוגמה: עבור מלבן ברוחב 3 ובגובה 4 הפעולה תחזיר 12\nשים לב: במחלקה Square לא כותבים את Area, כי היא יורשת אותה מ-Rectangle.",
           "solution": "public override int Area()\n{\n    return width * height;\n}",
           "modifier": "override"
         },
@@ -182,7 +182,7 @@
           "returnType": "int",
           "methodName": "Area",
           "parameters": [],
-          "instructions": "הוסיפו למחלקה RightTriangle פעולה Area שדורסת (override) את Area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: משולש עם ניצבים 6 ו-4 — הפעולה תחזיר 12",
+          "instructions": "הוסף למחלקה RightTriangle פעולה ששמה Area, הדורסת (override) את Area של Shape ומחזירה את שטח המשולש: מכפלת הניצבים חלקי 2 (חילוק שלמים).\nלדוגמה: עבור משולש שהניצבים שלו 6 ו-4 הפעולה תחזיר 12",
           "solution": "public override int Area()\n{\n    return a * b / 2;\n}",
           "modifier": "override"
         },
@@ -199,7 +199,7 @@
               "name": "shapes"
             }
           ],
-          "instructions": "כתבו פעולה CountRectangles המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשימו לב: ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן is Rectangle נכון גם לריבוע.",
+          "instructions": "כתוב פעולה ששמה CountRectangles, המקבלת מערך shapes מטיפוס Shape[] ומחזירה כמה מלבנים שאינם ריבועים יש בו.\nשים לב: כל ריבוע הוא גם מלבן (Square יורשת מ-Rectangle), ולכן הבדיקה is Rectangle מחזירה true גם עבור ריבוע.",
           "solution": "public static int CountRectangles(Shape[] shapes)\n{\n    int count = 0;\n    for (int i = 0; i < shapes.Length; i++)\n    {\n        if (shapes[i] is Rectangle && !(shapes[i] is Square))\n        {\n            count++;\n        }\n    }\n    return count;\n}"
         }
       ],

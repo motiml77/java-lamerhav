@@ -24,7 +24,7 @@
       },
       {
         "label": "ב",
-        "text": "כתוב פעולה ששמה countEven, המקבלת תור q ומחזירה כמה מהאיברים בו זוגיים.\nעבור התור שבציור הפעולה תחזיר 2"
+        "text": "כתוב פעולה ששמה countEven, המקבלת תור q ומחזירה כמה איברים זוגיים יש בו.\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 2"
       }
     ]
   },
@@ -65,7 +65,7 @@
             "name": "q"
           }
         ],
-        "instructions": "כתוב פעולה ששמה countEven, המקבלת תור q ומחזירה כמה מהאיברים בו זוגיים.\nעבור התור שבציור הפעולה תחזיר 2",
+        "instructions": "כתוב פעולה ששמה countEven, המקבלת תור q ומחזירה כמה איברים זוגיים יש בו.\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 2",
         "solution": "public static int countEven(Queue<Integer> q) {\n    Queue<Integer> temp = new Queue<Integer>();\n    int count = 0;\n    while (!q.isEmpty()) {\n        int x = q.remove();\n        if (x % 2 == 0) {\n            count++;\n        }\n        temp.insert(x);\n    }\n    // מחזירים את האיברים — התור חוזר להיות כמו בהתחלה\n    while (!temp.isEmpty()) {\n        q.insert(temp.remove());\n    }\n    return count;\n}"
       }
     ],
@@ -96,7 +96,7 @@
         },
         {
           "label": "ב",
-          "text": "כתוב פעולה ששמה CountEven, המקבלת תור q ומחזירה כמה מהאיברים בו זוגיים.\nעבור התור שבציור הפעולה תחזיר 2"
+          "text": "כתוב פעולה ששמה CountEven, המקבלת תור q ומחזירה כמה איברים זוגיים יש בו.\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 2"
         }
       ]
     },
@@ -137,7 +137,7 @@
               "name": "q"
             }
           ],
-          "instructions": "כתוב פעולה ששמה CountEven, המקבלת תור q ומחזירה כמה מהאיברים בו זוגיים.\nעבור התור שבציור הפעולה תחזיר 2",
+          "instructions": "כתוב פעולה ששמה CountEven, המקבלת תור q ומחזירה כמה איברים זוגיים יש בו.\nלדוגמה: עבור התור שבציור של סעיף א הפעולה תחזיר 2",
           "solution": "public static int CountEven(Queue<int> q)\n{\n    Queue<int> temp = new Queue<int>();\n    int count = 0;\n    while (!q.IsEmpty())\n    {\n        int x = q.Remove();\n        if (x % 2 == 0)\n        {\n            count++;\n        }\n        temp.Insert(x);\n    }\n    // מחזירים את האיברים — התור חוזר להיות כמו בהתחלה\n    while (!temp.IsEmpty())\n    {\n        q.Insert(temp.Remove());\n    }\n    return count;\n}"
         }
       ],

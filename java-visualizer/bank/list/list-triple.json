@@ -4,11 +4,11 @@
   "level": "hard",
   "title": "רשימה משולשת",
   "question": {
-    "intro": "רשימה L תיקרא משולשת אם היא מקיימת את התנאים האלה:\n• הרשימה אינה ריקה.\n• מספר האיברים בה מתחלק ב-3 בלי שארית.\n• האיברים בשליש הראשון של הרשימה מכילים את אותם ערכים שמכילים האיברים בשליש השני של הרשימה, ואותם ערכים שמכילים האיברים בשליש השלישי של הרשימה. הערכים מסודרים באותו סדר בכל אחד מהשלישים.\nלדוגמה: הרשימה L1 שבציור היא רשימה משולשת באורך 12",
+    "intro": "רשימה L נקראת \"רשימה משולשת\" אם מתקיימים בה כל התנאים האלה:\n• הרשימה אינה ריקה.\n• מספר האיברים בה מתחלק ב-3 בלי שארית.\n• הערכים בשליש הראשון של הרשימה זהים לערכים בשליש השני שלה ולערכים בשליש השלישי שלה, והם מסודרים באותו סדר בכל אחד מהשלישים.\nלדוגמה: הרשימה L1 שבציור של סעיף א היא רשימה משולשת באורך 12",
     "sections": [
       {
         "label": "א",
-        "text": "כתוב פעולה חיצונית ששמה isTriple, שתקבל רשימה L שהאיברים שלה הם מטיפוס שלם (החוליה הראשונה, Node<Integer>).\nאם L היא רשימה משולשת, הפעולה תחזיר true. אחרת, הפעולה תחזיר false.",
+        "text": "כתוב פעולה חיצונית ששמה isTriple, המקבלת רשימה L של מספרים שלמים (הפניה לחוליה הראשונה, מטיפוס Node<Integer>).\nהפעולה תחזיר true אם L היא רשימה משולשת, אחרת — false.",
         "figures": [
           {
             "type": "list",
@@ -53,7 +53,7 @@
             "name": "L"
           }
         ],
-        "instructions": "כתוב פעולה חיצונית ששמה isTriple, שתקבל רשימה L שהאיברים שלה הם מטיפוס שלם (החוליה הראשונה, Node<Integer>).\nאם L היא רשימה משולשת, הפעולה תחזיר true. אחרת, הפעולה תחזיר false.",
+        "instructions": "כתוב פעולה חיצונית ששמה isTriple, המקבלת רשימה L של מספרים שלמים (הפניה לחוליה הראשונה, מטיפוס Node<Integer>).\nהפעולה תחזיר true אם L היא רשימה משולשת, אחרת — false.",
         "solution": "public static boolean isTriple(Node<Integer> L) {\n    int len = 0;\n    Node<Integer> p = L;\n    while (p != null) {\n        len++;\n        p = p.getNext();\n    }\n    if (len == 0 || len % 3 != 0) {\n        return false;\n    }\n    int third = len / 3;\n    Node<Integer> second = L;\n    for (int i = 0; i < third; i++) {\n        second = second.getNext();\n    }\n    Node<Integer> last = second;\n    for (int i = 0; i < third; i++) {\n        last = last.getNext();\n    }\n    Node<Integer> first = L;\n    for (int i = 0; i < third; i++) {\n        int a = first.getValue();\n        int b = second.getValue();\n        int c = last.getValue();\n        if (a != b || a != c) {\n            return false;\n        }\n        first = first.getNext();\n        second = second.getNext();\n        last = last.getNext();\n    }\n    return true;\n}"
       }
     ],
@@ -69,11 +69,11 @@
   },
   "csharp": {
     "question": {
-      "intro": "רשימה L תיקרא משולשת אם היא מקיימת את התנאים האלה:\n• הרשימה אינה ריקה.\n• מספר האיברים בה מתחלק ב-3 בלי שארית.\n• האיברים בשליש הראשון של הרשימה מכילים את אותם ערכים שמכילים האיברים בשליש השני של הרשימה, ואותם ערכים שמכילים האיברים בשליש השלישי של הרשימה. הערכים מסודרים באותו סדר בכל אחד מהשלישים.\nלדוגמה: הרשימה L1 שבציור היא רשימה משולשת באורך 12",
+      "intro": "רשימה L נקראת \"רשימה משולשת\" אם מתקיימים בה כל התנאים האלה:\n• הרשימה אינה ריקה.\n• מספר האיברים בה מתחלק ב-3 בלי שארית.\n• הערכים בשליש הראשון של הרשימה זהים לערכים בשליש השני שלה ולערכים בשליש השלישי שלה, והם מסודרים באותו סדר בכל אחד מהשלישים.\nלדוגמה: הרשימה L1 שבציור של סעיף א היא רשימה משולשת באורך 12",
       "sections": [
         {
           "label": "א",
-          "text": "כתוב פעולה חיצונית ששמה IsTriple, שתקבל רשימה L שהאיברים שלה הם מטיפוס שלם (החוליה הראשונה, Node<int>).\nאם L היא רשימה משולשת, הפעולה תחזיר true. אחרת, הפעולה תחזיר false.",
+          "text": "כתוב פעולה חיצונית ששמה IsTriple, המקבלת רשימה L של מספרים שלמים (הפניה לחוליה הראשונה, מטיפוס Node<int>).\nהפעולה תחזיר true אם L היא רשימה משולשת, אחרת — false.",
           "figures": [
             {
               "type": "list",
@@ -118,7 +118,7 @@
               "name": "L"
             }
           ],
-          "instructions": "כתוב פעולה חיצונית ששמה IsTriple, שתקבל רשימה L שהאיברים שלה הם מטיפוס שלם (החוליה הראשונה, Node<int>).\nאם L היא רשימה משולשת, הפעולה תחזיר true. אחרת, הפעולה תחזיר false.",
+          "instructions": "כתוב פעולה חיצונית ששמה IsTriple, המקבלת רשימה L של מספרים שלמים (הפניה לחוליה הראשונה, מטיפוס Node<int>).\nהפעולה תחזיר true אם L היא רשימה משולשת, אחרת — false.",
           "solution": "public static bool IsTriple(Node<int> L)\n{\n    int len = 0;\n    Node<int> p = L;\n    while (p != null)\n    {\n        len++;\n        p = p.GetNext();\n    }\n    if (len == 0 || len % 3 != 0)\n    {\n        return false;\n    }\n    int third = len / 3;\n    Node<int> second = L;\n    for (int i = 0; i < third; i++)\n    {\n        second = second.GetNext();\n    }\n    Node<int> last = second;\n    for (int i = 0; i < third; i++)\n    {\n        last = last.GetNext();\n    }\n    Node<int> first = L;\n    for (int i = 0; i < third; i++)\n    {\n        int a = first.GetValue();\n        int b = second.GetValue();\n        int c = last.GetValue();\n        if (a != b || a != c)\n        {\n            return false;\n        }\n        first = first.GetNext();\n        second = second.GetNext();\n        last = last.GetNext();\n    }\n    return true;\n}"
         }
       ],
