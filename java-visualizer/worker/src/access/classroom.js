@@ -32,7 +32,6 @@ import { db, timeId } from './firestore.js';
 import { ASSETS } from './assets.gen.js';
 import { sha256Hex, normalizeCode } from './crypto.js';
 import { webUser, readJson, log, settings, resolveToken, badCodeLimit, phoneNorm, teacherUnpaid } from './index.js';
-import { listen, notify } from './live.js';
 import { WAIT } from './alerts.js';
 
 const nowIso = () => new Date().toISOString();
@@ -722,7 +721,7 @@ async function classOp(request, env) {
       for (const h of homework) w.remove('homework/' + h._id);
       w.remove('classes/' + c._id);
     });
-    if (homework.length) await touchHomework(env, u.email);
+    if (homework.length) await touchHomework(store, u.email);
     await log(store, u.email, 'class.delete', c.name, 'הכיתה נמחקה עם התלמידים וההגשות שלהם' + (homework.length ? ` ועם ${homework.length} שיעורי בית` : ''));
     return { ok: true, done: true, removed };
   }
@@ -895,19 +894,9 @@ async function sameStamp(request, stamp) {
   return !!b && b.stamp === stamp;
 }
 
-/** שיעורי הבית של המורה השתנו: החותמת (homeworkStamp), והודעה מיידית לתוכנות הפתוחות (live.js). נכשל — לא מפיל את הפעולה */
-async function touchHomework(env, teacher) {
-  await db(env).merge('teachers/' + teacher, { homeworkAt: nowIso() }).catch(() => {});
-  await notify(env, teacher);
-}
-
-/** החיבור הפתוח של מחשב מעבדה: "המורה שלח" מגיע מיד (live.js). תלמיד עם מייל בודק בפתיחה, פעם בחצי שעה וב"רענון" */
-export async function live(request, env) {
-  const r = await pluginUser(request, env);
-  if (r.kind !== 'station' || !r.station) throw new Fail(403, 'station', 'הפעולה הזו לעמדת מחשב של כיתה.');
-  const res = await listen(env, r.station.teacher);
-  if (!res) throw new Fail(503, 'live', 'אין כרגע חיבור מיידי.');
-  return res;
+/** שיעורי הבית של המורה השתנו (homeworkStamp). נכשל — לא מפיל את הפעולה: התוכנות עושות בדיקה מלאה פעם בשעה */
+async function touchHomework(store, teacher) {
+  await store.merge('teachers/' + teacher, { homeworkAt: nowIso() }).catch(() => {});
 }
 
 // ------------------------------------------------------------------ שיעורי בית
@@ -1005,7 +994,7 @@ async function homeworkOp(request, env) {
   if (b.op === 'delete') {
     const h = await mine();
     await store.remove('homework/' + id);
-    await touchHomework(env, u.email);
+    await touchHomework(store, u.email);
     await log(store, u.email, 'homework.delete', homeworkTitle(h), `${(h.items || []).length} שאלות`);
     return { ok: true };
   }
@@ -1033,14 +1022,14 @@ async function homeworkOp(request, env) {
   if (id) {
     await mine();
     await store.update('homework/' + id, { to, classId, items, title, due, app, updatedAt: at });
-    await touchHomework(env, u.email);
+    await touchHomework(store, u.email);
     return { ok: true, id };
   }
   const all = await store.query('homework', { where: [['teacher', '==', u.email]] });
   if (all.length >= HW_MAX) throw new Fail(400, 'limit', `אפשר לשמור עד ${HW_MAX} שיעורי בית. מוחקים שיעורי בית ישנים (ההגשות והציונים נשארים) — ואז יוצרים חדשים.`);
   const nid = timeId();
   await store.set('homework/' + nid, { teacher: u.email, to, classId, items, title, due, app, createdAt: at, updatedAt: at });
-  await touchHomework(env, u.email);
+  await touchHomework(store, u.email);
   await log(store, u.email, 'homework.create', title || 'שיעורי בית', `${items.length} שאלות` + (to === 'stations' ? ' · למחשבי המעבדה' : classId ? '' : ' · לכל התלמידים'));
   return { ok: true, id: nid };
 }

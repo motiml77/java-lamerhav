@@ -108,7 +108,7 @@
       return !!(r && r.ok);
     },
 
-    /** המורה שלח משהו חדש? (העיגול על "מאגר שאלות"). שואלים רק את התוכנה שבמחשב — אליה זה מגיע מהשרת מיד (HomeworkLive) */
+    /** המורה שלח משהו חדש? (העיגול על "מאגר שאלות"). שואלים רק את התוכנה שבמחשב; היא שואלת את השרת בפתיחה ופעם בחצי שעה (HomeworkTimer) */
     watch(everyMs = 3000) {
       const tick = () => { if (!root.document.hidden && this.mode) this.refresh(true); };
       root.document.addEventListener('visibilitychange', tick);

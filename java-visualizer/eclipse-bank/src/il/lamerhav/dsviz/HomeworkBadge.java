@@ -79,11 +79,11 @@ final class HomeworkBadge {
 
     private static boolean watching;
 
-    /** המורה שלח — יודעים מיד (HomeworkLive); ובמחשב מעבדה, כשהזמן של השאלות עבר — גם הכפתור וגם חלון המאגר מתעדכנים */
+    /** שואלים את השרת בפתיחה ופעם בחצי שעה (HomeworkTimer); ובמחשב מעבדה, כשהזמן של השאלות עבר — גם הכפתור וגם חלון המאגר מתעדכנים */
     static synchronized void watch(java.util.function.BooleanSupplier on) {
         if (watching) return;
         watching = true;
-        HomeworkLive.start(BankSubmit::syncBadge, on);
+        HomeworkTimer.start(BankSubmit::syncBadge, on);
         Thread t = new Thread(() -> {
             String was = null;
             while (true) {

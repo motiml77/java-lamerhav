@@ -55,12 +55,3 @@ id = "b9ac1d322427407dbcd5aba5b316b41e"
 # ומכסה יומית לכל כתובת IP מהאתר (ברירת מחדל 8; נספרת רק אם USAGE מוגדר) — שורות בתוך [vars]:
 # SITE_ORIGINS = "https://motiml77.github.io"
 # SITE_DAILY_LIMIT = "8"
-
-# "המורה שלח שיעורי בית" מגיע מיד למחשבי המעבדה (src/access/live.js): אובייקט אחד לכולם, במסלול החינמי
-[[durable_objects.bindings]]
-name = "LIVE"
-class_name = "Live"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["Live"]

@@ -21,7 +21,7 @@ import { sha256, sha256Hex, randomToken, teacherCode, normalizeCode, showCode, s
 import { payProvider, PAY_PROVIDERS, pageUrlProblem, pageReturn } from './pay.js';
 import { servePage } from './pages.js';
 import { alert, alertTo, mailReady, listAlerts, markSeen, WAIT } from './alerts.js';
-import { live, CLASSROOM_ROUTES, studentState, isRegistered, adminAssign } from './classroom.js';
+import { CLASSROOM_ROUTES, studentState, isRegistered, adminAssign } from './classroom.js';
 import { REPORT_ROUTES, REPORT_ADMIN_ROUTES } from './reports.js';
 import { selfTest } from './selftest.js';
 import { adminBroadcastEmail, broadcastMail } from './broadcast.js';
@@ -1678,7 +1678,6 @@ export async function handleAccess(request, env, ctx, url) {
   }
   const key = request.method + ' ' + path;
   if (JSON_ROUTES[key]) return reply(200, await JSON_ROUTES[key](request, env, url));
-  if (key === 'POST /v1/access/live') return live(request, env);   // תשובה שנשארת פתוחה (live.js)
   if (CLASSROOM_ROUTES[key]) return reply(200, await CLASSROOM_ROUTES[key](request, env, url));
   if (REPORT_ROUTES[key]) return reply(200, await REPORT_ROUTES[key](request, env, url));
   const adminRoute = ADMIN_ROUTES[key] || REPORT_ADMIN_ROUTES[key];

@@ -13,7 +13,7 @@ namespace DsViz.VsExtension
 {
     /// <summary>
     /// העיגול הקטן על "מאגר שאלות": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. כל עוד Visual Studio פתוח רץ לידו, בלי חלון,
-    /// il.lamerhav.dsviz.HomeworkCheck watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkLive: מחשב מעבדה — מיד, תלמיד — פעם בחצי שעה), וכותב ל-%USERPROFILE%\.dsviz\homework-badge.json:
+    /// il.lamerhav.dsviz.HomeworkCheck watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkTimer: בפתיחה ופעם בחצי שעה), וכותב ל-%USERPROFILE%\.dsviz\homework-badge.json:
     /// {"count":2,"text":"...","until":ms}. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה". until — רק במחשב מעבדה:
     /// אחרי הרגע הזה אין עיגול.
     /// </summary>

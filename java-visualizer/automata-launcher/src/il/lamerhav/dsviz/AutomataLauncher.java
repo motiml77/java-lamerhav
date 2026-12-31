@@ -109,7 +109,7 @@ public final class AutomataLauncher {
             openWindow(url);
         }
         AccessWatch.listen(this::broadcast);
-        HomeworkLive.start(() -> homework(true), () -> true);   // המורה שלח — יודעים מיד
+        HomeworkTimer.start(() -> homework(true), () -> true);   // בפתיחה ופעם בחצי שעה
         Thread refresh = new Thread(() -> {   // בדיקה אחת מול השרת בהפעלה (כמו Eclipse): מורה שהושבת / כניסה שבוטלה
             try {
                 offline = "offline".equals(Account.refresh().status);
@@ -425,7 +425,7 @@ public final class AutomataLauncher {
                 LabHomework.opened();
                 json(out, 200, map("ok", true));
                 return;
-            case "GET /api/homework-check":   // העיגול על "מאגר שאלות": מה שכבר ידוע במחשב (HomeworkLive), בלי לשאול את השרת
+            case "GET /api/homework-check":   // העיגול על "מאגר שאלות": מה שכבר ידוע במחשב (HomeworkTimer), בלי לשאול את השרת
                 json(out, 200, homeworkNow());
                 return;
             case "POST /api/submit":
@@ -500,10 +500,11 @@ public final class AutomataLauncher {
         return shown(lastHomework);
     }
 
-    /** מה שידוע עכשיו (HomeworkLive מעדכן ברגע שהמורה שולח). הדף שואל כל כמה שניות — רק את המחשב */
+    /** מה שידוע עכשיו (מהבדיקה האחרונה — HomeworkTimer, פתיחת המאגר או "רענון"). הדף שואל כל כמה שניות — רק את המחשב, אף פעם לא את השרת */
     private synchronized Map<String, Object> homeworkNow() {
         String mode = Submit.mode();
-        return lastHomework != null && mode.equals(lastHomework.get("mode")) && Submit.teacher().equals(lastHomework.get("teacher")) ? shown(lastHomework) : homework(false);
+        return lastHomework != null && mode.equals(lastHomework.get("mode")) && Submit.teacher().equals(lastHomework.get("teacher")) ? shown(lastHomework)
+                : map("ok", false, "mode", mode, "status", "unknown", "message", "", "homework", new ArrayList<Object>());
     }
 
     /** מחשב מעבדה: רק מה שנשלח לשיעור הזה ועוד לא הוגש (LabHomework) */

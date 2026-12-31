@@ -19,7 +19,7 @@ import il.lamerhav.dsviz.intellij.JdkFinder;
 
 /**
  * העיגול הקטן על הכפתור "מאגר תרגילים": המורה שלח שאלות שעוד לא הוגשו. כל עוד IntelliJ פתוח רץ לידו, בלי חלון, il.lamerhav.dsviz.HomeworkCheck
- * watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkLive), והתוצאה נקראת מ-‎~/.dsviz/homework-badge.json‎. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי
+ * watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkTimer), והתוצאה נקראת מ-‎~/.dsviz/homework-badge.json‎. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי
  * "שלח תשובה". until בקובץ — רק במחשב מעבדה: אחרי הרגע הזה אין עיגול.
  */
 public final class HomeworkBadge implements StartupActivity.DumbAware {

@@ -269,8 +269,7 @@ public class BankDialog extends Dialog {
             LabHomework.opened();   // מחשב מעבדה: פתחו — השאלות שהמורה שלח נשארות עד שמגישים
             Submit.flushAsync();   // הגשות שנשמרו במחשב כשלא היה אינטרנט — נשלחות עכשיו, ברקע
             BankSubmit.syncGradesLater();
-            // המורה שלח באמצע השיעור, והמאגר כבר פתוח: כשחוזרים לחלון — בודקים שוב (לכל היותר פעם ב-30 שניות)
-            getShell().addListener(SWT.Activate, e -> { LabHomework.opened(); BankSubmit.syncGradesLater(); });
+            getShell().addListener(SWT.Activate, e -> LabHomework.opened());   // בלי לשאול את השרת — לזה יש "רענון"
         } catch (Throwable ignored) { /* בלי הכניסה — בלי שיעורי בית */ }
         // החלון חוזר (מוצג / לא ממוזער) — ההילה ממשיכה; אחרי שהשינוי נכנס (האירוע נשלח לפני שהחלון באמת מוצג)
         getShell().addListener(SWT.Deiconify, e -> d.asyncExec(this::hwAnimate));

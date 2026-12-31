@@ -540,14 +540,18 @@ public class SubmitIt {
         for (long until = System.currentTimeMillis() + 10000; !lab && System.currentTimeMillis() < until; Thread.sleep(150))
             lab = ui(() -> BankVsWindow.current != null && BankVsWindow.current.homework != null && BankVsWindow.current.hwButton.isShowing());
         check("מחשב מעבדה: פתיחת המאגר מביאה את שיעורי הבית מהמורה, והכפתור מופיע", lab && ui(() -> BankVsWindow.current.homework.pending().size()) == 1, "");
-        // המאגר נשאר פתוח, והמורה שולח עוד — חוזרים לחלון, וגם זה מופיע
+        // המאגר נשאר פתוח, והמורה שולח עוד: בלי בדיקות מיותרות — חזרה לחלון לא שואלת את השרת; "רענון" מביא
         AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"to\":\"stations\",\"classId\":\"\",\"items\":[\"list-evens-remove\"],\"title\":\"עוד תרגיל\",\"due\":\"\"}");
         BankSubmit.resetGradesClock();
         ui(() -> { java.awt.event.WindowEvent ev = new java.awt.event.WindowEvent(BankVsWindow.current.frame, java.awt.event.WindowEvent.WINDOW_ACTIVATED); for (java.awt.event.WindowListener l : BankVsWindow.current.frame.getWindowListeners()) l.windowActivated(ev); return null; });
+        Thread.sleep(2000);
+        check("המאגר פתוח והמורה שלח עוד: חזרה לחלון לא שואלת את השרת", ui(() -> BankVsWindow.current.homework.pending().size()) == 1, "");
+        final javax.swing.JButton again = (javax.swing.JButton) ui(() -> byId(BankVsWindow.current.frame, "hw-refresh"));
+        ui(() -> { again.doClick(); return null; });
         boolean more = false;
         for (long until = System.currentTimeMillis() + 10000; !more && System.currentTimeMillis() < until; Thread.sleep(150))
             more = ui(() -> BankVsWindow.current.homework != null && BankVsWindow.current.homework.pending().size() == 2);
-        check("המאגר כבר פתוח והמורה שלח עוד: חוזרים לחלון — מופיע", more, "");
+        check("'רענון' — מופיע", more && ui(() -> again.getText()).equals("2 שאלות להגשה"), ui(() -> again.getText()));
         String b2 = homeworkCheck(badge);
         check("והבדיקה השקטה: עכשיו 2 שאלות", b2.contains("\"count\":2") && b2.contains("2 שאלות להגשה"), b2);
         // חלון המאגר הפתוח מעדכן את הקובץ בעצמו: "הוגש" → העיגול יורד מיד, בלי לחכות לבדיקה הבאה
@@ -571,16 +575,17 @@ public class SubmitIt {
         for (long stop = System.currentTimeMillis() + 8000; System.currentTimeMillis() < stop && !said.contains("להגשה"); Thread.sleep(50)) said = ui(() -> refresh.getText());
         check("לחיצה: השאלות מהמורה הגיעו", said.contains("להגשה") && ui(() -> BankVsWindow.current.homework != null), said);
         ui(() -> { BankVsWindow.current.frame.dispose(); return null; });
-        // מגיע מיד: התהליך שרץ ליד התוכנה מחזיק חיבור פתוח. מחשב מעבדה: לא פתחו בזמן (כאן 9 שניות במקום 5 דקות) — נעלם
-        File live = new File(work, "live/homework-badge.json");
-        Process watch = homeworkWatch(live, 9000);
-        check("התהליך עלה וכתב את מה שכבר נשלח", until(live, "\"until\"", 20000) >= 0, text(live));
+        // מחשב מעבדה, כמו תלמיד: בפתיחת התוכנה ופעם בחצי שעה, בלי בדיקות באמצע. לא פתחו את המאגר בזמן (כאן 14 שניות במקום 5 דקות) — נעלם
+        File live = new File(work, "live/homework-badge.json"), next = new File(work, "live2/homework-badge.json");
+        Process watch = homeworkWatch(live, 14000);
+        check("פתיחת התוכנה: מה שכבר נשלח", until(live, "\"until\"", 20000) >= 0, text(live));
         int had = ((Number) json(text(live)).get("count")).intValue();
-        Thread.sleep(1500);
         AccountIt.api("POST", "/v1/me/homework", teacherTok, "{\"op\":\"save\",\"to\":\"stations\",\"classId\":\"\",\"items\":[\"tree-count-sum\"],\"title\":\"עכשיו\",\"due\":\"\"}");
-        long took = until(live, "\"count\":" + (had + 1), 6000);
-        check("המורה שלח — הנקודה הופיעה תוך " + took + " אלפיות שנייה", took >= 0 && took < 3000, text(live));
-        check("לא פתחו את המאגר בזמן — הנקודה נעלמה לבד", until(live, "\"count\":0", 16000) >= 0, text(live));
+        check("המורה שלח באמצע — אין בדיקה לפני חצי שעה", until(live, "\"count\":" + (had + 1), 8000) < 0, text(live));
+        Process opened = homeworkWatch(next, 60000);
+        check("פתיחת התוכנה מחדש — השאלה שם", until(next, "\"count\":" + (had + 1), 20000) >= 0, text(next));
+        opened.getOutputStream().close();
+        check("לא פתחו את המאגר בזמן — הנקודה נעלמה לבד", until(live, "\"count\":0", 18000) >= 0, text(live));
         watch.getOutputStream().close();
         check("התוכנה נסגרה — התהליך יצא", watch.waitFor(8, java.util.concurrent.TimeUnit.SECONDS), "");
         watch.destroyForcibly();

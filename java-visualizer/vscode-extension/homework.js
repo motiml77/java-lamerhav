@@ -1,7 +1,7 @@
 'use strict';
 /**
  * העיגול הקטן על הכפתור "מאגר תרגילים": המורה שלח לתלמיד (או למחשב המעבדה) שאלות שעוד לא הוגשו. כל עוד VS Code פתוח רץ לידו, בלי חלון,
- * il.lamerhav.dsviz.HomeworkCheck watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkLive), וכותב ל-~/.dsviz/homework-badge.json: {"count":2,"text":"...",
+ * il.lamerhav.dsviz.HomeworkCheck watch — הוא מקבל מהשרת את מה שהמורה שלח (HomeworkTimer), וכותב ל-~/.dsviz/homework-badge.json: {"count":2,"text":"...",
  * "until":ms}. גם חלון המאגר מעדכן את הקובץ, ולכן העיגול נעלם מיד אחרי "שלח תשובה". until — רק במחשב מעבדה: אחרי הרגע הזה אין עיגול.
  *
  * מה מוצג: בכותרת העורך — הכפתור עם העיגול במקום הרגיל (המפתח dsviz.homework: שתי פקודות, כי אי אפשר להחליף סמל של פקודה), ועל הסמל

@@ -35,7 +35,6 @@ import { systemPrompt, repairPrompt, solutionPrompt, language, RESPONSE_SCHEMA }
 import { Fail, reply } from './http.js';
 import { accessEnabled, handleAccess, geminiGate } from './access/index.js';
 import { serveShare } from './access/classroom.js';
-export { Live } from './access/live.js';
 
 const LIMITS = {
   files: 10,

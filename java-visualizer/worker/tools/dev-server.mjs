@@ -4,7 +4,7 @@
 import http from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import worker, { Live } from '../src/index.js';
+import worker from '../src/index.js';
 
 const port = +(process.env.PORT || 8787);
 let pem;
@@ -35,12 +35,6 @@ env.STATS = {
   async delete(k) { kvData.delete(k); },
 };
 
-// LIVE כמו Durable Object אחד. NO_LIVE=1 — שרת בלי החיבור המיידי
-if (!process.env.NO_LIVE) {
-  const live = new Live();
-  env.LIVE = { idFromName: x => x, get: () => ({ fetch: (u, o) => live.fetch(new Request(u, o)) }) };
-}
-
 const server = http.createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
@@ -51,13 +45,6 @@ const server = http.createServer(async (req, res) => {
     const headers = {};
     r.headers.forEach((v, k) => { headers[k] = v; });
     res.writeHead(r.status, headers);
-    if (/event-stream/.test(headers['content-type'] || '')) {   // תשובה שנשארת פתוחה
-      const reader = r.body.getReader();
-      res.on('close', () => reader.cancel().catch(() => {}));
-      for (let x = await reader.read(); !x.done; x = await reader.read()) res.write(x.value);
-      res.end();
-      return;
-    }
     res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) {
     res.writeHead(500); res.end(String(e && e.stack || e));

@@ -161,14 +161,10 @@ public final class AutomataIt {
             mixed = e.getMessage();   // 400 — השרת מסרב
         }
         check("שאלות של שתי התוכנות בשיעורי בית אחד → שגיאה (" + mixed + ")", mixed.contains("תוכנה אחת"));
-        api("GET", "/api/homework-check", null);
-        Thread.sleep(6500);   // המשגר מתחבר עד 5 שניות אחרי שהמחשב נהיה עמדה
         String hwSave = AccountIt.api("POST", "/v1/me/homework", tWeb, "{\"op\":\"save\",\"to\":\"stations\",\"items\":[\"dfa-even-a\"],\"title\":\"אס\\\"ד — שיעורי בית\"}");
         check("שיעורי בית של אס\"ד למחשבי המעבדה (" + hwSave + ")", hwSave.contains("\"ok\":true"));
-        long sentAt = System.currentTimeMillis();
-        boolean came = false;
-        while (!came && System.currentTimeMillis() - sentAt < 5000) { came = api("GET", "/api/homework-check", null).body.contains("dfa-even-a"); Thread.sleep(50); }
-        check("המשגר יודע מיד, בלי שהדף ביקש מהשרת (" + (System.currentTimeMillis() - sentAt) + " אלפיות שנייה)", came);
+        Thread.sleep(300);
+        check("הבדיקה התכופה של הדף — רק מול המחשב, לא מול השרת", !api("GET", "/api/homework-check", null).body.contains("dfa-even-a"));
         Map<String, Object> ah = Json.obj(Json.parse(api("GET", "/api/access", null).body));
         check("המשגר: בעמדה אפשר להגיש (submit=station)", "station".equals(ah.get("submit")) && "מורה מודלים".equals(ah.get("submitTeacher")));
         Map<String, Object> hw = Json.obj(Json.parse(api("GET", "/api/homework", null).body));
@@ -176,6 +172,7 @@ public final class AutomataIt {
         check("‎/api/homework‎: שיעורי הבית של אס\"ד, השאלה עוד לא הוגשה (" + hw + ")", Boolean.TRUE.equals(hw.get("ok")) && hwl.size() == 1
                 && "dfa-even-a".equals(Json.str(Json.obj(Json.arr(Json.obj(hwl.get(0)).get("items")).get(0)).get("bankId")))
                 && Boolean.FALSE.equals(Json.obj(Json.arr(Json.obj(hwl.get(0)).get("items")).get(0)).get("done")));
+        check("ואחרי פתיחת המאגר / 'רענון' — גם הנקודה יודעת", api("GET", "/api/homework-check", null).body.contains("dfa-even-a"));
         check("ב-DSViz (התהליך הזה) העמדה לא רואה את שיעורי הבית של האוטומטים", Json.arr(Account.stationHomework().body.get("homework")).isEmpty());
         Resp bad = api("POST", "/api/submit", "{\"bankId\":\"dfa-even-a\",\"title\":\"מספר זוגי של a\",\"who\":\"נועה כהן\",\"files\":{\"Targil.java\":\"class A {}\"}}");
         check("הגשה של קוד Java מ'מודלים חישוביים' → נדחית (" + bad.body + ")", bad.body.contains("\"ok\":false") && bad.body.contains("המכונות"));

@@ -289,11 +289,10 @@ final class BankVsWindow {
         });
         BankProgress.get().listen(onChange);
         frame.addWindowListener(new WindowAdapter() {
-            /** המורה שלח באמצע השיעור, והמאגר כבר פתוח: כשחוזרים לחלון — בודקים שוב (לכל היותר פעם ב-30 שניות) */
+            /** חוזרים לחלון — בלי לשאול את השרת; לזה יש "רענון" */
             @Override
             public void windowActivated(WindowEvent e) {
                 LabHomework.opened();
-                BankSubmit.syncGradesLater();
             }
 
             @Override

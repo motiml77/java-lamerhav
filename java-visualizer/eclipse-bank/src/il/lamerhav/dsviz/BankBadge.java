@@ -15,7 +15,7 @@ import org.osgi.framework.FrameworkUtil;
 
 /**
  * העיגול הקטן על הכפתור "מאגר תרגילים" בסרגל של Eclipse (HomeworkBadge): המורה שלח שאלות שעוד לא הוגשו. מתי הוא מופיע —
- * HomeworkLive (מהרגע ש-Eclipse נפתח), ונעלם כשהכול הוגש.
+ * HomeworkTimer (מהרגע ש-Eclipse נפתח), ונעלם כשהכול הוגש.
  */
 final class BankBadge {
     private BankBadge() {}

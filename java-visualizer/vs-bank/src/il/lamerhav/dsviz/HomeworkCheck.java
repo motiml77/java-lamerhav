@@ -6,7 +6,7 @@ import java.nio.file.Paths;
  * בלי שום חלון: יש שיעורי בית שמחכים להגשה? התוצאה נכתבת ל-‎~/.dsviz/homework-badge.json‎ (HomeworkBadge) — לפי הקובץ הזה Visual Studio,
  * IntelliJ ו-VS Code מציגים את העיגול על הכפתור "מאגר שאלות".
  *   java -cp dsviz-bank-vs.jar;dsviz.jar il.lamerhav.dsviz.HomeworkCheck cs|ij|vscode|vscode-cs [watch]
- * watch — נשאר לרוץ ליד התוכנה (HomeworkLive: מתי הוא שואל את השרת), ונסגר כשהיא נסגרת (הקלט שלו נגמר). אין למי לחכות (לא תלמיד
+ * watch — נשאר לרוץ ליד התוכנה (HomeworkTimer: מתי הוא שואל את השרת), ונסגר כשהיא נסגרת (הקלט שלו נגמר). אין למי לחכות (לא תלמיד
  * של מורה ולא מחשב מעבדה) — יוצא מיד, והתוכנה מנסה שוב אחרי כמה דקות. בלי watch — בדיקה אחת.
  * מחלקה נפרדת (ולא מצב של BankVs): תוספת חדשה עם מאגר ישן — הבדיקה פשוט לא רצה, ולא נפתח חלון.
  */

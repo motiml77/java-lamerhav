@@ -4,7 +4,7 @@
 //   npm run test:classroom     (מפעיל את האמולטורים ומריץ את הקובץ הזה; צריך Java 11+)
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createHash, randomBytes } from 'node:crypto';
-import worker, { Live } from '../src/index.js';
+import worker from '../src/index.js';
 import { _test as accessTest } from '../src/access/index.js';
 import { purgeExpired } from '../src/access/classroom.js';
 
@@ -855,27 +855,6 @@ await test('עמדת הניהול בתוכנה בלי דפדפן (כרטיס ה�
     const less = await ask(more.stamp);
     assert.ok(!less.same && !less.homework.some(h => h.id === extra.body.id), 'המורה מחק');
   }
-  // מגיע מיד (live.js): חיבור פתוח של מחשבי המעבדה — שורה ברגע שהמורה שולח; מורה אחר — כלום
-  assert.equal((await call('POST', '/v1/access/live', { headers: plugin(lab) })).status, 503, 'בלי LIVE — התוכנה תשאל בעצמה');
-  const hub = new Live();
-  ENV.LIVE = { idFromName: x => x, get: () => ({ fetch: (u, o) => hub.fetch(new Request(u, o)) }) };
-  try {
-    const open = async who => {
-      const r = await worker.fetch(new Request(BASE + '/v1/access/live', { method: 'POST', headers: plugin(who) }), ENV, {});
-      assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /event-stream/);
-      const rd = r.body.getReader();
-      return { next: async () => new TextDecoder().decode((await rd.read()).value), end: () => rd.cancel() };
-    };
-    const a = await open(lab), b = await open(lab);
-    assert.equal(await a.next(), 'data: ready\n\n'); assert.equal(await b.next(), 'data: ready\n\n');
-    assert.equal(await (await hub.fetch(new Request('https://live/notify?topic=other@test.dev'))).text(), '0', 'מורה אחר');
-    const x = await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'save', to: 'stations', items: ['list-evens-remove'] } });
-    assert.equal(await a.next(), 'data: homework\n\n'); assert.equal(await b.next(), 'data: homework\n\n');
-    await call('POST', '/v1/me/homework', { headers: plugin(t), body: { op: 'delete', id: x.body.id } });
-    await a.end(); await b.end();
-    assert.equal(hub.topics.size, 0); assert.equal(hub.timer, null, 'אף אחד לא מחובר — האובייקט נרדם');
-    assert.equal((await worker.fetch(new Request(BASE + '/v1/access/live', { method: 'POST', headers: plugin(noam) }), ENV, {})).status, 403, 'תלמיד עם מייל — בודק בעצמו');
-  } finally { delete ENV.LIVE; }
   // מחשב מעבדה: "at" (שליחה חוזרת — חדש), ומה שנשלח לפני יותר משלושה ימים כבר לא מגיע
   assert.ok(got.homework[0].at);
   await rawPatch('homework/' + hs.body.id, { updatedAt: { stringValue: new Date(Date.now() - 4 * 86400000).toISOString() } });

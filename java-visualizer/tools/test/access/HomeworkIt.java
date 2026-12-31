@@ -303,9 +303,9 @@ public class HomeworkIt {
 
         // ---------------------------------------------------------------- תלמיד עם מייל: בפתיחת התוכנה ופעם בחצי שעה (כאן 6 שניות)
         java.io.File badge = new java.io.File(work, "student-watch/homework-badge.json");
-        System.setProperty("dsviz.studentPollMs", "6000");
+        System.setProperty("dsviz.homeworkEveryMs", "6000");
         Process watch = SubmitIt.homeworkWatch(badge, 1000);   // הזמן של מחשב מעבדה (שנייה) לא נוגע לתלמיד
-        System.clearProperty("dsviz.studentPollMs");
+        System.clearProperty("dsviz.homeworkEveryMs");
         check("תלמיד: בפתיחה — הכול הוגש, בלי נקודה", SubmitIt.until(badge, "\"count\":0", 15000) >= 0, SubmitIt.text(badge));
         Thread.sleep(1500);
         String sent = AccountIt.api("POST", "/v1/me/homework", tt, "{\"op\":\"save\",\"to\":\"students\",\"items\":[\"classes-bus-route\"],\"title\":\"לבית\"}");
